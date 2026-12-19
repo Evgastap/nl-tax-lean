@@ -18,7 +18,7 @@ No module was found WRONG against the text. Everything below is about what is ab
 
 ## Summary
 
-Recounted on 2026-12-19 after box 2 was added, against the working tree on top of commit 9b369ac. Row counts, repealed rows excluded: covered 198, partial 9, missing 24, out of scope 149. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
+Recounted on 2026-12-19 after box 2 was added, against commit 851a78b. Row counts, repealed rows excluded: covered 198, partial 9, missing 24, out of scope 149. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
 
 | Part | Covered | Partial | Missing | Out of scope |
 |---|---|---|---|---|
