@@ -572,10 +572,12 @@ theorem due_simple_return (s : Heffingskortingen.AowStatus) (x w : Euro) (v : Bo
       = max 0 (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst v) := by
     simp [belastbaarInkomenSparenEnBeleggen, Box3.belastbaarInkomenSparenEnBeleggen,
       Box3.inkomenVoorPersoonsgebondenAftrek, h2, voordeelSparenEnBeleggen, verminderdTotNihil]
+  have h8 : inkomenAanmerkelijkBelangNaAftrek jaar2026 (eenvoudigeAangifte s x w v) = 0 :=
+    inkomenAanmerkelijkBelangNaAftrek_of_zero _ _ rfl
   unfold verschuldigd
   rw [Heffingskortingen.verschuldigd_eq]
   simp only [gecombineerdeInkomensheffing, belastingSparenEnBeleggen, Box3.belastingBox3, h6, h7,
-    persoon, verzamelinkomen, h3, ea_bab, ea_ab, add_zero, jaar2026_box3, jaar2026_kortingen]
+    persoon, verzamelinkomen, h3, h8, ea_bab, ea_ab, add_zero, jaar2026_box3, jaar2026_kortingen]
   simp [Box3.p2026Wettekst]
 
 /-- The verzamelinkomen of a simple return with overige bezittingen `o` is the box 1 income plus
@@ -588,7 +590,9 @@ theorem verzamelinkomen_simple_return (s : Heffingskortingen.AowStatus) (x w o :
   have h1 : saldoEigenWoning jaar2026 (eenvoudigeAangifte s x w ⟨0, o, 0⟩) = 0 := rfl
   have h2 : persoonsgebondenAftrekBox1 jaar2026 (eenvoudigeAangifte s x w ⟨0, o, 0⟩) = 0 := by
     simp [persoonsgebondenAftrekBox1, h1]
-  simp only [verzamelinkomen, inkomenWerkEnWoning, belastbaarInkomenSparenEnBeleggen,
+  have h8 : inkomenAanmerkelijkBelangNaAftrek jaar2026 (eenvoudigeAangifte s x w ⟨0, o, 0⟩) = 0 :=
+    inkomenAanmerkelijkBelangNaAftrek_of_zero _ _ rfl
+  simp only [verzamelinkomen, inkomenWerkEnWoning, belastbaarInkomenSparenEnBeleggen, h8,
     Box3.belastbaarInkomenSparenEnBeleggen, Box3.inkomenVoorPersoonsgebondenAftrek,
     voordeelSparenEnBeleggen, verminderdTotNihil, h1, h2, ea_overig, ea_ab, ea_wr, ea_pga,
     ea_vermogen, jaar2026_box3, hV, sub_zero, add_zero, max_eq_right hV0]

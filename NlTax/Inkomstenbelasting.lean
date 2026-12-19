@@ -16,7 +16,8 @@ whole year, has no fiscal partner whose allocation matters, and is in the year 2
 2. box 1 tax with the correction of art. 2.10 lid 2, plus the premie volksverzekeringen (Wfsv);
 3. box 3 income (art. 5.1, 5.25) after the rest of the persoonsgebonden aftrek (art. 6.2 lid 2),
    and its tax (art. 2.13);
-4. the verzamelinkomen (art. 2.18);
+4. the verzamelinkomen (art. 2.18), with box 2 income after the rest of the persoonsgebonden
+   aftrek (art. 6.2 lid 3);
 5. the credits (hoofdstuk 8) on the verzamelinkomen and arbeidsinkomen, capped by the total
    levy (art. 8.8), and what is due (art. 2.7 with Wfsv art. 9).
 
@@ -24,10 +25,7 @@ Left out here: box 2 (its income and tax are inputs), the partner allocation of 
 caller passes each partner's own amounts), the payout of art. 8.9, part-year residence and
 insurance, double-tax relief, te conserveren inkomen and the assessment thresholds of art. 9.4.
 
-Added later, next to the original chain so that existing results keep their meaning:
-* art. 6.2 lid 3: the persoonsgebonden aftrek that box 1 and box 3 leave reduces box 2 income;
-  `verzamelinkomenMetAftrekAanmerkelijkBelang` and `verschuldigdMetAftrekAanmerkelijkBelang`
-  apply it (`verzamelinkomen` and `verschuldigd` do not);
+Also here:
 * art. 2.14 lid 3 a: home debt that is not eigenwoningschuld is a box 3 debt; the optional input
   `Aangifte.schuldenEigenWoning` and `Aangifte.metSchuldEigenWoningInBox3` move it there;
 * `jaar2025`, the 2025 parameter sets of every module.
@@ -233,45 +231,14 @@ def belastbaarInkomenSparenEnBeleggen : Euro :=
 def belastingSparenEnBeleggen : Euro :=
   Box3.belastingBox3 j.box3 (belastbaarInkomenSparenEnBeleggen j a)
 
-/-- «Verzamelinkomen is het gezamenlijke bedrag van: a. het inkomen uit werk en woning; b. het
-inkomen uit aanmerkelijk belang en c. het belastbare inkomen uit sparen en beleggen, verminderd
-met daarin begrepen te conserveren inkomen». Te conserveren inkomen is left out (nil). -/
-@[artikel "Wet IB 2001" "2.18"]
-def verzamelinkomen : Euro :=
-  inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang + belastbaarInkomenSparenEnBeleggen j a
-
-/-- The gecombineerde inkomensheffing (art. 8.1 lid 1 b): tax on the three boxes plus the premie
-volksverzekeringen, before credits. -/
-@[artikel "Wet IB 2001" "8.1 lid 1 b, 2.7 lid 1"]
-def gecombineerdeInkomensheffing : Euro :=
-  heffingBox1 j a + a.belastingAanmerkelijkBelang + belastingSparenEnBeleggen j a
-
-/-- The taxpayer as the credit module sees him. -/
-@[modelkeuze "koppeling van de aangifte aan de invoer van hoofdstuk 8"]
-def persoon : Heffingskortingen.Persoon where
-  verzamelinkomen := verzamelinkomen j a
-  arbeidsinkomen := a.arbeidsinkomen
-  aow := a.aow
-  iackRecht := a.iackRecht
-  wajong := a.wajong
-  alleenstaandeOuderenkortingRecht := a.alleenstaandeOuderenkortingRecht
-
-/-- Income tax plus premie volksverzekeringen due, after the credits capped by art. 8.8.
-Never negative (the payout of art. 8.9 is left out). -/
-@[artikel "Wet IB 2001" "2.7 lid 1 en 3, 8.8; Wfsv 9"]
-def verschuldigd : Euro :=
-  Heffingskortingen.verschuldigd j.kortingen (persoon j a) (gecombineerdeInkomensheffing j a)
-
 /-! ## Art. 6.2 lid 3: the rest of the persoonsgebonden aftrek reduces box 2 income
 
-`verzamelinkomen` above adds the box 2 input unreduced. When the persoonsgebonden aftrek is
-larger than box 1 and box 3 can absorb and there is box 2 income, the rest reduces the box 2
-income (art. 6.2 lid 3, and art. 4.12 «verminderd met de persoonsgebonden aftrek»), and so the
-verzamelinkomen. The definitions below do that; `verzamelinkomen`, `persoon` and `verschuldigd`
-are kept as they were, so use the `…MetAftrekAanmerkelijkBelang` variants for a taxpayer with box
-2 income. `Aangifte.inkomenAanmerkelijkBelang` is read as the box 2 income BEFORE the aftrek
-(art. 4.12 a and b). `Aangifte.belastingAanmerkelijkBelang` stays an input: the caller computes
-it on `inkomenAanmerkelijkBelangNaAftrek` (art. 2.12 and 4.1 are not modelled). -/
+When the persoonsgebonden aftrek is larger than box 1 and box 3 can absorb and there is box 2
+income, the rest reduces the box 2 income (art. 6.2 lid 3, and art. 4.12 «verminderd met de
+persoonsgebonden aftrek»), and so the verzamelinkomen. `Aangifte.inkomenAanmerkelijkBelang` is
+read as the box 2 income BEFORE the aftrek (art. 4.12 a and b). `Aangifte.belastingAanmerkelijkBelang`
+stays an input: the caller computes it on `inkomenAanmerkelijkBelangNaAftrek` (art. 2.12 and 4.1
+are not modelled). -/
 
 /-- The part of the persoonsgebonden aftrek that box 3 absorbs: box 3 income before the aftrek
 minus the belastbaar inkomen uit sparen en beleggen after it.
@@ -316,30 +283,36 @@ aftrek (onderdelen a and b), minus the part of art. 6.2 lid 3. -/
 def inkomenAanmerkelijkBelangNaAftrek : Euro :=
   a.inkomenAanmerkelijkBelang - persoonsgebondenAftrekAanmerkelijkBelang j a
 
-/-- The verzamelinkomen with box 2 after the persoonsgebonden aftrek.
-
-«Verzamelinkomen is het gezamenlijke bedrag van: a. het inkomen uit werk en woning; b. het inkomen
-uit aanmerkelijk belang en c. het belastbare inkomen uit sparen en beleggen, verminderd met daarin
-begrepen te conserveren inkomen» (art. 2.18), with onderdeel b reduced by art. 6.2 lid 3. It
-equals `verzamelinkomen` minus `persoonsgebondenAftrekAanmerkelijkBelang`
-(`verzamelinkomenMetAftrekAanmerkelijkBelang_eq`). Te conserveren inkomen is left out (nil). -/
+/-- «Verzamelinkomen is het gezamenlijke bedrag van: a. het inkomen uit werk en woning; b. het
+inkomen uit aanmerkelijk belang en c. het belastbare inkomen uit sparen en beleggen, verminderd
+met daarin begrepen te conserveren inkomen». Onderdeel b is the box 2 income after the part of the
+persoonsgebonden aftrek of art. 6.2 lid 3. Te conserveren inkomen is left out (nil). -/
 @[artikel "Wet IB 2001" "2.18, 6.2 lid 3"]
-def verzamelinkomenMetAftrekAanmerkelijkBelang : Euro :=
+def verzamelinkomen : Euro :=
   inkomenWerkEnWoning j a + inkomenAanmerkelijkBelangNaAftrek j a
     + belastbaarInkomenSparenEnBeleggen j a
 
-/-- The taxpayer as the credit module sees him, with the verzamelinkomen after art. 6.2 lid 3. -/
-@[modelkeuze "koppeling aan hoofdstuk 8 met het verzamelinkomen na art. 6.2 lid 3"]
-def persoonMetAftrekAanmerkelijkBelang : Heffingskortingen.Persoon :=
-  { persoon j a with verzamelinkomen := verzamelinkomenMetAftrekAanmerkelijkBelang j a }
+/-- The gecombineerde inkomensheffing (art. 8.1 lid 1 b): tax on the three boxes plus the premie
+volksverzekeringen, before credits. -/
+@[artikel "Wet IB 2001" "8.1 lid 1 b, 2.7 lid 1"]
+def gecombineerdeInkomensheffing : Euro :=
+  heffingBox1 j a + a.belastingAanmerkelijkBelang + belastingSparenEnBeleggen j a
 
-/-- Income tax plus premie volksverzekeringen due, after the credits capped by art. 8.8, with the
-credits computed on the verzamelinkomen after art. 6.2 lid 3. The box 2 tax is still the input
-`belastingAanmerkelijkBelang`, which the caller computes on `inkomenAanmerkelijkBelangNaAftrek`. -/
-@[artikel "Wet IB 2001" "2.7 lid 1 en 3, 6.2 lid 3, 8.8; Wfsv 9"]
-def verschuldigdMetAftrekAanmerkelijkBelang : Euro :=
-  Heffingskortingen.verschuldigd j.kortingen (persoonMetAftrekAanmerkelijkBelang j a)
-    (gecombineerdeInkomensheffing j a)
+/-- The taxpayer as the credit module sees him. -/
+@[modelkeuze "koppeling van de aangifte aan de invoer van hoofdstuk 8"]
+def persoon : Heffingskortingen.Persoon where
+  verzamelinkomen := verzamelinkomen j a
+  arbeidsinkomen := a.arbeidsinkomen
+  aow := a.aow
+  iackRecht := a.iackRecht
+  wajong := a.wajong
+  alleenstaandeOuderenkortingRecht := a.alleenstaandeOuderenkortingRecht
+
+/-- Income tax plus premie volksverzekeringen due, after the credits capped by art. 8.8.
+Never negative (the payout of art. 8.9 is left out). -/
+@[artikel "Wet IB 2001" "2.7 lid 1 en 3, 8.8; Wfsv 9"]
+def verschuldigd : Euro :=
+  Heffingskortingen.verschuldigd j.kortingen (persoon j a) (gecombineerdeInkomensheffing j a)
 
 /-! ## Art. 2.14 lid 3 a: home debt that is not eigenwoningschuld goes to box 3 -/
 
@@ -373,7 +346,7 @@ def vermogenSparenEnBeleggen : Box3.Vermogen :=
 /-- The return with art. 2.14 lid 3 a applied: the home debt that is not eigenwoningschuld moves
 into the box 3 debts (`vermogenSparenEnBeleggen`) and the input is cleared, so applying it twice
 changes nothing more (`metSchuldEigenWoningInBox3_idempotent`). Every assessment function
-(`verschuldigd`, `verschuldigdMetAftrekAanmerkelijkBelang`, ...) applied to the result sees the debt
+(`verschuldigd`, ...) applied to the result sees the debt
 in box 3. Two inputs stay as the caller gave them: the interest on the moved debt does not belong in
 the aftrekbare kosten of `eigenWoning` (art. 3.120 lid 1 a), and in the tegenbewijsregeling it is a
 negative regular benefit that must already be in `werkelijkRendement` (art. 5.27 lid 2 a). -/
@@ -420,46 +393,44 @@ theorem persoonsgebondenAftrekAanmerkelijkBelang_bounds :
       persoonsgebondenAftrekAanmerkelijkBelang j a ≤ restantPersoonsgebondenAftrek j a :=
   ⟨le_min (restantPersoonsgebondenAftrek_nonneg j a) (le_max_left _ _), min_le_left _ _⟩
 
-/-- The verzamelinkomen after art. 6.2 lid 3 is `verzamelinkomen` minus the part of the
+/-- The verzamelinkomen is the plain sum of box 1, box 2 and box 3 income minus the part of the
 persoonsgebonden aftrek that box 2 absorbs (art. 2.18, 6.2 lid 3). -/
-theorem verzamelinkomenMetAftrekAanmerkelijkBelang_eq :
-    verzamelinkomenMetAftrekAanmerkelijkBelang j a
-      = verzamelinkomen j a - persoonsgebondenAftrekAanmerkelijkBelang j a := by
-  unfold verzamelinkomenMetAftrekAanmerkelijkBelang verzamelinkomen
-    inkomenAanmerkelijkBelangNaAftrek
+theorem verzamelinkomen_eq :
+    verzamelinkomen j a
+      = inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang + belastbaarInkomenSparenEnBeleggen j a
+        - persoonsgebondenAftrekAanmerkelijkBelang j a := by
+  unfold verzamelinkomen inkomenAanmerkelijkBelangNaAftrek
   ring
 
-/-- Applying art. 6.2 lid 3 never raises the verzamelinkomen: `verzamelinkomen` is an upper
-bound (art. 2.18, 6.2 lid 3). -/
-theorem verzamelinkomenMetAftrekAanmerkelijkBelang_le :
-    verzamelinkomenMetAftrekAanmerkelijkBelang j a ≤ verzamelinkomen j a := by
-  rw [verzamelinkomenMetAftrekAanmerkelijkBelang_eq]
-  linarith [(persoonsgebondenAftrekAanmerkelijkBelang_bounds j a).1]
-
-/-- Without box 2 income, or when box 1 and box 3 absorb the whole persoonsgebonden aftrek, the
-two verzamelinkomens agree, so `verzamelinkomen` needs no correction in those cases (art. 2.18,
-6.2 lid 3). `verschuldigdMetAftrekAanmerkelijkBelang_eq_of` says the same for the tax due. -/
-theorem verzamelinkomenMetAftrekAanmerkelijkBelang_eq_of
+/-- Without box 2 income, or when box 1 and box 3 absorb the whole persoonsgebonden aftrek,
+art. 6.2 lid 3 takes nothing from box 2 (art. 6.2 lid 3, 4.12). -/
+theorem inkomenAanmerkelijkBelangNaAftrek_eq_of
     (h : a.inkomenAanmerkelijkBelang ≤ 0 ∨ restantPersoonsgebondenAftrek j a ≤ 0) :
-    verzamelinkomenMetAftrekAanmerkelijkBelang j a = verzamelinkomen j a := by
+    inkomenAanmerkelijkBelangNaAftrek j a = a.inkomenAanmerkelijkBelang := by
+  have hb := persoonsgebondenAftrekAanmerkelijkBelang_bounds j a
   have h0 : persoonsgebondenAftrekAanmerkelijkBelang j a = 0 := by
-    have hb := persoonsgebondenAftrekAanmerkelijkBelang_bounds j a
     rcases h with h | h
     · have : persoonsgebondenAftrekAanmerkelijkBelang j a ≤ max 0 a.inkomenAanmerkelijkBelang :=
         min_le_right _ _
       rw [max_eq_left h] at this
       linarith
     · linarith
-  rw [verzamelinkomenMetAftrekAanmerkelijkBelang_eq, h0, sub_zero]
+  unfold inkomenAanmerkelijkBelangNaAftrek
+  rw [h0, sub_zero]
 
-/-- In the same two cases the tax due is the same with and without art. 6.2 lid 3, so `verschuldigd`
-needs no correction there (art. 2.7, 6.2 lid 3, 8.8). -/
-theorem verschuldigdMetAftrekAanmerkelijkBelang_eq_of
-    (h : a.inkomenAanmerkelijkBelang ≤ 0 ∨ restantPersoonsgebondenAftrek j a ≤ 0) :
-    verschuldigdMetAftrekAanmerkelijkBelang j a = verschuldigd j a := by
-  unfold verschuldigdMetAftrekAanmerkelijkBelang persoonMetAftrekAanmerkelijkBelang verschuldigd
-  rw [verzamelinkomenMetAftrekAanmerkelijkBelang_eq_of j a h]
-  rfl
+/-- Without box 2 income the box 2 part of the verzamelinkomen is nil, whatever the
+persoonsgebonden aftrek (art. 2.18, 6.2 lid 3). -/
+@[simp] theorem inkomenAanmerkelijkBelangNaAftrek_of_zero (h : a.inkomenAanmerkelijkBelang = 0) :
+    inkomenAanmerkelijkBelangNaAftrek j a = 0 := by
+  rw [inkomenAanmerkelijkBelangNaAftrek_eq_of j a (Or.inl h.le), h]
+
+/-- Art. 6.2 lid 3 never raises the verzamelinkomen above the plain sum of the three boxes
+(art. 2.18, 6.2 lid 3). -/
+theorem verzamelinkomen_le :
+    verzamelinkomen j a
+      ≤ inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang + belastbaarInkomenSparenEnBeleggen j a := by
+  rw [verzamelinkomen_eq]
+  linarith [(persoonsgebondenAftrekAanmerkelijkBelang_bounds j a).1]
 
 /-- The persoonsgebonden aftrek is used at most once over the three boxes: what box 1, box 3 and
 box 2 absorb together is at most the aftrek (art. 6.2 lid 1 to 3). -/
@@ -485,8 +456,8 @@ theorem persoonsgebondenAftrek_volledig_benut
 
 /-- A taxpayer with € 10.000 of box 1 income, € 100.000 of box 2 income and € 50.000 of
 persoonsgebonden aftrek: box 1 absorbs € 10.000 and box 2 the other € 40.000, so the
-verzamelinkomen is € 60.000. `verzamelinkomen` gives € 100.000 for the same return, and with it
-an algemene heffingskorting of nil instead of € 1.178,70928 (art. 2.18, 6.2 lid 1 and 3, 8.10
+verzamelinkomen is € 60.000 and the algemene heffingskorting € 1.178,70928. Without art. 6.2
+lid 3 the verzamelinkomen would be € 100.000 and the credit nil (art. 2.18, 6.2 lid 1 and 3, 8.10
 lid 2; 2026 figures). Model numbers, not an official example. -/
 theorem verzamelinkomen_box2_voorbeeld :
     let t : Aangifte :=
@@ -494,12 +465,9 @@ theorem verzamelinkomen_box2_voorbeeld :
         persoonsgebondenAftrek := 50000, inkomenAanmerkelijkBelang := 100000 }
     persoonsgebondenAftrekBox1 jaar2026 t = 10000 ∧
       persoonsgebondenAftrekAanmerkelijkBelang jaar2026 t = 40000 ∧
-      verzamelinkomenMetAftrekAanmerkelijkBelang jaar2026 t = 60000 ∧
-      verzamelinkomen jaar2026 t = 100000 ∧
+      verzamelinkomen jaar2026 t = 60000 ∧
       Heffingskortingen.algemeneHeffingskorting jaar2026.kortingen
-        (persoonMetAftrekAanmerkelijkBelang jaar2026 t).verzamelinkomen = 1178.70928 ∧
-      Heffingskortingen.algemeneHeffingskorting jaar2026.kortingen
-        (persoon jaar2026 t).verzamelinkomen = 0 := by
+        (persoon jaar2026 t).verzamelinkomen = 1178.70928 := by
   decide +kernel
 
 /-! ## Art. 2.14 lid 3 a: properties -/

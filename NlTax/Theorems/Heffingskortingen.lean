@@ -91,7 +91,7 @@ theorem due_only_box1_income (x w : Euro) (s : AowStatus) (r : Bool) :
   have hg : Box1.somGrondslagverminderendePosten ⟨0, 0, 0, 0, 0, 0, 0⟩ = 0 := by decide +kernel
   have hb3t : Box3.belastingBox3 Box3.p2026Wettekst 0 = 0 := by decide +kernel
   rw [Inkomstenbelasting.verschuldigd, verschuldigd_eq]
-  simp only [Inkomstenbelasting.gecombineerdeInkomensheffing, Inkomstenbelasting.heffingBox1,
+  simp only [Inkomstenbelasting.inkomenAanmerkelijkBelangNaAftrek_of_zero, Inkomstenbelasting.gecombineerdeInkomensheffing, Inkomstenbelasting.heffingBox1,
     Inkomstenbelasting.belastingSparenEnBeleggen,
     Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen,
     Inkomstenbelasting.voordeelSparenEnBeleggen, Inkomstenbelasting.persoonsgebondenAftrekBox1,
