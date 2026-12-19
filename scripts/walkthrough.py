@@ -1,0 +1,383 @@
+"""Build docs/index.html, the web walkthrough of the theorems, from the Lean sources.
+
+Usage: python3 scripts/walkthrough.py            (from the repo root; needs `lake` on PATH)
+
+Everything on the page comes from the repo: theorem statements and docstrings are parsed from
+NlTax/Theorems/*.lean, the marginal-rate chart is computed by the Lean model itself
+(scripts/MarginalRates.lean), and the counts come from the build-time audit. The page has no
+external assets.
+"""
+from __future__ import annotations
+
+import csv
+import html
+import io
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "index.html"
+
+# Order and wording of the sections. Files not listed here are appended at the end.
+SECTIONS = [
+    ("Tarief", "Box 1: the rate table and premiums",
+     "Art. 2.10 and 2.10a Wet IB 2001 and the Wfsv premiums. The table is modelled exactly as "
+     "printed, with its rounded kolom III amounts."),
+    ("Heffingskortingen", "Tax credits",
+     "Hoofdstuk 8 Wet IB 2001: the credits, their phase-outs, the split over tax and premiums "
+     "and the cap of art. 8.8."),
+    ("MarginaleDruk", "What an extra euro costs",
+     "The whole assessment for one taxpayer: box 1 tax, premiums, box 3 and the credits "
+     "together."),
+    ("EigenWoning", "The own home",
+     "Afdeling 3.6 and 3.6a: the eigenwoningforfait, the Hillen deduction, the rate cap on "
+     "deductions and the annuity test."),
+    ("Box3", "Box 3 in 2026",
+     "Hoofdstuk 5 as it applies to 2026: the deemed return and the tegenbewijsregeling of "
+     "art. 5.25."),
+    ("WerkelijkRendement", "Box 3 under the Wet werkelijk rendement",
+     "Adopted by the Eerste Kamer on 15 December 2026, not yet in the Staatsblad and not in "
+     "force. The start year is set by royal decree; the government intends 2029."),
+]
+
+THEOREM_RE = re.compile(
+    r"/--(?P<doc>.*?)-/\s*(?:@\[[^\]]*\]\s*)*(?P<kind>theorem|lemma)\s+(?P<name>[^\s(:{\[]+)"
+    r"(?P<stmt>.*?):=",
+    re.S,
+)
+
+
+def run_lean(rel: str) -> str:
+    """Run `lake env lean <file>` in the repo and return stdout (raise on failure)."""
+    lake = os.environ.get("LAKE", "lake")  # e.g. a wrapper that limits concurrent builds
+    r = subprocess.run([lake, "env", "lean", rel], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"lean failed on {rel}:\n{r.stdout}\n{r.stderr}")
+    return r.stdout
+
+
+def esc(s: str) -> str:
+    return html.escape(s, quote=True)
+
+
+def inline(s: str) -> str:
+    """Docstring text to HTML: escape, then `code` and **bold**."""
+    s = esc(s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    return s
+
+
+def split_first_sentence(doc: str) -> tuple[str, str]:
+    doc = " ".join(doc.split("\n\n")[0].split()) + "\n\n" + "\n\n".join(doc.split("\n\n")[1:])
+    m = re.match(r"(.+?[.!?])(\s+|$)(.*)", doc.strip(), re.S)
+    if not m:
+        return doc.strip(), ""
+    return m.group(1).strip(), m.group(3).strip()
+
+
+def paragraphs(text: str) -> str:
+    out = []
+    for p in re.split(r"\n\s*\n", text.strip()):
+        p = p.strip()
+        if not p:
+            continue
+        lines = p.splitlines()
+        if all(l.strip().startswith(("-", "*")) for l in lines):
+            items = "".join(f"<li>{inline(l.strip()[1:].strip())}</li>" for l in lines)
+            out.append(f"<ul>{items}</ul>")
+        else:
+            out.append(f"<p>{inline(' '.join(l.strip() for l in lines))}</p>")
+    return "\n".join(out)
+
+
+def articles_in(doc: str) -> list[str]:
+    found = re.findall(r"\bart(?:ikel|\.)\s+(\d+[a-z]?\.\d+[a-z]*(?:\s+lid\s+\d+)?)", doc)
+    seen, out = set(), []
+    for a in found:
+        if a not in seen:
+            seen.add(a)
+            out.append(a)
+    return out
+
+
+def parse_theorems(path: pathlib.Path) -> list[dict]:
+    text = path.read_text(encoding="utf-8")
+    items = []
+    for m in THEOREM_RE.finditer(text):
+        doc = m.group("doc").strip()
+        stmt = f"{m.group('kind')} {m.group('name')}{m.group('stmt')}".rstrip()
+        line = text.count("\n", 0, m.start("kind")) + 1
+        head, rest = split_first_sentence(doc)
+        items.append({
+            "name": m.group("name"), "line": line, "head": head, "rest": rest,
+            "stmt": stmt, "articles": articles_in(doc),
+        })
+    return items
+
+
+def chart_svg(rows: list[dict]) -> str:
+    """Step chart of the marginal rate (%) against income (EUR), two series."""
+    W, H = 960, 420
+    L, R, T, B = 56, 132, 20, 48
+    xmax, ymin, ymax = 160_000, 0.0, 60.0
+    def X(v: float) -> float: return L + (W - L - R) * v / xmax
+    def Y(v: float) -> float: return T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin))
+    parts = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-labelledby="chart-title chart-desc" '
+             f'class="chart">']
+    parts.append('<title id="chart-title">Marginal rate on the next euro, 2026</title>')
+    parts.append('<desc id="chart-desc">Step chart. Employee under AOW age: 0% at low incomes, '
+                 '50.47% from 45,592 euro, a peak of 56.01% from 78,426 to 132,920 euro, then '
+                 '49.50%. Pensioner over AOW age: peak of 55.75% between 46,002 and 59,782 euro.'
+                 '</desc>')
+    for v in range(0, 61, 10):
+        parts.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/>')
+        parts.append(f'<text class="tick" x="{L - 8}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}%</text>')
+    for v in range(0, xmax + 1, 20_000):
+        label = "€0" if v == 0 else f"€{v // 1000}k"
+        parts.append(f'<text class="tick" x="{X(v):.1f}" y="{H - B + 20}" text-anchor="middle">{label}</text>')
+    parts.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{Y(0):.1f}" y2="{Y(0):.1f}"/>')
+    # top statutory rate, for reference
+    parts.append(f'<line class="ref" x1="{L}" x2="{W - R}" y1="{Y(49.5):.1f}" y2="{Y(49.5):.1f}"/>')
+    parts.append(f'<text class="ref-label" x="{L + 6}" y="{Y(49.5) - 6:.1f}">top rate in the table, 49.50%</text>')
+    for key, cls in (("werknemer", "s1"), ("gepensioneerde", "s2")):
+        pts = [(float(r["inkomen"]), 100 * float(r[key])) for r in rows if float(r["inkomen"]) <= xmax]
+        d = [f"M{X(pts[0][0]):.1f},{Y(pts[0][1]):.1f}"]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            d.append(f"H{X(x1):.1f}V{Y(y1):.1f}")
+        parts.append(f'<path class="line {cls}" d="{"".join(d)}"/>')
+    lx = X(xmax) + 8
+    last = rows[-1]
+    parts.append(f'<text class="series-label s1" x="{lx:.1f}" y="{Y(100 * float(last["werknemer"])) - 8:.1f}">Employee</text>')
+    parts.append(f'<text class="series-label s2" x="{lx:.1f}" y="{Y(100 * float(last["gepensioneerde"])) + 18:.1f}">Pensioner</text>')
+    # annotations of the two peaks
+    parts.append(f'<text class="note" x="{X(105_000):.1f}" y="{Y(56.01) - 10:.1f}" text-anchor="middle">56.01%</text>')
+    parts.append(f'<text class="note" x="{X(52_900):.1f}" y="{Y(55.754) - 10:.1f}" text-anchor="middle">55.75%</text>')
+    parts.append(f'<line class="hover-line" x1="0" x2="0" y1="{T}" y2="{H - B}" visibility="hidden"/>')
+    parts.append(f'<rect class="hit" x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}"/>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def main() -> None:
+    rows = list(csv.DictReader(io.StringIO(run_lean("scripts/MarginalRates.lean"))))
+    audit = run_lean("scripts/AuditReport.lean")
+    m = re.search(r"audit: (\d+) definitions all cited, (\d+) theorems", audit)
+    n_defs, n_thms = (m.group(1), m.group(2)) if m else ("?", "?")
+    tests_dir = ROOT / "NlTax" / "Tests"
+    n_tests = sum(len(re.findall(r"^\s*(?:example|theorem)\b", p.read_text(encoding="utf-8"), re.M))
+                  for p in tests_dir.glob("*.lean"))
+
+    files = {p.stem: p for p in sorted((ROOT / "NlTax" / "Theorems").glob("*.lean"))}
+    order = [s for s in SECTIONS if s[0] in files]
+    order += [(k, k, "") for k in files if k not in {s[0] for s in SECTIONS}]
+    sections_html, toc, n_listed = [], [], 0
+    for key, title, intro in order:
+        thms = parse_theorems(files[key])
+        n_listed += len(thms)
+        anchor = key.lower()
+        toc.append(f'<li><a href="#{anchor}">{esc(title)}</a> <span class="count">{len(thms)}</span></li>')
+        entries = []
+        for t in thms:
+            arts = ", ".join(f"art. {esc(a)}" for a in t["articles"])
+            rests = f"Rests on {arts}. " if arts else ""
+            entries.append(f"""
+<article class="thm" id="{esc(t['name'])}">
+  <h3>{inline(t['head'])}</h3>
+  {paragraphs(t['rest'])}
+  <p class="meta">{rests}<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t['line']}">NlTax/Theorems/{esc(files[key].name)}, line {t['line']}</a></p>
+  <details><summary>Lean statement <code>{esc(t['name'])}</code></summary><pre><code>{esc(t['stmt'])}</code></pre></details>
+</article>""")
+        sections_html.append(f"""
+<section class="box" id="{anchor}">
+  <h2>{esc(title)}</h2>
+  <p class="intro">{esc(intro)}</p>
+  {''.join(entries)}
+</section>""")
+
+    table_rows = "".join(
+        f"<tr><td>€{int(r['inkomen']):,}</td><td>{100 * float(r['werknemer']):.2f}%</td>"
+        f"<td>{100 * float(r['gepensioneerde']):.2f}%</td></tr>"
+        for r in rows if int(r["inkomen"]) % 5000 == 37 and int(r["inkomen"]) <= 160_037)
+    data_json = json.dumps([[float(r["inkomen"]), float(r["werknemer"]), float(r["gepensioneerde"])]
+                            for r in rows if float(r["inkomen"]) <= 160_000])
+
+    page = TEMPLATE.format(
+        chart=chart_svg(rows), table_rows=table_rows, data=data_json,
+        sections="".join(sections_html), toc="".join(toc),
+        n_defs=n_defs, n_thms=n_thms, n_tests=n_tests, n_listed=n_listed,
+    )
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_text(page, encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)}: {n_listed} theorems, {len(rows)} chart points")
+
+
+TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nl-tax-lean: Dutch box 1 and box 3 in Lean 4</title>
+<style>
+:root {{
+  color-scheme: light;
+  --paper: #f6f7f4; --ink: #182033; --ink-2: #545c6e; --rule: #d3d7de; --code-bg: #eceee9;
+  --s1: #257de0; --s2: #f47230; --mark: #1d6b45;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}}
+@media (prefers-color-scheme: dark) {{
+  :root {{ color-scheme: dark; --paper: #131823; --ink: #e7eaf0; --ink-2: #a2aabb; --rule: #2b3345;
+    --code-bg: #1b2130; --s1: #338ced; --s2: #e76624; --mark: #5fc28f; }}
+}}
+* {{ box-sizing: border-box; }}
+html {{ background: var(--paper); color: var(--ink); }}
+body {{ margin: 0; font: 18px/1.6 var(--serif); font-variant-numeric: tabular-nums lining-nums; }}
+a {{ color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }}
+a:focus-visible, summary:focus-visible {{ outline: 2px solid var(--s1); outline-offset: 3px; }}
+code, pre {{ font-family: var(--mono); font-size: 0.82em; }}
+p code, li code, h3 code {{ background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; }}
+.wrap {{ max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }}
+.wide {{ max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }}
+header {{ padding: 4.5rem 0 1.5rem; }}
+.kicker {{ font-size: 1rem; color: var(--ink-2); margin: 0 0 1.25rem; }}
+h1 {{ font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.08; letter-spacing: -0.015em;
+  font-weight: 700; margin: 0 0 1.25rem; max-width: 20ch; }}
+.lede {{ font-size: 1.2rem; line-height: 1.55; max-width: 38rem; margin: 0; }}
+figure {{ margin: 2.5rem 0 1rem; }}
+.chart {{ width: 100%; height: auto; display: block; }}
+.chart .grid {{ stroke: var(--rule); stroke-width: 1; }}
+.chart .axis {{ stroke: var(--ink-2); stroke-width: 1; }}
+.chart .tick {{ fill: var(--ink-2); font: 13px var(--serif); }}
+.chart .ref {{ stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 4; }}
+.chart .ref-label {{ fill: var(--ink-2); font: italic 13px var(--serif); }}
+.chart .line {{ fill: none; stroke-width: 2; stroke-linejoin: round; }}
+.chart .line.s1 {{ stroke: var(--s1); }} .chart .line.s2 {{ stroke: var(--s2); }}
+.chart .series-label {{ font: 600 14px var(--serif); fill: var(--ink); }}
+.chart .note {{ font: 700 15px var(--serif); fill: var(--ink); }}
+.chart .hover-line {{ stroke: var(--ink-2); stroke-width: 1; }}
+.chart .hit {{ fill: transparent; }}
+.key {{ display: inline-block; width: 1.1em; height: 2px; vertical-align: middle; margin-right: 0.35em; }}
+figcaption {{ font-size: 0.95rem; color: var(--ink-2); max-width: 46rem; margin-top: 0.75rem; }}
+.tip {{ position: fixed; pointer-events: none; background: var(--paper); border: 1px solid var(--rule);
+  padding: 0.4rem 0.6rem; font-size: 0.9rem; line-height: 1.4; border-radius: 4px; display: none; }}
+details.data {{ margin: 0.75rem 0 0; font-size: 0.95rem; }}
+details.data table {{ border-collapse: collapse; margin-top: 0.5rem; }}
+details.data td, details.data th {{ padding: 0.15rem 1.25rem 0.15rem 0; text-align: right; }}
+.facts {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem;
+  padding: 1.5rem 0; margin: 2rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }}
+.facts p {{ margin: 0; font-size: 0.95rem; color: var(--ink-2); }}
+.facts strong {{ display: block; font-size: 1.6rem; color: var(--ink); line-height: 1.2; }}
+h2 {{ font-size: 1.75rem; line-height: 1.2; margin: 3.5rem 0 0.5rem; letter-spacing: -0.01em; }}
+.intro {{ color: var(--ink-2); margin: 0 0 1.5rem; }}
+.how ol {{ padding-left: 1.2rem; }} .how li {{ margin: 0.4rem 0; }}
+nav ul {{ list-style: none; padding: 0; margin: 1rem 0 0; columns: 2; column-gap: 2rem; }}
+nav li {{ margin: 0.25rem 0; break-inside: avoid; }}
+.count {{ color: var(--ink-2); font-size: 0.9rem; }}
+.box {{ border-top: 3px solid var(--ink); margin-top: 3rem; }}
+.thm {{ padding: 1.25rem 0 1.25rem 1.1rem; border-left: 2px solid var(--rule); margin: 0 0 1.25rem; }}
+.thm h3 {{ font-size: 1.15rem; line-height: 1.4; margin: 0 0 0.5rem; }}
+.thm h3::before {{ content: "\\2713"; color: var(--mark); font-weight: 700; margin-right: 0.5rem;
+  font-family: var(--mono); }}
+.thm p {{ margin: 0.5rem 0; }}
+.thm .meta {{ font-size: 0.9rem; color: var(--ink-2); }}
+.thm summary {{ cursor: pointer; font-size: 0.95rem; color: var(--ink-2); margin-top: 0.5rem; }}
+.thm pre {{ background: var(--code-bg); padding: 0.9rem 1rem; overflow-x: auto; line-height: 1.5;
+  border-radius: 4px; white-space: pre; }}
+footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule);
+  color: var(--ink-2); font-size: 0.95rem; }}
+@media (max-width: 40rem) {{ body {{ font-size: 17px; }} header {{ padding-top: 2.5rem; }}
+  nav ul {{ columns: 1; }} .chart .tick {{ font-size: 16px; }} }}
+@media (prefers-reduced-motion: reduce) {{ * {{ scroll-behavior: auto; }} }}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <p class="kicker">nl-tax-lean. Wet inkomstenbelasting 2001, tax year 2026, in Lean 4.</p>
+  <h1>An employee earning €80,000 keeps 44 cents of the next euro.</h1>
+  <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
+  €78,426, so an employee there pays 56.01% on each extra euro. This page lists every theorem in the
+  project, each one checked by Lean's kernel against a model of the statute in which every definition
+  cites its article.</p>
+</header>
+
+<figure class="wide">
+  {chart}
+  <figcaption>
+    <span class="key" style="background:var(--s1)"></span>Employee under AOW age, wage only.
+    <span class="key" style="background:var(--s2)"></span>Pensioner over AOW age, pension only.
+    Income tax plus premiums minus credits, 2026, computed by the Lean model. Not visible at this scale:
+    a 40-cent window just above €11,965 where the employee's rate is −3.58%, and drops of €0.52 and €0.35
+    in the tax itself at €38,883 and €78,426.
+    <details class="data"><summary>Table of the plotted values</summary>
+      <table><thead><tr><th>Income</th><th>Employee</th><th>Pensioner</th></tr></thead>
+      <tbody>{table_rows}</tbody></table></details>
+  </figcaption>
+</figure>
+<div class="tip" role="status" aria-live="polite"></div>
+
+<main class="wrap">
+  <div class="facts">
+    <p><strong>{n_thms}</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
+    <p><strong>{n_defs}</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
+    <p><strong>{n_tests}</strong>test facts, most of them official worked examples and published tables</p>
+  </div>
+
+  <section class="how">
+    <h2>How to read this</h2>
+    <ol>
+      <li>Each definition in the model carries <code>@[artikel "Wet IB 2001" "8.11 lid 2"]</code>, or
+      <code>@[modelkeuze "…"]</code> where the law is silent and the model had to choose. The build fails
+      if one is missing.</li>
+      <li>Official Belastingdienst examples and published tables are tests. Where an official figure
+      does not match the statute, the test records the gap and its cause instead of forcing a match.</li>
+      <li>The theorems below hold for the model. The sentence at the top of each one says what it means for
+      a taxpayer; the text under it gives the exact claim and the articles it rests on.</li>
+      <li>Amounts are exact rationals. The law has no rounding rule for these amounts in an assessment,
+      so nothing is rounded except where the Regeling Wfsv orders it.</li>
+    </ol>
+    <nav aria-label="Sections"><ul>{toc}</ul></nav>
+  </section>
+
+  {sections}
+
+  <footer>
+    <p>{n_listed} theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
+    The model departs from the law where the README says so. It is not tax advice, and the
+    Wet werkelijk rendement box 3 is adopted but not in force.</p>
+  </footer>
+</main>
+<script>
+(() => {{
+  const data = {data};
+  const svg = document.querySelector('.chart'); const hit = svg.querySelector('.hit');
+  const line = svg.querySelector('.hover-line'); const tip = document.querySelector('.tip');
+  const vb = svg.viewBox.baseVal; const L = 56, R = 132, xmax = 160000;
+  const fmt = v => (100 * v).toFixed(2) + '%';
+  function show(evt) {{
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const inc = (p.x - L) / (vb.width - L - R) * xmax;
+    let best = data[0];
+    for (const d of data) if (Math.abs(d[0] - inc) < Math.abs(best[0] - inc)) best = d;
+    const x = L + (vb.width - L - R) * best[0] / xmax;
+    line.setAttribute('x1', x); line.setAttribute('x2', x); line.setAttribute('visibility', 'visible');
+    tip.innerHTML = '€' + Math.round(best[0]).toLocaleString('en') + '<br>Employee ' + fmt(best[1]) +
+      '<br>Pensioner ' + fmt(best[2]);
+    tip.style.display = 'block';
+    tip.style.left = Math.min(evt.clientX + 14, innerWidth - 170) + 'px'; tip.style.top = (evt.clientY + 14) + 'px';
+  }}
+  hit.addEventListener('pointermove', show);
+  hit.addEventListener('pointerleave', () => {{ tip.style.display = 'none'; line.setAttribute('visibility', 'hidden'); }});
+}})();
+</script>
+</body>
+</html>
+"""
+
+if __name__ == "__main__":
+    main()

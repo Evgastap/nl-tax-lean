@@ -11,6 +11,12 @@ import NlTax.Tests.EigenWoning
 import NlTax.Tests.Heffingskortingen
 import NlTax.Tests.Box3
 import NlTax.Tests.WerkelijkRendement
+import NlTax.Theorems.Tarief
+import NlTax.Theorems.Heffingskortingen
+import NlTax.Theorems.MarginaleDruk
+import NlTax.Theorems.EigenWoning
+import NlTax.Theorems.Box3
+import NlTax.Theorems.WerkelijkRendement
 import NlTax.Meta.Audit
 
 /-! Build-time audit over every module of the library (see `NlTax.Meta.Audit`). -/
