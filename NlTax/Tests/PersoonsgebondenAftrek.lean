@@ -1,0 +1,310 @@
+import NlTax.PersoonsgebondenAftrek
+import NlTax.Inkomstenbelasting
+
+/-!
+# Persoonsgebonden aftrek: official worked examples, checked by the Lean kernel
+
+X1 to X25 are the numbers of `(working notes, not published)`, section 12,
+which holds the full quotes. The statute does not round here; where a source prints whole euros the
+exact amount is checked and the difference is named.
+
+## Sources
+* [B1] Belastingdienst, "Voorbeelden berekening giften aan een culturele ANBI" (X1 to X3)
+* [B2] Belastingdienst, "Zijn giften aan goede doelen aftrekbaar?" (X4 to X6)
+* [B3] Belastingdienst, "Periodieke giften en gewone giften" (X7)
+* [F] Belastingdienst, Fiscale informatie 2026: giften (X8 to X10), specifieke zorgkosten (X15 to
+  X17, X23), partneralimentatie (X18), fiscaal partnerschap (X20); and the 2025 edition (X24)
+* [C] Toelichting C-biljet 2025 (X19)
+* Case law: Rb. Den Haag 7 June 2017, ECLI:NL:RBDHA:2017:6306 (X11); Hof Arnhem-Leeuwarden
+  15 December 2015, ECLI:NL:GHARL:2015:9645 (X12, X13)
+* Parliament: Kamerstuk 31 706, nr. 3 (X14); 36 202, nr. 24 (X22); 36 342, nr. 3 (X25)
+* Kennisgroep KG:202:2024:29 (X21)
+
+## Not reproduced as printed, with the reason
+* X11 to X13 and X14 print whole euros: the exact results differ by at most € 1,15.
+* X19 prints an eigenwoningforfait of € 1.500 for a WOZ value of € 400.000; the 2025 table gives
+  € 1.400. Only the step "50% of the forfait" is checked.
+* X20 uses 42,148% for an income of € 29.000, but the algemene heffingskorting falls only above
+  € 29.736. That rate is checked at € 35.000.
+* X23 (hearing aid) has no rule of this module: 4.000 - 900 (insurer) - 400 (statutory own
+  contribution) - 300 (eigen risico) = 2.400 is the net amount that goes into `hulpmiddelen`.
+* The gift worksheet of Fiscale informatie 2025, 2026 and 2027 contradicts art. 6.39a lid 3; the
+  example under "The worksheet" shows the difference.
+-/
+
+namespace NlTax.PersoonsgebondenAftrek.Tests
+
+open NlTax.PersoonsgebondenAftrek
+
+/-! ## Giften -/
+
+/-- X1 [B1]: income 35.000, andere giften 5.000 of which 200 cultural. «Totaal maximaal aftrekbaar:
+€ 3.500 plus € 50 verhoging is € 3.550.» -/
+theorem x01_maximum_met_culturele_gift :
+    aftrekGiften p2026 35000 { andere := 5000, andereCultureel := 200 } = 3550 := by
+  decide +kernel
+
+-- X2 [B1]: a periodieke gift of 6.000 to a cultural institution. «Berekening aftrekbare giften:
+-- € 6.000 plus € 1.250 verhoging is € 7.250.» (The income plays no part.)
+example : aftrekGiften p2026 35000 { periodiek := 6000, periodiekCultureel := 6000 } = 7250 := by
+  decide +kernel
+
+/-- X3 [B1]: income 40.000, periodiek 4.000 and andere giften 2.400, all cultural. «€ 6.000 plus
+€ 1.250 verhoging is € 7.250.» The increase on the andere giften is only 250 of the 600. -/
+theorem x03_periodiek_en_andere_gift :
+    aftrekGiften p2026 40000 { periodiek := 4000, periodiekCultureel := 4000,
+                               andere := 2400, andereCultureel := 2400 } = 7250 := by
+  decide +kernel
+
+-- X4 [B2]: income 35.000, andere giften 425 of which 300 cultural. «U mag dus in totaal aftrekken
+-- € 500 − € 350 = € 150.»
+example : aftrekGiften p2026 35000 { andere := 425, andereCultureel := 300 } = 150 := by
+  decide +kernel
+
+-- X5 [B2]: income 35.000, andere giften 4.000 of which 500 cultural: the maximum 3.500 + 125.
+example : aftrekGiften p2026 35000 { andere := 4000, andereCultureel := 500 } = 3625 := by
+  decide +kernel
+
+-- X6 [B2] and X8 [F]: a periodieke cultural gift of 500 counts for 625. X9 [F] is X2.
+example : aftrekGiften p2026 35000 { periodiek := 500, periodiekCultureel := 500 } = 625 := by
+  decide +kernel
+
+-- X7 [B3]: income 27.000, gifts 450: threshold 270, deduction 180.
+example : aftrekGiften p2026 27000 { andere := 450 } = 180 := by decide +kernel
+
+-- X10 [F]: a volunteer waives 600 and has 750 of costs. «Het bedrag van de aftrekbare gift is
+-- € 600 + € 150 (€ 750 min € 600) = € 750.»
+example : vrijwilligersgift 600 750 = 750 := by decide +kernel
+
+-- X22 (Kamerstuk 36 202, nr. 24): the maximum, then 250.000, covers the total of all periodieke
+-- giften: 220.000 and 60.000 are treated like 280.000. Under the 2026 maximum nothing is cut.
+example :
+    aftrekGiften { p2026 with maximumPeriodiekeGiften := 250000 } 0 { periodiek := 220000 + 60000 }
+      = 250000 ∧
+    aftrekGiften p2026 0 { periodiek := 280000 } = 280000 := by decide +kernel
+
+-- X25 (Kamerstuk 36 342, nr. 3), voorbeeld 1: a work of art lent for five years, thought to be
+-- worth 500.000 and appraised at 400.000: 80.000 a year.
+example : giftenInNatura false (500000 / 5) (400000 / 5) = 80000 := by decide +kernel
+
+-- X25, voorbeeld 2: partners, 2.000 a year (with an invoice) and 240.000 a year, appraised at
+-- 200.000. «Dat betekent dat A en B voor de aangifte moeten uitgaan van periodieke giften in natura
+-- van € 202.000 per jaar».
+example : giftenInNatura true (2000 + 240000) (2000 + 200000) = 202000 := by decide +kernel
+
+-- Above the limit without proof nothing counts; up to the limit no proof is needed.
+example : giftenInNatura false 10001 0 = 0 ∧ giftenInNatura false 10000 0 = 10000 ∧
+    giftenInNatura true 20000 0 = 20000 := by decide +kernel
+
+-- Gifts under an obligation from before 4 October 2022 do not use up the maximum.
+example : aftrekPeriodiekeGiften p2026
+    { periodiek := 2000000, periodiekOudeVerplichting := 300000 } = 1800000 := by decide +kernel
+
+-- The € 60 applies up to an income of 6.000, also with no or a negative income; then nothing is
+-- deductible, because the maximum is nil.
+example : drempelAndereGiften 6000 = 60 ∧ drempelAndereGiften 6001 = 60.01 ∧
+    drempelAndereGiften (-5000) = 60 ∧ aftrekAndereGiften (-5000) 1000 0 = 0 := by decide +kernel
+
+/-! ### The worksheet of Fiscale informatie 2025, 2026 and 2027
+
+Its row M raises the 10% maximum with the increase on BOTH kinds of gifts («Neem over: F plus B.»).
+Art. 6.39a lid 3 raises it only with the increase on andere giften; so does the C-biljet 2025
+(«Neem over van F.»). -/
+
+/-- Income 10.000, periodiek cultural 4.000, andere giften 3.000 of which 1.000 cultural. By the
+statute the andere giften give 1.250; with the worksheet's maximum (1.000 + 250 + 1.000) they would
+give 2.250. Our own arithmetic, not an official example. -/
+theorem werkblad_wijkt_af_van_wet :
+    let g : Giften := { periodiek := 4000, periodiekCultureel := 4000,
+                        andere := 3000, andereCultureel := 1000 }
+    aftrekAndereGiften 10000 g.andere g.verhogingAndereGiften = 1250 ∧
+      min (voorZoverMeerDan (g.andere + g.verhogingAndereGiften) (drempelAndereGiften 10000))
+        (pct 10 * 10000 + g.verhogingAndereGiften + g.verhogingPeriodiek) = 2250 := by
+  decide +kernel
+
+/-! ## Specifieke zorgkosten -/
+
+/-- The threshold of 2014 at an income between 7.457 and 39.618 is 1,65% of it, as in 2026; the
+courts applied the 113%, so the income limit is set high enough. Only for X11 to X13. -/
+@[modelkeuze "drempel 2012 en 2014 in de middelste schijf; inkomensgrens niet opgezocht; X11-X13"]
+def pRechtspraak : Parameters :=
+  { p2026 with drempelgrens := 7457, drempelgrensHoog := 39618, verhogingsgrens := 33670 }
+
+/-- X11, tax year 2014 (Rb. Den Haag): income 33.670, over the AOW age, doctor 121, transport 236,
+aids 121. The court: «te worden verhoogd met 113%, ofwel tot € 882», threshold 555, deduction 327.
+Exact 881,41 - 555,555 = 325,855; the court rounds each step in her favour. The doctor's bill is
+not increased. -/
+theorem x11_verhoging_113_procent :
+    let h : Huishouden := { verzamelinkomen := 33670, aowLeeftijd := true }
+    let z : Zorgkosten := { geneeskundigeHulp := 121, vervoer := 236, hulpmiddelen := 121 }
+    z.naVerhoging pRechtspraak h = 881.41 ∧
+      drempelZorgkosten pRechtspraak false 33670 = 555.555 ∧
+      aftrekZorgkosten pRechtspraak h z = 325.855 := by
+  decide +kernel
+
+-- X12, tax year 2012, as filed (Hof Arnhem-Leeuwarden, r.o. 2.3): medicines 3, changes to the home
+-- 1.113 (deductible then, no longer), transport 1.180, clothing 310, dentist 18. Printed
+-- 5.569 - 519 = 5.050; exact 5.568,78 - 519,255 = 5.049,525.
+example :
+    aftrekZorgkosten pRechtspraak { verzamelinkomen := 31470, aowLeeftijd := true }
+      { medicijnen := 3, hulpmiddelen := 1113, vervoer := 1180, kleding := 310,
+        geneeskundigeHulp := 18 } = 5049.525 := by decide +kernel
+
+-- X13, the same case as decided (r.o. 2.5), without the transport: printed 3.055 - 519 = 2.536;
+-- exact 2.536,125.
+example :
+    aftrekZorgkosten pRechtspraak { verzamelinkomen := 31470, aowLeeftijd := true }
+      { medicijnen := 3, hulpmiddelen := 1113, kleding := 310, geneeskundigeHulp := 18 }
+      = 2536.125 := by decide +kernel
+
+-- X14 (Kamerstuk 31 706, nr. 3, annex, rows 13 to 15; 2009): costs of 720 for someone of 65 or
+-- older. Printed 1.534 - 218 = 1.316; exact 1.533,6 - 218 = 1.315,6. The other two columns (477 and
+-- 407) are 720 minus a printed threshold, without any increase; their incomes are not printed.
+example :
+    aftrekZorgkosten { p2026 with drempelbedrag := 218 }
+      { verzamelinkomen := 0, aowLeeftijd := true } { medicijnen := 720 } = 1315.6 := by
+  decide +kernel
+
+-- X15 [F]: two diets that partly overlap. «U mag alleen het hoogste bedrag meetellen: € 1.500.»
+example : dieetkosten p2026
+    [[.koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrij,
+      .koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrijTarwevrij]] = 1500 := by decide +kernel
+
+-- X16 [F]: different diets for one disease: «(€ 900 + € 550 =) € 1.450»; the same diet for COPD and
+-- cystic fibrosis: 1.050 once.
+example : dieetkosten p2026 [[.tarwevrij], [.koemelkeiwitvrijSojaEiwitvrij]] = 1450 ∧
+    dieetkosten p2026 [[.energieverrijktEiwitverrijkt, .energieverrijktEiwitverrijkt]] = 1050 := by
+  decide +kernel
+
+-- X24 [F, 2025 edition]: the same three cases with the 2025 amounts: 2.000, 2.150 and 650.
+example :
+    dieetkosten p2025 [[.koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrij,
+      .koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrijTarwevrij]] = 2000 ∧
+    dieetkosten p2025 [[.tarwevrij], [.koemelkeiwitvrijSojaEiwitvrij]] = 2150 ∧
+    dieetkosten p2025 [[.energieverrijktEiwitverrijkt, .energieverrijktEiwitverrijkt]] = 650 := by
+  decide +kernel
+
+-- X17 [F]: «Als u bijvoorbeeld vanaf 1 oktober extra uitgaven hebt, neemt u 3/12 van het
+-- aftrekbare bedrag.» In 2026: 82,50, or 206,25 with proof of more than 660.
+example : naarTijdsgelang 3 (kledingEnBeddengoed p2026 660) = 82.5 ∧
+    naarTijdsgelang 3 (kledingEnBeddengoed p2026 661) = 206.25 := by decide +kernel
+
+-- Transport: 100 km by car and 12,50 parking, with the statute's € 0,23 and the approved € 0,25.
+example : vervoerskosten p2026 100 12.5 0 = 35.5 ∧
+    vervoerskosten p2026Goedgekeurd 100 12.5 0 = 37.5 ∧
+    reiskostenZiekenbezoek 10 35.5 = 0 ∧ reiskostenZiekenbezoek 10.1 35.5 = 35.5 ∧
+    vervoerBijLoopbeperking p2026 225 = 700 := by decide +kernel
+
+/-! ### Boundary values (art. 6.17 lid 3, 6.19 and 6.20)
+
+The limits of the Belastingdienst pages for 2026; the amounts are our own arithmetic. -/
+
+-- The threshold for care costs, single and partners.
+example : drempelZorgkosten p2026 false 9680 = 166 ∧ drempelZorgkosten p2026 true 9681 = 332 ∧
+    drempelZorgkosten p2026 false 19360 = 319.44 ∧
+    drempelZorgkosten p2026 false 41123 = 678.5295 ∧
+    drempelZorgkosten p2026 false 51411 = 848.2815 ∧ drempelZorgkosten p2026 true 51411 = 848.2815 ∧
+    drempelZorgkosten p2026 false 60000 = 1342.149 ∧
+    drempelZorgkosten p2025 false 50635 = 835.4775 := by decide +kernel
+
+-- The threshold for gezinshulp jumps at each limit, because the percentage takes the whole income.
+example : drempelGezinshulp p2026 39701 = 0 ∧ drempelGezinshulp p2026 39702 = 397.02 ∧
+    drempelGezinshulp p2026 59549 = 595.49 ∧ drempelGezinshulp p2026 59550 = 1191 ∧
+    drempelGezinshulp p2026 79387 = 1587.74 ∧ drempelGezinshulp p2026 79388 = 2381.64 := by
+  decide +kernel
+
+-- The income limit of the increase, taken from the table of art. 2.10a, is the figure of the
+-- Belastingdienst page "Verhoging specifieke zorgkosten": «Uw gezamenlijke drempelinkomen is niet
+-- hoger dan € 41.123» (2026) and «[...] niet hoger dan € 40.502» (2025).
+example : p2026.verhogingsgrens = 41123 ∧ p2025.verhogingsgrens = 40502 := by decide +kernel
+
+-- The increase: 113% when one full-year partner had the AOW age, also if it is the other one; a
+-- part-year partner's age does not count; nothing above 41.123.
+example :
+    verhogingspercentage p2026 { verzamelinkomen := 41123, partner := true,
+                                 aowLeeftijdPartner := true } = pct 113 ∧
+    verhogingspercentage p2026 { verzamelinkomen := 41123, aowLeeftijdPartner := true } = pct 40 ∧
+    verhogingspercentage p2026 { verzamelinkomen := 41124, aowLeeftijd := true } = 0 := by
+  decide +kernel
+
+/-! ## Weekenduitgaven voor gehandicapten -/
+
+-- Four days and 200 km: 52 + 46 = 98 with the regulation's € 0,23, 102 with the approved € 0,25.
+example : weekenduitgaven p2026 4 200 = 98 ∧ weekenduitgaven p2026Goedgekeurd 4 200 = 102 := by
+  decide +kernel
+
+-- Two halves, each rounded up, can exceed the whole: one day is 13, each partner deducts 7. With
+-- kilometres the excess can be almost 2: two days and 87 km are 46,01, each partner deducts 24.
+example : weekenduitgavenHelft (weekenduitgaven p2026 1 0) = 7 ∧
+    weekenduitgaven p2026 2 87 = 46.01 ∧
+    weekenduitgavenHelft (weekenduitgaven p2026 2 87) = 24 := by decide +kernel
+
+/-! ## Onderhoudsverplichtingen -/
+
+-- X18 [F]: half owner of the home where the ex-partner lives, eigenwoningforfait 1.200: 600.
+example : aftrekOnderhoudsverplichtingen 0 0 (huisvestingExpartner 1200 (1 / 2)) = 600 := by
+  decide +kernel
+
+-- X19 [C], 2025: the same step with a printed forfait of 1.500 gives 750. The 2025 table gives
+-- 1.400 for the printed WOZ value of 400.000, so 700 by the statute.
+example : huisvestingExpartner 1500 (1 / 2) = 750 ∧
+    huisvestingExpartner (EigenWoning.eigenwoningforfait EigenWoning.p2025 400000) (1 / 2)
+      = 700 := by decide +kernel
+
+/-! ## The total, the split and the assessment -/
+
+-- One couple, our own example: joint income 60.000, alimony 3.000, medicines 2.000, gifts 1.000 and
+-- 500 left from last year. Above 41.123 nothing is increased: care 2.000 - 1.342,149, gifts
+-- 1.000 - 600.
+example : persoonsgebondenAftrek p2026 { verzamelinkomen := 60000, partner := true }
+    { onderhoudsverplichtingen := 3000, zorgkosten := { medicijnen := 2000 },
+      giften := { andere := 1000 } } 500 = 4557.851 := by decide +kernel
+
+open NlTax.Inkomstenbelasting
+
+/-- An employee: income `inkomen` from work, a persoonsgebonden aftrek of `aftrek`. -/
+@[modelkeuze "testinvoer: werknemer met alleen loon"]
+def werknemer (inkomen aftrek : Euro) : Aangifte where
+  overigInkomenWerkEnWoning := inkomen
+  arbeidsinkomen := inkomen
+  persoonsgebondenAftrek := aftrek
+
+/-- X20 [F]: where partners put a gift deduction of 5.000. On 85.000 of income it saves «37,56% van
+€ 5.000 = € 1.878»; on 14.000 «35,75% van € 5.000 = € 1.788» (exact 1.787,50, before credits, as the
+page does). Here from two whole assessments each. -/
+theorem x20_verdeling_giftenaftrek :
+    verschuldigd jaar2026 (werknemer 85000 0) - verschuldigd jaar2026 (werknemer 85000 5000)
+        = 1878 ∧
+      gecombineerdeInkomensheffing jaar2026 (werknemer 14000 0)
+        - gecombineerdeInkomensheffing jaar2026 (werknemer 14000 5000) = 1787.5 := by
+  decide +kernel
+
+-- X20, continued: «42,148% van € 5.000 = € 2.108» (exact 2.107,40) includes the falling algemene
+-- heffingskorting. The page says so for an income of 29.000, where the credit does not fall yet and
+-- the deduction saves 1.787,50; it holds at 35.000.
+example :
+    verschuldigd jaar2026 (werknemer 35000 0) - verschuldigd jaar2026 (werknemer 35000 5000)
+      = 2107.4 ∧
+    verschuldigd jaar2026 (werknemer 29000 0) - verschuldigd jaar2026 (werknemer 29000 5000)
+      = 1787.5 := by decide +kernel
+
+-- X21 (KG:202:2024:29): a remainder of 10.000 and a box 1 income of 30.000 in 2018, 2019 and 2020.
+-- It goes to the first year that can still be corrected: 20.000 is left of the income and nothing
+-- of the remainder. With an income of 4.000 instead, 6.000 would go on to the next year.
+example :
+    inkomenWerkEnWoning jaar2026 (werknemer 30000 10000) = 20000 ∧
+    restantVolgendJaar 10000 (persoonsgebondenAftrekBox1 jaar2026 (werknemer 30000 10000)) = 0 ∧
+    restantVolgendJaar 10000 (persoonsgebondenAftrekBox1 jaar2026 (werknemer 4000 10000))
+      = 6000 := by decide +kernel
+
+-- The income for every threshold is the verzamelinkomen without the aftrek, so it does not change
+-- when the aftrek goes into the assessment.
+example :
+    let vi := verzamelinkomen jaar2026 { werknemer 30000 0 with persoonsgebondenAftrek := 0 }
+    let aftrek := persoonsgebondenAftrek p2026 { verzamelinkomen := vi }
+      { zorgkosten := { medicijnen := 1000 } } 0
+    vi = 30000 ∧ aftrek = 905 ∧
+      verzamelinkomen jaar2026 { werknemer 30000 aftrek with persoonsgebondenAftrek := 0 } = vi ∧
+      verzamelinkomen jaar2026 (werknemer 30000 aftrek) = 29095 := by decide +kernel
+
+end NlTax.PersoonsgebondenAftrek.Tests

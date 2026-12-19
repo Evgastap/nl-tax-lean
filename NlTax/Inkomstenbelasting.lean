@@ -1,5 +1,9 @@
 import NlTax.Box1.Tarief
 import NlTax.Box1.EigenWoning
+import NlTax.Box1.Winst
+import NlTax.Box1.Inkomensvoorzieningen
+import NlTax.Box1.Verliezen
+import NlTax.PersoonsgebondenAftrek
 import NlTax.Heffingskortingen
 import NlTax.Box2.AanmerkelijkBelang
 import NlTax.Box3.Forfaitair
@@ -11,8 +15,11 @@ import NlTax.Box3.Tegenbewijs
 In this file
 * `Jaar`, the parameters of every module for one year: `jaar2026` (box 3 as in the statute text),
   `jaar2026Voorlopig` (the Belastingdienst's provisional box 3 percentages) and `jaar2025`.
-* `Aangifte`, what one taxpayer brings: resident and insured all year, no fiscal partner whose
-  allocation matters. Amounts that other parts of the law determine are inputs.
+* `Aangifte`, the amounts of one taxpayer: resident and insured all year, no fiscal partner whose
+  allocation matters. An employee fills in his wage and nothing else.
+* `Feiten` and `Aangifte.metFeiten`: the facts of a business, lijfrente premiums, personal
+  deductions and old losses, and the function that works out their amounts with the modules and
+  fills them in.
 * The assessment, step by step:
   1. box 1 income (art. 3.1): other box 1 income plus the own-home balance (afdeling 3.6 and
      3.6a), minus the persoonsgebonden aftrek as far as box 1 can absorb it (art. 6.2 lid 1),
@@ -31,7 +38,16 @@ In this file
 * Results: the credit and tariff modules agree on the rates they both carry; the persoonsgebonden
   aftrek is used at most once over the three boxes; the box 2 tax of the official 2026 example;
   moving home debt to box 3 leaves box 1 alone and changes nothing while the debts stay under the
-  box 3 threshold.
+  box 3 threshold; the persoonsgebonden aftrek does not move its own thresholds; old losses never
+  bring the box 1 income below nil; three returns worked out from the facts.
+
+Inputs that stay amounts, because no module computes them
+* Wages, pensions, periodic payments and the result of freelance work, and the part of them that is
+  arbeidsinkomen; the winst itself (`Winst.Ondernemer.winst`).
+* The room for a stakingslijfrente and the release of an oudedagsreserve (in `Premiegegevens`):
+  `NlTax.Inkomensvoorzieningen` has the functions, the caller applies them.
+* For a partner: his share of the joint persoonsgebonden aftrek
+  (`PersoonsgebondenAftrek.toegerekendeAftrek`), because the thresholds use both incomes.
 
 Left out
 * Box 2 benefits: the caller passes the income before the aftrek (reguliere voordelen minus
@@ -58,6 +74,14 @@ structure Jaar where
   box1 : Box1.Jaarparameters
   /-- Own-home amounts. -/
   eigenWoning : EigenWoning.Parameters
+  /-- Ondernemersaftrek, MKB-winstvrijstelling and the other figures for a business. -/
+  winst : Winst.Parameters
+  /-- Jaarruimte and the other limits on premiums. -/
+  inkomensvoorzieningen : Inkomensvoorzieningen.Parameters
+  /-- Thresholds and maxima of the personal deductions. -/
+  persoonsgebondenAftrek : PersoonsgebondenAftrek.Parameters
+  /-- How far a box 1 loss goes back and forward. -/
+  verliezen : Box1.Verliezen.Parameters
   /-- Tax credits. -/
   kortingen : Heffingskortingen.Parameters
   /-- Box 2 table (art. 2.12) and the amount of art. 4.14a and 4.14b. -/
@@ -67,6 +91,10 @@ structure Jaar where
 
 attribute [modelkeuze "box 1-parameters van het jaar"] Jaar.box1
 attribute [modelkeuze "eigenwoningparameters van het jaar"] Jaar.eigenWoning
+attribute [modelkeuze "winstparameters van het jaar"] Jaar.winst
+attribute [modelkeuze "parameters inkomensvoorzieningen van het jaar"] Jaar.inkomensvoorzieningen
+attribute [modelkeuze "parameters van hoofdstuk 6 van het jaar"] Jaar.persoonsgebondenAftrek
+attribute [modelkeuze "termijnen van art. 3.150 van het jaar"] Jaar.verliezen
 attribute [modelkeuze "heffingskortingparameters van het jaar"] Jaar.kortingen
 attribute [modelkeuze "box 2-parameters van het jaar"] Jaar.box2
 attribute [modelkeuze "box 3-parameters van het jaar"] Jaar.box3
@@ -78,6 +106,10 @@ on 2026-12-19; use `jaar2026Voorlopig` to match the Belastingdienst's provisiona
 def jaar2026 : Jaar where
   box1 := Box1.jaar2026
   eigenWoning := EigenWoning.p2026
+  winst := Winst.p2026
+  inkomensvoorzieningen := Inkomensvoorzieningen.p2026
+  persoonsgebondenAftrek := PersoonsgebondenAftrek.p2026
+  verliezen := Box1.Verliezen.p2026
   kortingen := Heffingskortingen.p2026
   box2 := Box2.p2026
   box3 := Box3.p2026Wettekst
@@ -88,13 +120,17 @@ def jaar2026Voorlopig : Jaar := { jaar2026 with box3 := Box3.p2026Voorlopig }
 
 /-- 2025, all figures law: the 2025 tables and premium percentages (`Box1.jaar2025`), the
 own-home figures of the text in force on 1 January 2025 (`EigenWoning.p2025`), the 2025 credits
-(`Heffingskortingen.p2025`), the 2025 box 2 table (`Box2.p2025`: 24,5% up to € 67.804) and the
-final 2025 box 3 figures (`Box3.p2025`: 1,37% / 5,88% / 2,70%, € 57.684). For comparison with
-2026; the model year is 2026. -/
+(`Heffingskortingen.p2025`), the 2025 box 2 table (`Box2.p2025`: 24,5% up to € 67.804), the final
+2025 box 3 figures (`Box3.p2025`: 1,37% / 5,88% / 2,70%, € 57.684) and the `p2025` of the other
+box 1 modules and of hoofdstuk 6. For comparison with 2026; the model year is 2026. -/
 @[modelkeuze "parameters 2025 van alle modules; alle cijfers zijn wet"]
 def jaar2025 : Jaar where
   box1 := Box1.jaar2025
   eigenWoning := EigenWoning.p2025
+  winst := Winst.p2025
+  inkomensvoorzieningen := Inkomensvoorzieningen.p2025
+  persoonsgebondenAftrek := PersoonsgebondenAftrek.p2025
+  verliezen := Box1.Verliezen.p2025
   kortingen := Heffingskortingen.p2025
   box2 := Box2.p2025
   box3 := Box3.p2025
@@ -108,8 +144,11 @@ def aowPositie : Heffingskortingen.AowStatus → Box1.AowPositie
   | .bereiktIn maand _ => .bereiktInMaand ⟨min maand 12 - 1, by omega⟩
   | .bereiktVoorHetJaar => .erboven
 
-/-- What one taxpayer brings to the assessment. Amounts that other parts of the law determine
-(wages, profit, WOZ value, deductible interest, the box 2 benefits) are inputs. -/
+/-- The amounts of one taxpayer that the assessment adds up. Fields with a default can be left out.
+
+`Aangifte.metFeiten` works out the amounts of a business, lijfrente premiums, personal deductions
+and old losses, and fills them in. Wages, the WOZ value, deductible interest and the box 2 benefits
+are always inputs. -/
 @[modelkeuze "invoer van één belastingplichtige; bedragen buiten het model zijn invoer"]
 structure Aangifte where
   /-- Born before 1 January 1946 (art. 2.10a, Wfsv art. 8 lid 3). -/
@@ -118,18 +157,22 @@ structure Aangifte where
   aow : Heffingskortingen.AowStatus := .nietBereikt
   /-- Box 1 income other than the own home: winst, loon, resultaat uit overige werkzaamheden,
   periodieke uitkeringen and negative items, minus uitgaven voor inkomensvoorzieningen
-  (art. 3.1 lid 2 a-d, f, g, i), each after its own rules. -/
+  (art. 3.1 lid 2 a-d, f, g, i), each after its own rules. `metFeiten` adds the winst and the
+  terbeschikkingstelling and subtracts the uitgaven. -/
   overigInkomenWerkEnWoning : Euro
-  /-- Arbeidsinkomen (art. 8.1 lid 1 e and lid 2). -/
+  /-- Arbeidsinkomen (art. 8.1 lid 1 e and lid 2). `metFeiten` adds the winst. -/
   arbeidsinkomen : Euro
   /-- The own home, if any: WOZ value and the aftrekbare kosten of art. 3.120 for the year. -/
   eigenWoning : Option (Euro × Euro) := none
-  /-- Persoonsgebonden aftrek of the year, including earlier remainders (hoofdstuk 6). -/
+  /-- Persoonsgebonden aftrek of the year, including earlier remainders (hoofdstuk 6). With
+  `metFeiten`: only what earlier years left (art. 6.1 lid 1 b); it adds the items of the year. -/
   persoonsgebondenAftrek : Euro := 0
-  /-- Te verrekenen verliezen uit werk en woning (afdeling 3.13). -/
+  /-- Te verrekenen verliezen uit werk en woning (afdeling 3.13). `metFeiten` fills it in from a
+  loss position. -/
   teVerrekenenVerliezen : Euro := 0
   /-- Ondernemersaftrek, MKB-winstvrijstelling and their condition, terbeschikkingstellings-
-  vrijstelling and its condition (art. 2.10 lid 3 a-c); all zero for an employee. -/
+  vrijstelling and its condition (art. 2.10 lid 3 a-c); all zero for an employee. `metFeiten` fills
+  these five fields in. -/
   ondernemersaftrek : Euro := 0
   /-- MKB-winstvrijstelling (art. 3.79a). -/
   mkbWinstvrijstelling : Euro := 0
@@ -404,7 +447,192 @@ tegenbewijsregeling it is a negative regular benefit that must already be in `we
 def Aangifte.metSchuldEigenWoningInBox3 : Aangifte :=
   { a with vermogen := vermogenSparenEnBeleggen a, schuldenEigenWoning := none }
 
+/-! ## From facts to amounts
+
+For someone with a business, lijfrente premiums, personal deductions or old losses,
+`Aangifte.metFeiten` works out the amounts of `Aangifte` with the modules. It follows the order of
+the statute, and each step reads only what the steps before it filled in:
+1. the winst uit onderneming and the terbeschikkingstelling (art. 3.1 lid 2 a and c);
+2. minus the uitgaven voor inkomensvoorzieningen (art. 3.1 lid 2 i);
+3. minus the persoonsgebonden aftrek, whose thresholds use the verzamelinkomen without that aftrek
+   (art. 6.1);
+4. minus the losses of other years, set off against the inkomen that steps 1 to 3 give
+   (art. 3.150). -/
+
+/-- The premiums of the year, and the facts that decide how much of them can be deducted. -/
+@[artikel "Wet IB 2001" "3.124 lid 1, 3.127, 3.129"]
+structure Premiegegevens where
+  /-- What was paid in the year, per kind of premium. -/
+  betaald : Inkomensvoorzieningen.Premies
+  /-- The income of the year BEFORE, which sets the jaarruimte. -/
+  inkomenVorigJaar : Inkomensvoorzieningen.Inkomsten := {}
+  /-- The pension schemes, with their figures of the year before. -/
+  pensioenregelingen : List Inkomensvoorzieningen.Pensioenregeling := []
+  /-- The premiums for a nettopensioen paid in the year before. -/
+  premieNettopensioen : Euro := 0
+  /-- At the start of the year he was not yet five years past the AOW age. -/
+  onderLeeftijdsgrens : Bool := true
+  /-- The unused jaarruimte of the ten years before, oldest year first. -/
+  onbenutteJaarruimte : Inkomensvoorzieningen.BedragPerJaar := []
+  /-- For someone who ends his business: `Inkomensvoorzieningen.ruimteStakingslijfrente`. -/
+  ruimteStaking : Euro := 0
+  /-- `Inkomensvoorzieningen.afnemingOudedagsreserve`; the same amount is part of the winst. -/
+  afnemingOudedagsreserve : Euro := 0
+
+attribute [artikel "Wet IB 2001" "3.124 lid 1"] Premiegegevens.betaald
+attribute [artikel "Wet IB 2001" "3.127 lid 3"] Premiegegevens.inkomenVorigJaar
+attribute [artikel "Wet IB 2001" "3.127 lid 4, 10a.25"]
+  Premiegegevens.pensioenregelingen Premiegegevens.premieNettopensioen
+attribute [artikel "Wet IB 2001" "3.127 lid 1"] Premiegegevens.onderLeeftijdsgrens
+attribute [artikel "Wet IB 2001" "3.127 lid 2"] Premiegegevens.onbenutteJaarruimte
+attribute [artikel "Wet IB 2001" "3.129"] Premiegegevens.ruimteStaking
+attribute [artikel "Wet IB 2001" "10a.29 lid 1 en 12"] Premiegegevens.afnemingOudedagsreserve
+
+/-- The facts behind the amounts. `none` means: leave the amounts of the return as they are. -/
+@[modelkeuze "invoer: feiten waaruit de modules de bedragen van de aangifte bepalen"]
+structure Feiten where
+  /-- The business of an ondernemer, with the winst of the year and his hours. -/
+  onderneming : Option Winst.Ondernemer := none
+  /-- The result of making assets available to an own company or a relative, such as rent minus
+  costs. -/
+  terbeschikkingstelling : Option Euro := none
+  /-- Premiums for a lijfrente or a disability insurance. -/
+  premies : Option Premiegegevens := none
+  /-- The personal deductions of the year: alimony, care costs, gifts. -/
+  aftrekposten : Option PersoonsgebondenAftrek.Aftrekposten := none
+  /-- The box 1 loss position at the end of the year before, such as `⟨2025, [], [⟨2024, 8000⟩]⟩`
+  for a loss of € 8.000 in 2024 that is not used yet. -/
+  verliezen : Option Box1.Verliezen.Verliesstand := none
+
+attribute [artikel "Wet IB 2001" "3.1 lid 2 a"] Feiten.onderneming
+attribute [artikel "Wet IB 2001" "3.1 lid 2 c, 3.91, 3.92"] Feiten.terbeschikkingstelling
+attribute [artikel "Wet IB 2001" "3.1 lid 2 i"] Feiten.premies
+attribute [artikel "Wet IB 2001" "6.1 lid 1 a"] Feiten.aftrekposten
+attribute [artikel "Wet IB 2001" "3.1 lid 1, 3.150"] Feiten.verliezen
+
+/-- The AOW age is reached at the start of the calendar year, also by someone who reaches it on
+1 January (Kamerstuk 32 128, nr. 3, example 4). The zelfstandigenaftrek is then halved and the care
+costs go up by 113%. -/
+@[artikel "Wet IB 2001" "3.76 lid 4, 6.19 lid 1 a"]
+def aowBijBegin : Heffingskortingen.AowStatus → Bool
+  | .nietBereikt => false
+  | .bereiktIn maand dag => maand = 1 ∧ dag = 1
+  | .bereiktVoorHetJaar => true
+
+/-- Step 1, the business. The belastbare winst joins the box 1 income, and the deductions in it are
+noted for the correction of art. 2.10 lid 2. The winst before those deductions joins the
+arbeidsinkomen; winst as medegerechtigde does not.
+
+Art. 3.1 lid 2: «Inkomen uit werk en woning is het gezamenlijke bedrag van: a. de belastbare winst
+uit onderneming (afdeling 3.2); [...]». Art. 8.1 lid 1 e: «arbeidsinkomen: het gezamenlijke bedrag
+van hetgeen door de belastingplichtige met tegenwoordige arbeid is genoten als winst uit een of meer
+ondernemingen, loon en resultaat uit een of meer werkzaamheden.»
+The AOW age comes from `Aangifte.aow`; `Winst.Ondernemer.aowBijBegin` is not read. -/
+@[artikel "Wet IB 2001" "3.1 lid 2 a, 2.10 lid 3 a en b, 8.1 lid 1 e"]
+def Aangifte.metOnderneming : Option Winst.Ondernemer → Aangifte
+  | none => a
+  | some onderneming =>
+    let o := { onderneming with aowBijBegin := aowBijBegin a.aow }
+    { a with
+      overigInkomenWerkEnWoning := a.overigInkomenWerkEnWoning + Winst.belastbareWinst j.winst o
+      arbeidsinkomen := a.arbeidsinkomen + o.winst
+      ondernemersaftrek := Winst.ondernemersaftrek j.winst o
+      mkbWinstvrijstelling := Winst.mkbWinstvrijstelling j.winst o
+      winstNaOndernemersaftrek := Winst.winstNaOndernemersaftrek j.winst o }
+
+/-- Step 1, making assets available. The result minus the terbeschikkingstellingsvrijstelling joins
+the box 1 income. It is not arbeidsinkomen: it is not earned with present labour.
+
+Art. 3.1 lid 2 c: «het belastbare resultaat uit overige werkzaamheden (afdeling 3.4)». -/
+@[artikel "Wet IB 2001" "3.1 lid 2 c, 3.90, 2.10 lid 3 c"]
+def Aangifte.metTerbeschikkingstelling : Option Euro → Aangifte
+  | none => a
+  | some resultaat =>
+    { a with
+      overigInkomenWerkEnWoning :=
+        a.overigInkomenWerkEnWoning + Winst.belastbaarResultaat j.winst resultaat 0
+      terbeschikkingstellingsvrijstelling :=
+        Winst.terbeschikkingstellingsvrijstelling j.winst resultaat
+      resultaatUitWerkzaamheden := resultaat }
+
+/-- The uitgaven voor inkomensvoorzieningen that can be deducted: the ordinary lijfrente premiums up
+to the jaarruimte plus the reserveringsruimte, and the other premiums with their own limit or none
+(`Inkomensvoorzieningen.uitgavenVoorInkomensvoorzieningen`). -/
+@[artikel "Wet IB 2001" "3.124 lid 1, 3.127"]
+def Premiegegevens.aftrek (v : Premiegegevens) : Euro :=
+  let p := j.inkomensvoorzieningen
+  let vermindering := Inkomensvoorzieningen.verminderingPensioenopbouw p.ruimte
+    v.pensioenregelingen v.premieNettopensioen
+  let jaarruimte := Inkomensvoorzieningen.jaarruimte p.ruimte v.onderLeeftijdsgrens
+    v.inkomenVorigJaar.totaal vermindering
+  let reserveringsruimte :=
+    Inkomensvoorzieningen.reserveringsruimte p j.winst.jaar v.onbenutteJaarruimte
+  Inkomensvoorzieningen.uitgavenVoorInkomensvoorzieningen v.betaald jaarruimte reserveringsruimte
+    v.ruimteStaking v.afnemingOudedagsreserve
+
+/-- Step 2: the box 1 income is «verminderd met: [...] i. de uitgaven voor inkomensvoorzieningen
+(afdeling 3.7)». The arbeidsinkomen stays the same. -/
+@[artikel "Wet IB 2001" "3.1 lid 2 i"]
+def Aangifte.metPremies : Option Premiegegevens → Aangifte
+  | none => a
+  | some premies =>
+    { a with overigInkomenWerkEnWoning := a.overigInkomenWerkEnWoning - premies.aftrek j }
+
+/-- «het verzamelinkomen vóór toepassing van de persoonsgebonden aftrek»: the income that the
+thresholds and maxima of hoofdstuk 6 use (the Belastingdienst says drempelinkomen). It is also
+before the losses of other years (art. 2.18 a). -/
+@[artikel "Wet IB 2001" "6.17 lid 3, 6.19 lid 1, 6.20 lid 1, 6.39 lid 1"]
+def drempelinkomen : Euro := verzamelinkomen j { a with persoonsgebondenAftrek := 0 }
+
+/-- Step 3: the persoonsgebonden aftrek is the items of the year plus what earlier years left, which
+is the amount already in the return (art. 6.1 lid 1). This person counts alone. With a partner all
+year the thresholds use both incomes: compute the joint amount with `NlTax.PersoonsgebondenAftrek`
+and put this person's share in the return. -/
+@[artikel "Wet IB 2001" "6.1 lid 1"]
+def Aangifte.metAftrekposten : Option PersoonsgebondenAftrek.Aftrekposten → Aangifte
+  | none => a
+  | some posten =>
+    let h : PersoonsgebondenAftrek.Huishouden :=
+      { verzamelinkomen := drempelinkomen j a, aowLeeftijd := aowBijBegin a.aow }
+    { a with
+      persoonsgebondenAftrek := PersoonsgebondenAftrek.persoonsgebondenAftrek
+        j.persoonsgebondenAftrek h posten a.persoonsgebondenAftrek }
+
+/-- The set-off of box 1 losses in this year, for the loss position `s` at the end of the year
+before (`Box1.Verliezen.verrekenJaar`): `.verrekend` comes off this year's income, `.stand` is the
+position for the next year. A loss of this year goes back first (`.achterwaarts`); that lowers the
+assessments of those years, not this one. -/
+@[artikel "Wet IB 2001" "3.150 lid 1 en 5"]
+def verliesverrekeningWerkEnWoning (s : Box1.Verliezen.Verliesstand) :
+    Box1.Verliezen.Jaarverrekening :=
+  Box1.Verliezen.verrekenJaar j.verliezen s (inkomenWerkEnWoning j a)
+
+/-- Step 4: the «te verrekenen verliezen uit werk en woning» of art. 3.1 lid 1, as far as this
+year's income takes them. The position is that of the year before: `s.jaar` is 2025 for 2026. -/
+@[artikel "Wet IB 2001" "3.1 lid 1, 3.150"]
+def Aangifte.metVerliezen : Option Box1.Verliezen.Verliesstand → Aangifte
+  | none => a
+  | some s =>
+    { a with teVerrekenenVerliezen := (verliesverrekeningWerkEnWoning j a s).verrekend }
+
+/-- The return with the amounts of a business, lijfrente premiums, personal deductions and old
+losses worked out and filled in, in the order of art. 3.1. Use it once; then
+`verschuldigd j (a.metFeiten j f)` is what is due. Someone with home debt outside the
+eigenwoningschuld applies `metSchuldEigenWoningInBox3` first, because the box 3 income counts for
+the thresholds of step 3. -/
+@[artikel "Wet IB 2001" "3.1"]
+def Aangifte.metFeiten (f : Feiten) : Aangifte :=
+  let metWinst :=
+    (a.metOnderneming j f.onderneming).metTerbeschikkingstelling j f.terbeschikkingstelling
+  let metPremies := metWinst.metPremies j f.premies
+  let metAftrek := metPremies.metAftrekposten j f.aftrekposten
+  metAftrek.metVerliezen j f.verliezen
+
 /-! ## Helpers -/
+
+/-- Without a business, premiums, personal deductions and old losses there is nothing to work out:
+the return stays as it is. -/
+lemma metFeiten_zonder_feiten : a.metFeiten j {} = a := rfl
 
 /-- The persoonsgebonden aftrek that box 1 and box 3 leave is never negative (art. 6.2 lid 1
 to 3). -/
@@ -645,6 +873,77 @@ theorem schuldEigenWoning_drempel_voorbeeld :
         = 6200 ∧
       Box3.schuldenInAanmerking jaar2026.box3 .zonderPartner u.metSchuldEigenWoningInBox3.vermogen
         = 0 := by
+  decide +kernel
+
+/-! ## From facts to amounts: properties -/
+
+/-- The persoonsgebonden aftrek does not change its own thresholds: the income they use is the same
+before and after the aftrek is filled in, so nothing is circular (art. 6.19, 6.20, 6.39). -/
+theorem drempelinkomen_metAftrekposten
+    (posten : Option PersoonsgebondenAftrek.Aftrekposten) :
+    drempelinkomen j (a.metAftrekposten j posten) = drempelinkomen j a := by
+  cases posten <;> rfl
+
+/-- Old losses bring a positive box 1 income down to nil at most, never below, whatever the
+business, the own home and the deductions gave (art. 3.1 lid 1, 3.150). -/
+theorem metVerliezen_nooit_onder_nihil (s : Box1.Verliezen.Verliesstand)
+    (hs : ∀ v ∈ s.verliezen, 0 ≤ v.bedrag) (h : 0 ≤ inkomenWerkEnWoning j a) :
+    0 ≤ belastbaarInkomenWerkEnWoning j (a.metVerliezen j (some s)) ∧
+      belastbaarInkomenWerkEnWoning j (a.metVerliezen j (some s)) ≤ inkomenWerkEnWoning j a :=
+  Box1.Verliezen.verrekening_tot_nihil j.verliezen s (inkomenWerkEnWoning j a) h hs
+
+/-- An ondernemer with € 60.000 of winst and 1.600 hours, € 5.000 of lijfrente premium (winst last
+year € 55.000), € 1.000 of gifts and € 8.000 of old loss. The belastbare winst is € 51.332,40; the
+premium fits in the jaarruimte; of the gifts € 536,676 is above 1% of € 46.332,40; the loss leaves
+€ 37.795,724 to tax. Due for 2026: about € 6.677,43 (art. 3.1, 3.76, 3.79a, 3.127, 3.150, 6.39,
+8.10, 8.11). Model numbers, not an official example. -/
+theorem metFeiten_ondernemer_voorbeeld :
+    let t : Aangifte := { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0 }
+    let u := t.metFeiten jaar2026
+      { onderneming := some { winst := 60000, uren := 1600 }
+        premies := some
+          { betaald := { lijfrente := 5000 }, inkomenVorigJaar := { winst := 55000 } }
+        aftrekposten := some { giften := { andere := 1000 } }
+        verliezen := some ⟨2025, [], [⟨2024, 8000⟩]⟩ }
+    u.arbeidsinkomen = 60000 ∧ u.ondernemersaftrek = 1200 ∧ u.mkbWinstvrijstelling = 7467.6 ∧
+      u.overigInkomenWerkEnWoning = 46332.4 ∧ u.persoonsgebondenAftrek = 536.676 ∧
+      u.teVerrekenenVerliezen = 8000 ∧ verzamelinkomen jaar2026 u = 45795.724 ∧
+      belastbaarInkomenWerkEnWoning jaar2026 u = 37795.724 ∧
+      verschuldigd jaar2026 u = 6677.43327152 := by
+  decide +kernel
+
+/-- An ondernemer who was past the AOW age before the year: € 30.000 of winst, 1.300 hours, € 10.000
+of rent from his own bv and € 2.000 of medicine costs. The zelfstandigenaftrek is halved to € 600,
+12% of the rent is free, and the care costs go up by 113%, so € 3.691,3077 is above the threshold
+(art. 3.76 lid 4, 3.99b, 6.19 lid 1 a, 6.20; 2026 figures). Model numbers, not an official
+example. -/
+theorem metFeiten_aow_voorbeeld :
+    let t : Aangifte :=
+      { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, aow := .bereiktVoorHetJaar }
+    let u := t.metFeiten jaar2026
+      { onderneming := some { winst := 30000, uren := 1300 }
+        terbeschikkingstelling := some 10000
+        aftrekposten := some { zorgkosten := { medicijnen := 2000 } } }
+    u.arbeidsinkomen = 30000 ∧ u.ondernemersaftrek = 600 ∧
+      u.terbeschikkingstellingsvrijstelling = 1200 ∧ u.overigInkomenWerkEnWoning = 34466.2 ∧
+      u.persoonsgebondenAftrek = 3691.3077 ∧ verzamelinkomen jaar2026 u = 30774.8923 := by
+  decide +kernel
+
+/-- A lijfrente premium can raise another deduction. With a wage of € 42.000 and € 2.000 of medicine
+costs, a premium of € 1.000 brings the drempelinkomen from € 42.000 to € 41.000, below the limit of
+€ 41.123. The care costs then go up by 40%, and their deduction from € 1.307 to € 2.123,50, so the
+premium saves about € 797,86 (art. 3.1 lid 2 i, 6.19, 6.20; 2026 figures). Model numbers, not an
+official example. -/
+theorem lijfrentepremie_verhoogt_zorgkostenaftrek :
+    let t : Aangifte := { overigInkomenWerkEnWoning := 42000, arbeidsinkomen := 42000 }
+    let zorg : PersoonsgebondenAftrek.Aftrekposten := { zorgkosten := { medicijnen := 2000 } }
+    let zonder := t.metFeiten jaar2026 { aftrekposten := some zorg }
+    let met := t.metFeiten jaar2026
+      { aftrekposten := some zorg
+        premies := some
+          { betaald := { lijfrente := 1000 }, inkomenVorigJaar := { loon := 42000 } } }
+    zonder.persoonsgebondenAftrek = 1307 ∧ met.persoonsgebondenAftrek = 2123.5 ∧
+      verschuldigd jaar2026 zonder - verschuldigd jaar2026 met = 797.85642 := by
   decide +kernel
 
 end NlTax.Inkomstenbelasting

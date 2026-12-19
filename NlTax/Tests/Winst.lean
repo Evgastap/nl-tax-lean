@@ -1,0 +1,528 @@
+import NlTax.Box1.Winst
+
+/-!
+# Business profit: official worked examples, checked by the Lean kernel
+
+V1 to V22 are the numbers of `(working notes, not published)`, which holds the full quotes. The
+own test values at the end are not official; the notes computed them in exact fractions.
+
+## Sources
+* Belastingdienst, "Verrekenen niet-gerealiseerde zelfstandigenaftrek" (V1)
+* Belastingdienst, Fiscale informatie 2025, 2026 and 2027, 8.4.3 (V3, V2, V4), 8.5 and 8.9 (V20)
+* Memorie van toelichting Belastingplan 2010, Kamerstuk 32 128, nr. 3 (V5 to V8)
+* Besluit investeringsaftrek, 17 March 2014, BLKB 2014/106M, par. 4.1.5.1 and 4.4 (V10c, V8b)
+* Kennisgroep KG:212:2024:4 (V9) and KG:212:2024:7 (V10b)
+* Memorie van toelichting Wet IB 2001, Kamerstuk 26 727, nr. 3 (V10)
+* Memorie van toelichting, Kamerstuk 32 129, nr. 3 (V11)
+* RVO, "Rekenvoorbeelden MIA\Vamil" (V12); Belastingdienst, "Voorwaarden investeringsregelingen"
+  (V13); Fiscale informatie 2026, 7.7.1.3 (V14); Besluit 14 januari 2016, Stcrt. 2016, 2495 (V15)
+
+## Not reproduced, with the reason
+* V2 and V3 print € 2.740 as the zelfstandigenaftrek of 2025. The statute says € 2.470 (art. 3.76
+  lid 2, text of 1 January 2025): two digits swapped. The tests give the statute's result and show
+  that the printed one follows from 2.740.
+* V6 rounds half of € 7.087 up to € 3.544; the law has no rounding rule. The exact amounts are
+  checked, and the rounded one with `heleEuroOmhoog`.
+* V9 rounds up at each step (11.915, then 6.321). The exact share is 6.319,64; even from 11.915 the
+  share is 6.320,13, so the printed 6.321 is a second rounding up.
+* V9b (what a partner who buys out another invests) and V9c (an old table in percentages) are about
+  facts and about a table that no longer exists. The partnership rule of V9c is the one of V9.
+* V16 to V19, V21 and V22 (tonnage tax, private use of a car, debt release, depreciation, a private
+  asset used in the business): rules that determine the profit itself, outside this module.
+* No official example was found for the meewerkaftrek, the S&O-aftrek, the stakingsaftrek, the
+  desinvesteringsbijtelling or the KIA with the 2026 table. The own values below cover them.
+-/
+
+namespace NlTax.Winst.Tests
+
+open NlTax NlTax.Winst
+open NlTax.Box1.Verliezen (Jaarbedrag som)
+
+/-! ## Unused zelfstandigenaftrek carried forward (art. 3.76 lid 5 and 7) -/
+
+/-- V1: «In 2025 is de winst vóór zelfstandigenaftrek € 1.500.» The zelfstandigenaftrek is limited
+to € 1.500, and € 970 is left unused. In 2026, with a profit of € 50.000: «Na het verrekenen blijft
+er een winst over van € 48.800 - € 970 = € 47.830.» «Het restant [...] is nu € 0.» -/
+theorem v1_verrekenen_2025_2026 :
+    let o2025 : Ondernemer := { winst := 1500, uren := 1225 }
+    let o2026 : Ondernemer :=
+      { winst := 50000, uren := 1225, tegoed := tegoedNaJaar p2025 o2025 }
+    zelfstandigenaftrekVanHetJaar p2025 o2025 = 1500 ∧ nietGerealiseerd p2025 o2025 = 970 ∧
+      zelfstandigenaftrekVanHetJaar p2026 o2026 = 1200 ∧ verhogingUitTegoed p2026 o2026 = 970 ∧
+      o2026.winst - zelfstandigenaftrek p2026 o2026 = 47830 ∧
+      som (tegoedNaJaar p2026 o2026) = 0 := by
+  decide +kernel
+
+/-- V2, Fiscale informatie 2026, 8.4.3, with the statute's € 2.470 for 2025. 2024: profit € 3.000
+against € 3.750, so € 750 unused. 2025: a loss of € 25.000, so all € 2.470 unused, € 3.220 in
+total. 2026: profit € 100.000, minus € 1.200, minus € 3.220, leaves € 95.580 (printed: € 95.310). -/
+theorem v2_drie_jaren_volgens_de_wet :
+    let p2024 : Parameters := { p2025 with jaar := 2024, zelfstandigenaftrek := 3750 }
+    let o2024 : Ondernemer := { winst := 3000, uren := 1225 }
+    let o2025 : Ondernemer :=
+      { winst := -25000, uren := 1225, tegoed := tegoedNaJaar p2024 o2024 }
+    let o2026 : Ondernemer :=
+      { winst := 100000, uren := 1225, tegoed := tegoedNaJaar p2025 o2025 }
+    nietGerealiseerd p2024 o2024 = 750 ∧ som (tegoedNaJaar p2025 o2025) = 3220 ∧
+      o2026.winst - zelfstandigenaftrek p2026 o2026 = 95580 := by
+  decide +kernel
+
+-- V2 as printed: «U hebt recht op een zelfstandigenaftrek van € 2.740.» «Het saldo van uw
+-- niet-gerealiseerde zelfstandigenaftrek is nu (€ 750 + € 2.740) = € 3.490.» «Er blijft een winst
+-- over van € 98.800 - € 3.490 = € 95.310.» Those numbers come out with 2.740 in place of 2.470.
+example :
+    let p2024 : Parameters := { p2025 with jaar := 2024, zelfstandigenaftrek := 3750 }
+    let fout : Parameters := { p2025 with zelfstandigenaftrek := 2740 }
+    let o2025 : Ondernemer :=
+      { winst := -25000, uren := 1225,
+        tegoed := tegoedNaJaar p2024 { winst := 3000, uren := 1225 } }
+    let o2026 : Ondernemer :=
+      { winst := 100000, uren := 1225, tegoed := tegoedNaJaar fout o2025 }
+    som (tegoedNaJaar fout o2025) = 3490 ∧
+      o2026.winst - zelfstandigenaftrek p2026 o2026 = 95310 := by
+  decide +kernel
+
+/-- V3, Fiscale informatie 2025, 8.4.3, with the statute's € 2.470. 2023: profit € 5.000 against
+€ 5.030, so € 30 unused. 2024: a loss, € 3.750 unused, € 3.780 in total. 2025: profit € 100.000
+minus € 2.470 minus € 3.780 leaves € 93.750. Printed, with 2.740: «€ 97.260 - € 3.780 =
+€ 93.480». -/
+theorem v3_drie_jaren_volgens_de_wet :
+    let p2023 : Parameters := { p2025 with jaar := 2023, zelfstandigenaftrek := 5030 }
+    let p2024 : Parameters := { p2025 with jaar := 2024, zelfstandigenaftrek := 3750 }
+    let o2024 : Ondernemer :=
+      { winst := -25000, uren := 1225,
+        tegoed := tegoedNaJaar p2023 { winst := 5000, uren := 1225 } }
+    let o2025 : Ondernemer :=
+      { winst := 100000, uren := 1225, tegoed := tegoedNaJaar p2024 o2024 }
+    som (tegoedNaJaar p2024 o2024) = 3780 ∧
+      o2025.winst - zelfstandigenaftrek p2025 o2025 = 93750 ∧
+      o2025.winst - zelfstandigenaftrek { p2025 with zelfstandigenaftrek := 2740 } o2025
+        = 93480 := by
+  decide +kernel
+
+/-- V4, Fiscale informatie 2027, 8.4.3. 2025: profit € 1.000, € 1.470 unused. 2026: a loss, so
+€ 1.200 more: «(€ 1.470 + € 1.200) = € 2.670». 2027, with the published € 900: «Er blijft een winst
+over van € 99.100 - € 2.670 = € 96.430.» -/
+theorem v4_tot_en_met_2027 :
+    let p2027 : Parameters := { p2026 with jaar := 2027, zelfstandigenaftrek := 900 }
+    let o2026 : Ondernemer :=
+      { winst := -25000, uren := 1225,
+        tegoed := tegoedNaJaar p2025 { winst := 1000, uren := 1225 } }
+    let o2027 : Ondernemer :=
+      { winst := 100000, uren := 1225, tegoed := tegoedNaJaar p2026 o2026 }
+    som (tegoedNaJaar p2026 o2026) = 2670 ∧
+      o2027.winst - zelfstandigenaftrekVanHetJaar p2027 o2027 = 99100 ∧
+      o2027.winst - zelfstandigenaftrek p2027 o2027 = 96430 := by
+  decide +kernel
+
+/-! ## The examples of the memorie van toelichting (amounts of 2010, not indexed) -/
+
+/-- V5, Kamerstuk 32 128, nr. 3, examples 1 to 3. 1: «een winst van € 2000», so the
+zelfstandigenaftrek is «verminderd tot € 2000». 2: a starter with a loss of € 10.000 keeps € 9.251
+plus € 2.070. The memorie says only «een hoger verlies»; our sum is € 21.321. 3: not a starter,
+€ 9.251 unused in 2010, profit € 25.000 in 2011: «In totaal heeft B in 2011 dan recht op een
+zelfstandigenaftrek van € 16 338», so «€ 8662» is left. -/
+theorem v5_memorie_van_toelichting :
+    let p2010 : Parameters :=
+      { p2026 with jaar := 2010, zelfstandigenaftrek := 9251, startersaftrek := 2070 }
+    let p2011 : Parameters := { p2010 with jaar := 2011, zelfstandigenaftrek := 7087 }
+    let o2011 : Ondernemer :=
+      { winst := 25000, uren := 1225,
+        tegoed := tegoedNaJaar p2010 { winst := -10000, uren := 1225 } }
+    zelfstandigenaftrek p2010 { winst := 2000, uren := 1225 } = 2000 ∧
+      -10000 - zelfstandigenaftrek p2010
+        { winst := -10000, uren := 1225, onlangsBegonnen := true } = -21321 ∧
+      zelfstandigenaftrek p2011 o2011 = 16338 ∧
+      o2011.winst - zelfstandigenaftrek p2011 o2011 = 8662 := by
+  decide +kernel
+
+/-- V6, the same, example 4: AOW age at the start of 2011, so half of € 7.087, which the memorie
+rounds up to «€ 3544»; the unused € 9.251 is not halved: «€ 12 795», so € 12.205 is left. Exact:
+3.543,50, 12.794,50 and 12.205,50. -/
+theorem v6_aow_leeftijd :
+    let p2010 : Parameters := { p2026 with jaar := 2010, zelfstandigenaftrek := 9251 }
+    let p2011 : Parameters := { p2010 with jaar := 2011, zelfstandigenaftrek := 7087 }
+    let o2011 : Ondernemer :=
+      { winst := 25000, uren := 1225, aowBijBegin := true,
+        tegoed := tegoedNaJaar p2010 { winst := -10000, uren := 1225 } }
+    zelfstandigenaftrekVanHetJaar p2011 o2011 = 3543.5 ∧
+      heleEuroOmhoog (zelfstandigenaftrekVanHetJaar p2011 o2011) = 3544 ∧
+      zelfstandigenaftrek p2011 o2011 = 12794.5 ∧
+      o2011.winst - zelfstandigenaftrek p2011 o2011 = 12205.5 := by
+  decide +kernel
+
+/-- V7, the same, example 5. C started in January 2010 and had the full deduction in 2010, 2011 and
+2012. In 2013 he still was no ondernemer in one of the five years before, but the deduction was
+applied three times, so no increase and the limit to the profit applies: «€ 4251» unused. 2014, a
+loss: «van € 4251 tot € 13 502». 2015: € 100.000 minus € 4.488 minus € 13.502 is «€ 82 010».
+2016: «telkens een winst van € 85 512». -/
+theorem v7_vijf_jaren :
+    let p2013 : Parameters := { p2026 with jaar := 2013, zelfstandigenaftrek := 9251 }
+    let p2014 : Parameters := { p2013 with jaar := 2014 }
+    let p2015 : Parameters := { p2013 with jaar := 2015, zelfstandigenaftrek := 4488 }
+    let p2016 : Parameters := { p2015 with jaar := 2016 }
+    let o2013 : Ondernemer :=
+      { winst := 5000, uren := 1225, onlangsBegonnen := true, keerZelfstandigenaftrek := 3 }
+    let o2014 : Ondernemer :=
+      { winst := -25000, uren := 1225, onlangsBegonnen := true, keerZelfstandigenaftrek := 4,
+        tegoed := tegoedNaJaar p2013 o2013 }
+    let o2015 : Ondernemer :=
+      { winst := 100000, uren := 1225, tegoed := tegoedNaJaar p2014 o2014 }
+    let o2016 : Ondernemer :=
+      { winst := 90000, uren := 1225, tegoed := tegoedNaJaar p2015 o2015 }
+    3 * zelfstandigenaftrek { p2013 with jaar := 2010, startersaftrek := 2070 }
+        { winst := -100, uren := 1225, onlangsBegonnen := true } = 33963 ∧
+      nietGerealiseerd p2013 o2013 = 4251 ∧ som (tegoedNaJaar p2014 o2014) = 13502 ∧
+      o2015.winst - zelfstandigenaftrek p2015 o2015 = 82010 ∧
+      o2016.winst - zelfstandigenaftrek p2016 o2016 = 85512 := by
+  decide +kernel
+
+/-- V15, Stcrt. 2016, 2495: at death, «De stakingswinst bedraagt € 110.000», € 15.000 unused and
+€ 98.000 turned into a lijfrente: «Dit is het maximale bedrag dat in casu kan worden verrekend» is
+€ 12.000. With a lijfrente of «niet meer dan € 95.000» all € 15.000 can be set off. -/
+theorem v15_overlijden :
+    verrekeningBijOverlijden [⟨2020, 15000⟩] 110000 98000 = 12000 ∧
+      verrekeningBijOverlijden [⟨2020, 15000⟩] 110000 95000 = 15000 := by
+  decide +kernel
+
+/-! ## Hours and the startersaftrek -/
+
+/-- V20, Fiscale informatie 2026, 8.9: «Dan moet u in dat jaar toch minimaal 1.225 uur aan uw
+onderneming(en) besteden. U mag niet de 1.225 uur herrekenen naar de periode dat u ondernemer
+bent.» -/
+theorem v20_geen_herrekening :
+    ¬ urencriterium { winst := 0, uren := 1224, onlangsBegonnen := true } ∧
+      urencriterium { winst := 0, uren := 1225, onlangsBegonnen := true } := by
+  decide +kernel
+
+/-- Fiscale informatie 2026, 8.5: «De startersaftrek is € 2.123 (of € 1.062 als u aan het begin van
+het kalenderjaar de AOW-leeftijd hebt bereikt).» Exact: half of € 2.123 is € 1.061,50. -/
+theorem startersaftrek_met_aow_leeftijd :
+    let starter : Ondernemer :=
+      { winst := 10000, uren := 1225, onlangsBegonnen := true, aowBijBegin := true }
+    let geenStarter : Ondernemer := { winst := 10000, uren := 1225, aowBijBegin := true }
+    volledigeZelfstandigenaftrek p2026 starter - volledigeZelfstandigenaftrek p2026 geenStarter
+        = 1061.5 ∧
+      heleEuroOmhoog 1061.5 = 1062 := by
+  decide +kernel
+
+-- Ours: more than half of the working time; exactly half fails. A starter skips that test.
+example :
+    ¬ urencriterium { winst := 0, uren := 1500, overigeUren := 1500 } ∧
+      urencriterium { winst := 0, uren := 1501, overigeUren := 1500 } ∧
+      urencriterium { winst := 0, uren := 1500, overigeUren := 1500, onlangsBegonnen := true } := by
+  decide +kernel
+
+-- The four amounts of 2026 (art. 3.76 lid 2 to 4): 1.200, 3.323, 600, 1.661,50. Fiscale informatie
+-- 2026, 8.4.1: «De zelfstandigenaftrek is € 1.200 (of € 600 als u aan het begin van het
+-- kalenderjaar de AOW-leeftijd hebt bereikt).» The 2025 edition prints € 2.470 and € 1.235 there.
+example :
+    volledigeZelfstandigenaftrek p2026 { winst := 0, uren := 1225 } = 1200 ∧
+      volledigeZelfstandigenaftrek p2026 { winst := 0, uren := 1225, onlangsBegonnen := true }
+        = 3323 ∧
+      volledigeZelfstandigenaftrek p2026 { winst := 0, uren := 1225, aowBijBegin := true } = 600 ∧
+      volledigeZelfstandigenaftrek p2026
+        { winst := 0, uren := 1225, onlangsBegonnen := true, aowBijBegin := true } = 1661.5 ∧
+      volledigeZelfstandigenaftrek p2025 { winst := 0, uren := 1225 } = 2470 ∧
+      volledigeZelfstandigenaftrek p2025 { winst := 0, uren := 1225, aowBijBegin := true }
+        = 1235 := by
+  decide +kernel
+
+-- Ours: no startersaftrek after a geruisloze terugkeer, nor when the zelfstandigenaftrek was
+-- applied three times before; twice is still fine (art. 3.76 lid 3).
+example :
+    let starter : Ondernemer := { winst := 0, uren := 1225, onlangsBegonnen := true }
+    volledigeZelfstandigenaftrek p2026 { starter with geruislozeTerugkeer := true } = 1200 ∧
+      volledigeZelfstandigenaftrek p2026 { starter with keerZelfstandigenaftrek := 2 } = 3323 ∧
+      volledigeZelfstandigenaftrek p2026 { starter with keerZelfstandigenaftrek := 3 } = 1200 := by
+  decide +kernel
+
+/-! ## Investment deductions -/
+
+/-- V8, Kamerstuk 32 128, nr. 3, with the table of 2010 (2.200, 54.000, 100.000, 300.000; 28%;
+€ 15.120; 7,6%): «bij een investering van bijvoorbeeld € 180 000 recht bestaat op een KIA van
+€ 9 040». -/
+theorem v8_kia_2010 :
+    let tabel2010 : KiaTabel :=
+      { ondergrens := 2200, eindePercentage := 54000, beginAfbouw := 100000, bovengrens := 300000,
+        percentage := pct 28, vastBedrag := 15120, afbouwpercentage := pct 7.6 }
+    kiaVolgensTabel tabel2010 180000 = 9040 ∧ kiaVolgensTabel tabel2010 54000 = 15120 := by
+  decide +kernel
+
+/-- V8b, Besluit investeringsaftrek, par. 4.4, table of 2014 (2.300, 55.248, 102.311, 306.931; 28%;
+€ 15.470; 7,56%): two trucks of € 102.000 in one year. «De KIA bedraagt in dat jaar € 7.783. Was er
+geen brand geweest dan had de KIA € 15.470 bedragen (één vrachtwagen).» Exact: 7.782,3116, rounded
+up in the taxpayer's favour. -/
+theorem v8b_kia_2014 :
+    let tabel2014 : KiaTabel :=
+      { ondergrens := 2300, eindePercentage := 55248, beginAfbouw := 102311, bovengrens := 306931,
+        percentage := pct 28, vastBedrag := 15470, afbouwpercentage := pct 7.56 }
+    kiaVolgensTabel tabel2014 204000 = 7782.3116 ∧
+      heleEuroOmhoog (kiaVolgensTabel tabel2014 204000) = 7783 ∧
+      kiaVolgensTabel tabel2014 102000 = 15470 := by
+  decide +kernel
+
+/-- V9, KG:212:2024:4 (law of 2024): own investments € 50.000 and 40% of € 180.000 in partnerships,
+so € 122.000 of a total € 230.000. The table gives «€ 11.915», and «De bv heeft dan recht op een
+KIA van € 11.915 * (€ 122.000 / € 230.000) = € 6.321.» Exact: 11.914,0664 and 6.319,64; the printed
+figures round up twice. -/
+theorem v9_kia_samenwerkingsverband :
+    kiaVolgensTabel kia2024 230000 = 11914.0664 ∧
+      heleEuroOmhoog (kiaVolgensTabel kia2024 230000) = 11915 ∧
+      6319.63 < kleinschaligheidsinvesteringsaftrek kia2024 122000 230000 ∧
+      kleinschaligheidsinvesteringsaftrek kia2024 122000 230000 < 6319.64 ∧
+      heleEuroOmhoog (11915 * 122000 / 230000) = 6321 := by
+  decide +kernel
+
+/-- V10, Kamerstuk 26 727, nr. 3 (maximum then € 93.000.000, 40%): five equal partners in a vof
+that invests € 200.000.000. Each gets «één vijfde van € 93 000 000 is € 18 600 000» and an EIA of
+«40% van € 18 600 000 is € 7 440 000». -/
+theorem v10_eia_vennoten :
+    let p : Parameters := { p2026 with eiaMaximum := 93000000, eiaTotaalMaximum := none }
+    energieInvesteringInAanmerking p 40000000 200000000 = 18600000 ∧
+      energieInvesteringsaftrek p [18600000] = 7440000 := by
+  decide +kernel
+
+/-- V10b, KG:212:2024:7 (law of 2022: € 128.000.000, 45,5%, no maximum per person yet): a bv invests
+€ 200 million itself and has 40% of a cv that invests € 200 million. «De bv kan in het jaar 2022
+derhalve een aftrek claimen van 45,5% van € 179,2 mln (€ 128 mln plus € 51,2 mln), zijnde
+€ 81.536.000.» -/
+theorem v10b_eia_eigen_en_cv :
+    let p : Parameters :=
+      { p2026 with eiaPercentage := pct 45.5, eiaMaximum := 128000000, eiaTotaalMaximum := none }
+    energieInvesteringInAanmerking p 200000000 200000000 = 128000000 ∧
+      energieInvesteringInAanmerking p 80000000 200000000 = 51200000 ∧
+      energieInvesteringsaftrek p [128000000, 51200000] = 81536000 := by
+  decide +kernel
+
+-- Ours, V10 and V10b under the 2026 text: each partner of V10 € 30.600.000 and € 12.240.000; in
+-- V10b the new maximum per person stops the total at € 153.000.000, so € 61.200.000.
+example :
+    energieInvesteringInAanmerking p2026 40000000 200000000 = 30600000 ∧
+      energieInvesteringsaftrek p2026 [30600000] = 12240000 ∧
+      energieInvesteringsaftrek p2026
+        [energieInvesteringInAanmerking p2026 200000000 200000000,
+          energieInvesteringInAanmerking p2026 80000000 200000000] = 61200000 := by
+  decide +kernel
+
+/-- V10c, Besluit investeringsaftrek, par. 4.1.5.1 (maximum then € 118.000.000): two beherende
+vennoten with € 60.000.000 each, the commanditaire vennoten not counted. «60.000.000/120.000.000 x
+€ 118.000.000 = € 59.000.000» «(dus niet: 60.000.000/150.000.000 x € 118.000.000= € 47.200.000)» -/
+theorem v10c_eia_commanditaire_vennoten :
+    let p : Parameters := { p2026 with eiaMaximum := 118000000 }
+    energieInvesteringInAanmerking p 60000000 120000000 = 59000000 ∧
+      energieInvesteringInAanmerking p 60000000 150000000 = 47200000 := by
+  decide +kernel
+
+/-- V12, RVO "Rekenvoorbeelden MIA\Vamil": an investment of € 50.000 in category II: «€ 50.000 x
+36%» is «€ 18.000», and the profit of «€ 75.000 - € 18.000» is «€ 57.000». -/
+theorem v12_mia :
+    milieuInvesteringsaftrek p2026 0 (milieuInvesteringInAanmerking p2026 50000 25000000 0) 0
+        = 18000 ∧
+      75000 - milieuInvesteringsaftrek p2026 0 50000 0 = 57000 := by
+  decide +kernel
+
+/-- V13, Belastingdienst, "Voorwaarden investeringsregelingen": € 27.000 of deduction for a machine
+ordered in 2025, € 10.000 paid in 2025, € 16.000 in 2026, in use in 2027. «Dat is € 27.000 (totale
+aftrek) - € 26.000 (de al in aanmerking genomen aftrek) = € 1.000.» -/
+theorem v13_nog_niet_in_gebruik :
+    investeringsaftrekDitJaar 27000 0 10000 false = 10000 ∧
+      investeringsaftrekDitJaar 27000 10000 16000 false = 16000 ∧
+      investeringsaftrekDitJaar 27000 26000 0 true = 1000 := by
+  decide +kernel
+
+-- Fiscale informatie 2026 prints the second row as «€ 2.901 t/m € 71.683». The statute says «meer
+-- dan € 2.900», so € 2.900,50 already gets 28%.
+example : kiaVolgensTabel kia2026 2900.5 = 812.14 := by decide +kernel
+
+-- Ours, the KIA of 2026 around its limits, and a partner with 40% of a total of € 150.000.
+example :
+    kiaVolgensTabel kia2026 2900 = 0 ∧ kiaVolgensTabel kia2026 2901 = 812.28 ∧
+      kiaVolgensTabel kia2026 10000 = 2800 ∧ kiaVolgensTabel kia2026 71683 = 20071.24 ∧
+      kiaVolgensTabel kia2026 100000 = 20072 ∧ kiaVolgensTabel kia2026 200000 = 14987.5976 ∧
+      kiaVolgensTabel kia2026 398236 = 0.956 ∧ kiaVolgensTabel kia2026 398237 = 0 ∧
+      kleinschaligheidsinvesteringsaftrek kia2026 60000 150000 = 7507.03904 := by
+  decide +kernel
+
+-- Ours, a check for typing errors in the five tables: 28% at the end of the second row is within
+-- € 2 of the fixed amount, and at the upper limit less than € 2 of KIA is left.
+example : ∀ t ∈ [kia2022, kia2023, kia2024, kia2025, kia2026],
+    t.vastBedrag - 2 < kiaVolgensTabel t t.eindePercentage ∧
+      kiaVolgensTabel t t.eindePercentage ≤ t.vastBedrag ∧
+      0 ≤ kiaVolgensTabel t t.bovengrens ∧ kiaVolgensTabel t t.bovengrens < 2 := by
+  decide +kernel
+
+-- Ours: assets under € 450 do not count for the KIA, and under € 2.500 not for the EIA and MIA.
+example :
+    investeringsbedrag p2026.kiaMinimumPerMiddel [449, 450, 3000] = 3450 ∧
+      investeringsbedrag p2026.eiaMiaMinimumPerMiddel [2499, 2500] = 2500 := by
+  decide +kernel
+
+-- Ours, the desinvesteringsbijtelling: € 100.000 invested in 2026 (KIA 20,072%), one asset of
+-- € 40.000 sold for € 30.000. Sales of exactly € 2.900 stay under the threshold; an investment of
+-- 2021 is out of term in 2026, one of 2022 is not.
+example :
+    let q := kiaPercentage kia2026 100000
+    q = 0.20072 ∧
+      desinvesteringsbijtelling p2026 [⟨2026, 30000, 40000, q⟩] = 6021.6 ∧
+      desinvesteringsbijtelling p2026 [⟨2026, 2900, 40000, pct 28⟩] = 0 ∧
+      desinvesteringsbijtelling p2026 [⟨2026, 2901, 40000, pct 28⟩] = 812.28 ∧
+      desinvesteringsbijtelling p2026 [⟨2021, 30000, 40000, pct 28⟩] = 0 ∧
+      desinvesteringsbijtelling p2026 [⟨2022, 30000, 40000, pct 28⟩] = 8400 := by
+  decide +kernel
+
+-- Ours, the two model choices on the threshold. An investment of 2022 sold for € 2.500 stays under
+-- the € 2.900 of 2026; with the € 2.400 of 2022 (art. 3.51) it would give € 700. And a good out of
+-- term still counts towards the threshold, so the € 2.000 sale next to it gives 28% = € 560.
+example :
+    desinvesteringsbijtelling p2026 [⟨2022, 2500, 40000, pct 28⟩] = 0 ∧
+      desinvesteringsbijtelling { p2026 with desinvesteringsdrempel := 2400 }
+        [⟨2022, 2500, 40000, pct 28⟩] = 700 ∧
+      desinvesteringsbijtelling p2026
+        [⟨2021, 30000, 40000, pct 28⟩, ⟨2024, 2000, 40000, pct 28⟩] = 560 := by
+  decide +kernel
+
+-- Ours: the maximum of the MIA counts per asset, minus what counted in earlier years.
+example :
+    milieuInvesteringInAanmerking p2026 30000000 25000000 0 = 25000000 ∧
+      milieuInvesteringInAanmerking p2026 30000000 25000000 20000000 = 5000000 ∧
+      milieuInvesteringInAanmerking p2026 30000000 1000000 0 = 1000000 := by
+  decide +kernel
+
+/-! ## Making assets available and the old oudedagsreserve -/
+
+/-- V11, Kamerstuk 32 129, nr. 3: «tbs-resultaat: € 100», «terbeschikkingstellingsvrijstelling:
+€ 100 * 12% = € 12», «Belastbaar resultaat: € 88»; and for «€ – 100»: «= € -12», «Belastbaar
+resultaat: € – 88». -/
+theorem v11_terbeschikkingstelling :
+    terbeschikkingstellingsvrijstelling p2026 100 = 12 ∧ belastbaarResultaat p2026 100 0 = 88 ∧
+      terbeschikkingstellingsvrijstelling p2026 (-100) = -12 ∧
+      belastbaarResultaat p2026 (-100) 0 = -88 := by
+  decide +kernel
+
+/-- V14, Fiscale informatie 2026, 7.7.1.3: assets € 6.000, creditors € 3.000, a reserve of € 4.000,
+so «het ondernemingsvermogen (eigen vermogen + oudedagsreserve) € 3.000»: «Dit betekent dat de
+oudedagsreserve met € 1.000 moet afnemen.» -/
+theorem v14_oudedagsreserve :
+    verplichteAfnemingOudedagsreserve 4000 3000 true = 1000 ∧
+      verplichteAfnemingOudedagsreserve 4000 3000 false = 0 := by
+  decide +kernel
+
+/-! ## Own test values for 2026 (not official) -/
+
+-- Profit € 100.000, not a starter: ondernemersaftrek 1.200, after it 98.800, MKB-winstvrijstelling
+-- 12.547,60, belastbare winst 86.252,40, and 13.747,60 for the correction of art. 2.10. With no
+-- other income the box 1 tax is 21.875,068 from the table plus 11,94% × 13.747,60 = 1.641,46344.
+example :
+    let o : Ondernemer := { winst := 100000, uren := 1225 }
+    ondernemersaftrek p2026 o = 1200 ∧ winstNaOndernemersaftrek p2026 o = 98800 ∧
+      mkbWinstvrijstelling p2026 o = 12547.6 ∧ belastbareWinst p2026 o = 86252.4 ∧
+      Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0) = 13747.6 ∧
+      Box1.belastingBox1 Box1.tarief2026 86252.4 13747.6 = 21875.068 + 1641.46344 := by
+  decide +kernel
+
+-- A starter with € 50.000: 3.323, 46.677, 5.927,979, 40.749,021; posten 9.250,979.
+example :
+    let o : Ondernemer := { winst := 50000, uren := 1225, onlangsBegonnen := true }
+    ondernemersaftrek p2026 o = 3323 ∧ mkbWinstvrijstelling p2026 o = 5927.979 ∧
+      belastbareWinst p2026 o = 40749.021 ∧
+      Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0)
+        = 9250.979 := by
+  decide +kernel
+
+-- A starter with a loss of € 10.000 keeps the whole € 3.323: -13.323, MKB -1.692,021, belastbare
+-- winst -11.630,979. Only the ondernemersaftrek counts for art. 2.10.
+example :
+    let o : Ondernemer := { winst := -10000, uren := 1225, onlangsBegonnen := true }
+    winstNaOndernemersaftrek p2026 o = -13323 ∧ mkbWinstvrijstelling p2026 o = -1692.021 ∧
+      belastbareWinst p2026 o = -11630.979 ∧
+      Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0) = 3323 := by
+  decide +kernel
+
+-- A loss of € 10.000 without the hours: no ondernemersaftrek, but the MKB-winstvrijstelling still
+-- applies and makes the loss smaller: -1.270, belastbare winst -8.730.
+example :
+    let o : Ondernemer := { winst := -10000, uren := 1000 }
+    ondernemersaftrek p2026 o = 0 ∧ mkbWinstvrijstelling p2026 o = -1270 ∧
+      belastbareWinst p2026 o = -8730 := by
+  decide +kernel
+
+-- Profit € 1.000 with S&O: the zelfstandigenaftrek stops at € 1.000, the S&O-aftrek does not:
+-- 16.979, -15.979, MKB -2.029,333, belastbare winst -13.949,667.
+example :
+    let o : Ondernemer := { winst := 1000, uren := 1225, soUren := 500 }
+    zelfstandigenaftrek p2026 o = 1000 ∧ ondernemersaftrek p2026 o = 16979 ∧
+      mkbWinstvrijstelling p2026 o = -2029.333 ∧ belastbareWinst p2026 o = -13949.667 ∧
+      Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0) = 16979 := by
+  decide +kernel
+
+-- Ours, the S&O-aftrek: € 15.979, for a starter € 7.996 more, but not after three years with a
+-- declaration; nil with 499 hours. In 2025 a starter had 15.738 + 7.875 = 23.613.
+example :
+    let o : Ondernemer := { winst := 0, uren := 1225, soUren := 500, onlangsBegonnen := true }
+    soAftrek p2026 o = 23975 ∧ soAftrek p2026 { o with jarenSoVerklaring := 2 } = 23975 ∧
+      soAftrek p2026 { o with jarenSoVerklaring := 3 } = 15979 ∧
+      soAftrek p2026 { o with soUren := 499 } = 0 ∧ soAftrek p2025 o = 23613 := by
+  decide +kernel
+
+-- Fiscale informatie 2026, 8.1: «U krijgt geen ondernemersaftrek of mkb-winstvrijstelling over de
+-- winst die u behaalt als medegerechtigde of als geldverstrekker.» So € 10.000 counts in full.
+example :
+    belastbareWinst p2026 { winst := 100000, uren := 1225, winstMedegerechtigde := 10000 }
+      = 86252.4 + 10000 := by
+  decide +kernel
+
+-- Profit € 60.000 of which € 10.000 from ending the business, partner 900 hours:
+-- zelfstandigenaftrek 1.200, meewerkaftrek 2% of 50.000 = 1.000, stakingsaftrek 3.630; together
+-- 5.830, then 54.170, MKB 6.879,59, belastbare winst 47.290,41, posten 12.709,59.
+example :
+    let o : Ondernemer :=
+      { winst := 60000, uren := 1225, urenPartner := 900,
+        winstMetPartner := meewerkwinst 60000 0 10000 0, stakingswinst := 10000 }
+    meewerkaftrek p2026 o = 1000 ∧ stakingsaftrek p2026 o = 3630 ∧
+      ondernemersaftrek p2026 o = 5830 ∧ mkbWinstvrijstelling p2026 o = 6879.59 ∧
+      belastbareWinst p2026 o = 47290.41 ∧
+      Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0)
+        = 12709.59 := by
+  decide +kernel
+
+-- Ours, the other parts. Meewerkaftrek: each hour limit is a jump. Stakingsaftrek: € 3.000 used
+-- before leaves € 630. Startersaftrek bij arbeidsongeschiktheid: 900 hours, at most the profit,
+-- less after earlier years, nil with the full 1225 hours and from the AOW age on.
+example :
+    meewerkpercentage p2026 524 = 0 ∧ meewerkpercentage p2026 525 = pct 1.25 ∧
+      meewerkpercentage p2026 1749 = pct 3 ∧ meewerkpercentage p2026 1750 = pct 4 ∧
+      stakingsaftrek p2026
+        { winst := 10000, uren := 0, stakingswinst := 10000, eerdereStakingsaftrek := 3000 }
+        = 630 ∧
+      startersaftrekArbeidsongeschiktheid p2026
+        { winst := 10000, uren := 900, onlangsBegonnen := true, arbeidsongeschikt := true }
+        = 10000 ∧
+      startersaftrekArbeidsongeschiktheid p2026
+        { winst := 10000, uren := 900, onlangsBegonnen := true, arbeidsongeschikt := true,
+          keerArbeidsongeschikt := 1 } = 8000 ∧
+      startersaftrekArbeidsongeschiktheid p2026
+        { winst := 10000, uren := 900, onlangsBegonnen := true, arbeidsongeschikt := true,
+          keerArbeidsongeschikt := 3 } = 0 ∧
+      startersaftrekArbeidsongeschiktheid p2026
+        { winst := 10000, uren := 1225, onlangsBegonnen := true, arbeidsongeschikt := true }
+        = 0 ∧
+      startersaftrekArbeidsongeschiktheid p2026
+        { winst := 10000, uren := 900, onlangsBegonnen := true, arbeidsongeschikt := true,
+          aowBijBegin := true } = 0 := by
+  decide +kernel
+
+-- Ours: the unused amount of 2017 can last be used in 2026; one of 2016 has expired.
+example :
+    let o : Ondernemer := { winst := 50000, uren := 1225, tegoed := [⟨2016, 500⟩, ⟨2017, 700⟩] }
+    verhogingUitTegoed p2026 o = 700 ∧ tegoedNaJaar p2026 o = [⟨2017, 0⟩, ⟨2026, 0⟩] := by
+  decide +kernel
+
+-- Ours: the maximum per person of the EIA is new in 2026; in 2025 two businesses could each use
+-- their own € 151.000.000.
+example :
+    energieInvesteringsaftrek p2026 [153000000, 61200000] = 61200000 ∧
+      energieInvesteringsaftrek p2025 [151000000, 60000000] = 84400000 := by
+  decide +kernel
+
+end NlTax.Winst.Tests

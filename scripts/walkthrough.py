@@ -42,6 +42,16 @@ SECTIONS = [
     ("Eigenwoningschuld", "Home debt over the years",
      "Art. 3.119a to 3.119e: the repayment curve across refinancing, the aflossingsstand, the "
      "eigenwoningreserve and what happens when a debt falls behind its curve."),
+    ("Winst", "Profit from a business",
+     "Afdeling 3.2: the hours test, the ondernemersaftrek, the MKB-winstvrijstelling and the "
+     "investment deductions."),
+    ("Inkomensvoorzieningen", "Annuity premiums and surrender",
+     "Afdeling 3.7 and 3.8: the jaarruimte and reserveringsruimte, and what surrendering an "
+     "annuity costs, with the revisierente of art. 30i AWR."),
+    ("PersoonsgebondenAftrek", "Personal deductions",
+     "Hoofdstuk 6: alimony, care costs and gifts, with their thresholds and maxima."),
+    ("Verliezen", "Box 1 losses",
+     "Afdeling 3.13: three years back, nine years forward, and what a loss is worth."),
     ("Box2", "Box 2: aanmerkelijk belang",
      "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
      "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),
