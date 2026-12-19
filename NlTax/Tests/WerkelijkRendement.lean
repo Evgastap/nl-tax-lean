@@ -413,4 +413,138 @@ theorem notities_negentigProcentKlif :
             reguliereVoordelen := 6000, verhuurdNagenoegGeheel := nagenoegGeheelVerhuurd 327 365 365,
             vervreemdingsvoordeel := 0 }) 0 0) 0) = 4118 := by decide +kernel
 
+/-! ## Added rules: small cash, deemed disposals, options, deceased partner, verzamelinkomen
+
+For the cash exemption the Belastingdienst prints a worked example under the identically worded art.
+5.10 d of the law in force (Fiscale informatie 2026 and 2027); it is checked below. For the other
+rules no official worked example with figures was found in the MvT (36 748 nr. 3), the nota's (36 748
+nr. 6, F, H; 37 053 D, G) or the MvT of the novelle (37 053 nr. 3). (The example in nota nr. 6 of a
+taxpayer who dies, Joep, is about the end of a usufruct, 5.27, which is not modelled.) Those tests
+check the rules as the MvT and the nota state them, for all inputs. The one figure that combines an
+official example with an official rule (verzamelinkomen of example 11) is labelled as such: the MvT
+does not print it. -/
+
+/-- [36 748 A, art. I onderdeel R, art. 5.56 d] prints «€ 661» and, for partners, «€ 1.322»;
+[nota 36 748 nr. 6]: «De vrijstelling geldt tot een bedrag van € 661 (bedrag 2025).», which is the
+amount of Wet IB 2001 art. 5.10 d as in force on 1 January 2025 («€ 661», «€ 1.322»). -/
+theorem contantGeld_wetsvoorstel :
+    contantGeldBedragenWetsvoorstel.bedrag = 661 ∧
+      contantGeldBedragenWetsvoorstel.bedragPartners = 1322 := by decide +kernel
+
+/-- [Wet IB 2001 art. 5.10 d, as in force on 1 January 2026]: «€ 672» and, for partners,
+«€ 1.344»; [36 748 A art. VI lid 2 a] puts the 5.10 d amounts in place of the bill's at the start
+(the 2026 amounts stand in for those of the day before the start; see the docstring of
+`contantGeldBedragenArtVI2026`). -/
+theorem contantGeld_artVI_2026 :
+    contantGeldBedragenArtVI2026.bedrag = 672 ∧ contantGeldBedragenArtVI2026.bedragPartners = 1344 ∧
+      contantGeldDrempel contantGeldBedragenArtVI2026 false = 672 ∧
+      contantGeldDrempel contantGeldBedragenArtVI2026 true = 1344 := by decide +kernel
+
+/-- [Belastingdienst, Fiscale informatie 2026, par. 13.3.8.1], on the law in force (Wet IB 2001 art.
+5.10 d): partners with € 1.500 of cash together, one child with € 1.000 and one with € 300. «In
+totaal telt dus € 484 mee bij uw bezittingen in box 3 (€ 1.500 - € 1.344 = € 156 voor u en uw
+fiscale partner en € 1000 - € 672 = € 328 voor uw kind).» Art. 5.56 d has the same words (MvT 36 748
+nr. 3: 5.56 is «in beginsel gelijkluidend aan het huidige artikel 5.10 Wet IB 2001» and differs only
+in onderdeel a), so this fixes the reading that only the part above the amount counts. -/
+theorem fisin2026_contantGeld :
+    contantGeldBezitting contantGeldBedragenArtVI2026 true 1500 = 156 ∧
+      contantGeldBezitting contantGeldBedragenArtVI2026 false 1000 = 328 ∧
+      contantGeldBezitting contantGeldBedragenArtVI2026 false 300 = 0 ∧
+      (156 : Euro) + 328 + 0 = 484 := by decide +kernel
+
+/-- [Belastingdienst, Fiscale informatie 2027, par. 13.3.8.1]: the same family with the 2027 amounts
+it prints, € 683 and € 1.366. «In totaal telt dus € 451 mee bij uw bezittingen in box 3 (€ 1.500 -
+€ 1.366 = € 134 voor u en uw fiscale partner en € 1000 - € 683 = € 317 voor uw kind).» -/
+theorem fisin2027_contantGeld :
+    contantGeldBezitting ⟨683, 1366⟩ true 1500 = 134 ∧
+      contantGeldBezitting ⟨683, 1366⟩ false 1000 = 317 ∧
+      contantGeldBezitting ⟨683, 1366⟩ false 300 = 0 ∧
+      (134 : Euro) + 317 + 0 = 451 := by decide +kernel
+
+/-- [MvT 36 748 nr. 3, on art. 5.31]: a let home that becomes an own home (box 3 to box 1) is
+deemed sold at market value, so that «de waardeveranderingen die tot dat tijdstip hebben
+plaatsgevonden maar nog niet in de heffing zijn betrokken, omdat de onroerende zaak niet is
+vervreemd, alsnog in de heffing worden betrokken». For every market value `w` and acquisition price
+`vp`, the gain is `w − vp`. -/
+theorem mvt_531_waardeverandering (w vp : Euro) : fictiefVervreemdingsvoordeel w vp = w - vp := by
+  simp [fictiefVervreemdingsvoordeel, vervreemdingsvoordeel, overdrachtsprijs]
+
+/-- [MvT 36 748 nr. 3, on art. 5.29 lid 1]: «Indien een koopoptie [...] waardeloos afloopt door
+niet-uitoefening is op grond van het voorgestelde artikel 5.32 Wet IB 2001 sprake van een fictieve
+vervreemding. In dat geval wordt de verkrijgingsprijs van de niet-uitgeoefende koopoptie als
+negatief vervreemdingsvoordeel in aanmerking genomen.» For every holding of `n ≠ 0` options with
+acquisition price `c`, expiry at value nil gives a gain of `−c` and leaves nothing. -/
+theorem mvt_529_optie_waardeloos {n : ℚ} (hn : n ≠ 0) (c : Euro) :
+    (Positie.fictiefVervreemd ⟨n, c⟩ n 0).1 = -c ∧
+      (Positie.fictiefVervreemd ⟨n, c⟩ n 0).2 = ⟨0, 0⟩ := by
+  simp only [Positie.fictiefVervreemd, Positie.vervreemd, Positie.gemiddeldeVerkrijgingsprijs,
+    vervreemdingsvoordeel, overdrachtsprijs, sub_zero, Positie.mk.injEq]
+  constructor
+  · field_simp
+    ring
+  · constructor
+    · ring
+    · field_simp
+      ring
+
+/-- [MvT 36 748 nr. 3, on art. 5.29 lid 2]: the writer's gain is «vastgesteld op het bedrag van de
+overdrachtsprijs van de koopoptie» and «De verkrijgingsprijs van de onderliggende aandelen of
+winstbewijzen wordt bij het bepalen van het vervreemdingsvoordeel van de koopoptie niet in
+aanmerking genomen.» For every premium and cost: gain = premium − costs, and it takes no
+acquisition price as input. -/
+theorem mvt_529_geschreven_optie (premie kosten : Euro) :
+    vervreemdingsvoordeelVerleendRecht premie kosten = premie - kosten := rfl
+
+/-- [MvT 36 748 nr. 3, on art. 5.30 lid 1]: the holder of a put «bij de uitoefening daarvan de
+verkrijgingsprijs van de verkoopoptie als kosten ter zake van de vervreemding van het onderliggende
+aandeel [...] in aanmerking neemt». For every holding, exercising a put bought for `c` lowers the
+gain of the sale by exactly `c`. -/
+theorem mvt_530_verkoopoptie (q : Positie) (n tegenprestatie kosten c : Euro) :
+    (q.vervreemdDoorUitoefening n tegenprestatie kosten c).1 =
+      (q.vervreemd n (overdrachtsprijs tegenprestatie kosten)).1 - c := by
+  simp only [Positie.vervreemdDoorUitoefening, Positie.vervreemd, vervreemdingsvoordeel,
+    overdrachtsprijs]
+  ring
+
+/-- [MvT 36 748 nr. 3, on art. 5.67 lid 3]: «kan de overblijvende partner een verlies uit sparen en
+beleggen van zijn overleden partner verrekenen [...], voor zover dit verlies is ontstaan door de
+toerekening van negatieve gemeenschappelijke inkomensbestanddelen [...]. Daarnaast geldt de
+voorwaarde dat zowel de belastingplichtige als de partner op het tijdstip van beëindiging van het
+partnerschap binnenlandse belastingplichtige of kwalificerende buitenlandse belastingplichtige [...]
+waren.» Own illustration of that rule (not an MvT figure): deceased with € 20.500 of unused loss,
+€ 15.000 of it from the split, survivor with € 2.000: both resident gives the survivor € 17.000;
+otherwise € 2.000. -/
+theorem mvt_567_lid3 :
+    (Jaarstaat.naOverlijdenPartner ⟨2000⟩ ⟨20500⟩ 15000 true).teVerrekenenVerliezen = 17000 ∧
+      (Jaarstaat.naOverlijdenPartner ⟨2000⟩ ⟨20500⟩ 15000 false).teVerrekenenVerliezen = 2000 := by
+  decide +kernel
+
+/-- [MvT 36 748 nr. 3, on art. 2.18]: «Omdat bij het bepalen van het verzamelinkomen geen rekening
+dient te worden gehouden met de te verrekenen verliezen, wordt voorgesteld om in artikel 2.18,
+aanhef en onderdeel c, Wet IB 2001 te bepalen dat het box 3-gedeelte van het verzamelinkomen bestaat
+uit het inkomen uit sparen en beleggen.» Combined with [MvT] example 11 (income 49.180, carried loss
+25.000, taxable income 24.180): the box 3 part of the verzamelinkomen is 49.180, not 24.180. The MvT
+does not print this figure; it follows from its two statements. -/
+theorem mvt_218_voorbeeld11 :
+    inkomen pMvT 50980 0 = 49180 ∧ belastbaarInkomen 49180 25000 = 24180 ∧
+      verzamelinkomen 0 0 (inkomen pMvT 50980 0) 0 = 49180 := by decide +kernel
+
+/-- [Nota 36 748 nr. 6]: «Bij het bepalen van het verzamelinkomen wordt het negatieve box 3-inkomen uit
+het betreffende kalenderjaar meegerekend en in voorkomend geval gesaldeerd met eventuele positieve
+inkomens uit box 1 of box 2.» For every result `r ≤ 0`, box 1 income `w` and box 2 income `ab`, the
+verzamelinkomen is `w + ab + r`: the whole negative amount counts, without the € 500 of 5.65. -/
+theorem nota6_negatief_inkomen_telt_mee {r : Euro} (hr : r ≤ 0) (w ab : Euro) :
+    verzamelinkomen w ab (inkomen pAangenomen r 0) 0 = w + ab + r := by
+  simp [verzamelinkomen, inkomen, not_lt.mpr hr]
+
+/-- [MvT 36 748 nr. 3, on art. 5.37 lid 1]: on death real estate and instruments are deemed sold
+at market value, so that «waardeveranderingen die hebben plaatsgevonden maar nog niet in de heffing
+zijn betrokken, [...] alsnog in de heffing worden betrokken». For every property (market value `w`,
+acquisition price `vp`) and holding `q` with market value `v`, the year of death gets `w − vp` and
+`v − q.verkrijgingsprijs`. -/
+theorem mvt_537_overlijden (w vp v : Euro) (q : Positie) :
+    vervreemdingsvoordelenBijOverlijden [(w, vp)] [(q, v)] = (w - vp, v - q.verkrijgingsprijs) := by
+  simp [vervreemdingsvoordelenBijOverlijden, fictiefVervreemdingsvoordeel, vervreemdingsvoordeel,
+    overdrachtsprijs]
+
 end NlTax.WerkelijkRendement.Tests

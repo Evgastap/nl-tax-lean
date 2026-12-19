@@ -13,7 +13,8 @@ threshold on this side (art. 5.26 lid 3; HR 6 June 2024, ECLI:NL:HR:2024:704).
 ## What is left out (the caller passes values that already reflect them)
 * which items are regular benefits, stortingen and onttrekkingen, and their values (art. 5.27 lid
   3, 5.29, 5.30, 5.31 lid 1, 3 to 5, 5.34): these are facts; the inputs are the totals;
-* the pro-rata exemptions of art. 5.31a, 5.31b, 5.32 and 5.32a and the penalties of 5.35, 5.36;
+* the penalties of art. 5.35 and 5.36 (the exemptions with an amount, art. 5.31a, 5.31b, 5.32 and
+  5.32a, are in `werkelijkRendementMetVrijstellingen`);
 * minor children (art. 5.25 lid 3): the child's actual return is added to the parent's inputs;
 * part-year residence (art. 5.33): it changes only which begin and end dates the inputs use;
 * the procedure of art. 5.25 lid 6 to 8.
@@ -180,6 +181,140 @@ the caller. -/
 def waardeWoningOpTijdstip (waardeBegin waardeEinde : Euro) (dagenVerstreken dagenInJaar : ℕ) :
     Euro :=
   waardeBegin + (waardeEinde - waardeBegin) / dagenInJaar * dagenVerstreken
+
+/-! ## Exemptions with an amount in the tegenbewijsregeling (art. 5.31a to 5.32a)
+
+Art. 5.26 lid 3 switches the forfait exemptions off: «Bij het bepalen van het werkelijke rendement
+van bezittingen en schulden zijn de artikelen 5.3, derde lid, onderdeel f, 5.10, onderdelen a en
+d, en 5.13 niet van toepassing, evenmin als hoofdstuk 2, artikel I, onderdeel AN, van de
+Invoeringswet Wet inkomstenbelasting 2001.» Art. 5.31a to 5.32a bring them back in another form:
+the small death-cover insurance stays out entirely, and of cash, green investments and old capital
+insurance above the amount a share of the actual return stays out. Each category's actual return
+is computed with `werkelijkRendement` on that category's own inputs («met overeenkomstige
+toepassing van de artikelen 5.26 tot en met 5.31, 5.33 en 5.34»), and its `saldoBegin` is its value
+at the start of the year. Model simplification: for a part-year resident `saldoBegin` is the value
+at the start of residence (art. 5.33), while art. 5.31a to 5.32a test the value «aan het begin van
+het kalenderjaar»; the two differ only for immigrants. -/
+
+/-- The actual return of ONE holder's death-cover insurance rights that counts: of the rights on
+each insured person whose insured capital exceeds the amount of art. 5.10 a, all of it, but nothing
+at all when the holder's rights together are worth at most that amount at the start of the year.
+
+Art. 5.31a: «Voor de toepassing van deze afdeling behoren rechten op kapitaalsuitkeringen of
+prestaties uit levensverzekering, uitsluitend bestaande uit een kapitaalsuitkering bij overlijden
+van de belastingplichtige, zijn partner of een bloed- of aanverwant, dan wel op prestaties in natura
+ter zake van de verzorging van een uitvaart, uitsluitend tot de bezittingen, indien: a. de som van
+het verzekerde kapitaal uit dergelijke levensverzekeringen aan het begin van het kalenderjaar per
+verzekerde meer bedraagt dan het in artikel 5.10, onderdeel a, vermelde bedrag; en b. de som van de
+waarde van die rechten aan het begin van het kalenderjaar per persoon meer bedraagt dan het in
+artikel 5.10, onderdeel a, vermelde bedrag.»
+`houder` has one entry per insured person: the sum insured at the start of the year, and the rights'
+own values and flows, with `saldoBegin` their value at the start of the year. Test a is made per
+entry, test b on the sum over the holder, the same way as `uitvaartverzekeringInAanmerking` reads
+art. 5.10 a. All or nothing: no share is left out above the amount. -/
+@[artikel "Wet IB 2001" "5.31a"]
+def werkelijkRendementUitvaartverzekering (q : Vrijstellingen)
+    (houder : List (Euro × WerkelijkRendementInvoer)) : Euro :=
+  if (houder.map (fun u => u.2.saldoBegin)).sum ≤ q.uitvaartverzekering then 0
+  else ((houder.filter (fun u => q.uitvaartverzekering < u.1)).map
+    (fun u => werkelijkRendement u.2)).sum
+
+/-- The part of a category's actual return that counts when an amount is exempt pro rata: nil when
+the value at the start of the year is at most the amount, otherwise the return minus the return
+times amount / value.
+
+Art. 5.32 lid 1 (and in the same words 5.31b lid 1 and 5.32a lid 1): «Voor de toepassing van deze
+afdeling behoren groene beleggingen uitsluitend tot de bezittingen, indien de waarde van de groene
+beleggingen aan het begin van het kalenderjaar hoger is dan het in artikel 5.13, eerste lid,
+eerstvermelde bedrag. In dat geval wordt een deel van het werkelijke rendement van die groene
+beleggingen niet in aanmerking genomen. Dit deel wordt berekend door het werkelijke rendement van
+de groene beleggingen te vermenigvuldigen met het quotiënt van het in artikel 5.13, eerste lid,
+eerstvermelde bedrag en de waarde van de groene beleggingen aan het begin van het kalenderjaar.»
+The text applies the share to «het werkelijke rendement» without a sign condition, so a loss is
+also left out for the same share. -/
+@[artikel "Wet IB 2001" "5.31b lid 1, 5.32 lid 1, 5.32a lid 1"]
+def werkelijkRendementNaarRato (grens waardeBegin werkelijk : Euro) : Euro :=
+  if waardeBegin ≤ grens then 0 else werkelijk - werkelijk * (grens / waardeBegin)
+
+/-- The actual return on cash, chip-card money and vouchers that counts.
+
+Art. 5.31b lid 1: «... behoren geld, elektronisch geld in de vorm van een chipkaart, alsmede
+vermogensrechten die zijn bestemd voor het doen van consumentenaankopen, zoals cadeaubonnen,
+uitsluitend tot de bezittingen, indien het totale bedrag van die vermogensbestanddelen aan het
+begin van het kalenderjaar hoger is dan het in artikel 5.10, onderdeel d, eerstvermelde bedrag. In
+dat geval wordt een deel van het werkelijke rendement van die vermogensbestanddelen niet in
+aanmerking genomen. Dit deel wordt berekend door het werkelijke rendement van die
+vermogensbestanddelen te vermenigvuldigen met het quotiënt van het in artikel 5.10, onderdeel d,
+eerstvermelde bedrag en het totale bedrag van die vermogensbestanddelen aan het begin van het
+kalenderjaar.» Lid 2: for full-year partners the joint items and «het in artikel 5.10, onderdeel
+d, als tweede vermelde bedrag». -/
+@[artikel "Wet IB 2001" "5.31b"]
+def werkelijkRendementContantGeld (q : Vrijstellingen) (s : Situatie)
+    (i : WerkelijkRendementInvoer) : Euro :=
+  werkelijkRendementNaarRato (contantGeldVrijstellingVan q s) i.saldoBegin (werkelijkRendement i)
+
+/-- The actual return on green investments that counts.
+
+Art. 5.32 lid 1 (quoted at `werkelijkRendementNaarRato`) and lid 2: «Ingeval de belastingplichtige
+het gehele kalenderjaar dezelfde partner heeft ... wordt het eerste lid toegepast op de
+gezamenlijke groene beleggingen van de belastingplichtige en zijn partner, met dien verstande dat
+daarbij het in artikel 5.13, eerste lid, als tweede vermelde bedrag wordt toegepast.» -/
+@[artikel "Wet IB 2001" "5.32"]
+def werkelijkRendementGroeneBeleggingen (q : Vrijstellingen) (s : Situatie)
+    (i : WerkelijkRendementInvoer) : Euro :=
+  werkelijkRendementNaarRato (groeneVrijstellingVan q s) i.saldoBegin (werkelijkRendement i)
+
+/-- The actual return on old capital insurance (Invoeringswet IB 2001, hoofdstuk 2, art. I,
+onderdeel AN) that counts.
+
+Art. 5.32a lid 1: «... uitsluitend tot de bezittingen, indien de waarde van die rechten aan het
+begin van het kalenderjaar hoger is dan € 123.428. In dat geval wordt een deel van het werkelijke
+rendement van die rechten niet in aanmerking genomen. Dit deel wordt berekend door het werkelijke
+rendement van die rechten te vermenigvuldigen met het quotiënt van € 123.428 en de waarde van die
+rechten aan het begin van het kalenderjaar.» Lid 2: partners together, € 246.856. -/
+@[artikel "Wet IB 2001" "5.32a"]
+def werkelijkRendementKapitaalverzekering (q : Vrijstellingen) (s : Situatie)
+    (i : WerkelijkRendementInvoer) : Euro :=
+  werkelijkRendementNaarRato (kapitaalverzekeringVrijstellingVan q s) i.saldoBegin
+    (werkelijkRendement i)
+
+/-- The inputs of the actual return split into the categories that art. 5.31a to 5.32a treat
+apart. `overig` holds all other assets and debts. For partners every field holds the joint items
+(art. 5.25 lid 5, 5.31b lid 2, 5.32 lid 2, 5.32a lid 2). -/
+@[artikel "Wet IB 2001" "5.26, 5.31a, 5.31b, 5.32, 5.32a"]
+structure WerkelijkRendementMetVrijstellingen where
+  /-- Everything not in the fields below. -/
+  overig : WerkelijkRendementInvoer
+  /-- Art. 5.31b: cash, chip-card money and vouchers. -/
+  contantGeld : WerkelijkRendementInvoer := ⟨0, 0, 0, 0, 0, 0⟩
+  /-- Art. 5.32: green investments. -/
+  groeneBeleggingen : WerkelijkRendementInvoer := ⟨0, 0, 0, 0, 0, 0⟩
+  /-- Art. 5.32a: old capital insurance. -/
+  kapitaalverzekeringen : WerkelijkRendementInvoer := ⟨0, 0, 0, 0, 0, 0⟩
+  /-- Art. 5.31a: death-cover insurance, one list per holder («per persoon») with one entry (sum
+  insured, inputs) per insured person. -/
+  uitvaartverzekeringen : List (List (Euro × WerkelijkRendementInvoer)) := []
+
+attribute [artikel "Wet IB 2001" "5.26"] WerkelijkRendementMetVrijstellingen.overig
+attribute [artikel "Wet IB 2001" "5.31b"] WerkelijkRendementMetVrijstellingen.contantGeld
+attribute [artikel "Wet IB 2001" "5.32"] WerkelijkRendementMetVrijstellingen.groeneBeleggingen
+attribute [artikel "Wet IB 2001" "5.32a"] WerkelijkRendementMetVrijstellingen.kapitaalverzekeringen
+attribute [artikel "Wet IB 2001" "5.31a"] WerkelijkRendementMetVrijstellingen.uitvaartverzekeringen
+
+/-- The werkelijk rendement van bezittingen en schulden with the exemptions of art. 5.31a to 5.32a:
+the actual return of all other items plus the counted part of each exempt category.
+
+Art. 5.26 lid 1: «Het werkelijke rendement van bezittingen en schulden is het gezamenlijke bedrag
+van alle voordelen die worden behaald met bezittingen en schulden.» The items of 5.31a to 5.32a
+count only as those articles say. The result is what `inkomenVoorPersoonsgebondenAftrek` compares
+(for partners first split with `toegerekendWerkelijkRendement`). -/
+@[artikel "Wet IB 2001" "5.26 lid 1, 5.31a, 5.31b, 5.32, 5.32a"]
+def werkelijkRendementMetVrijstellingen (q : Vrijstellingen) (s : Situatie)
+    (x : WerkelijkRendementMetVrijstellingen) : Euro :=
+  werkelijkRendement x.overig + werkelijkRendementContantGeld q s x.contantGeld
+    + werkelijkRendementGroeneBeleggingen q s x.groeneBeleggingen
+    + werkelijkRendementKapitaalverzekering q s x.kapitaalverzekeringen
+    + (x.uitvaartverzekeringen.map (werkelijkRendementUitvaartverzekering q)).sum
 
 /-! ## Small facts -/
 

@@ -23,12 +23,26 @@ Three parameter sets exist for 2026:
 Only the 6% for overige bezittingen is a settled 2026 figure; the bank and debt percentages for
 2026 are not known yet, so every 2026 box 3 result here depends on which set is used.
 
+## Exemptions, valuation and arbitrage
+The main functions take a `Vermogen`: values AFTER exemptions, valuation and the peildatum
+arbitrage correction. Three steps produce it from raw values:
+* `naVrijstellingen` applies the exemptions with an amount: art. 5.10 a (death-cover life
+  insurance, all or nothing at € 8.904 per holder), 5.10 d (cash, € 672 / € 1.344), 5.13 (green investments,
+  € 26.715 / € 53.430, first off the overige bezittingen) and Invoeringswet IB 2001 onderdeel AN
+  (old capital insurance, € 123.428 / € 246.856); `vrijgesteldeGroeneBeleggingen` and
+  `toegerekendeGroeneVrijstelling` give the amount the korting of art. 8.19 needs (split by
+  art. 2.17 lid 2);
+* `waardeVerhuurdeWoningUB` values a let dwelling under UB IB 2001 art. 17a lid 1, 2, 4 and 6, with
+  `waardeErfpachtcanonNietZelfstandig` for the 20-fold canon of art. 17b;
+* `naPeildatumarbitrage` undoes temporary moves around 1 January (art. 5.24 lid 1 and 2).
+In order: value each item, then `naVrijstellingen q s w`, then `naPeildatumarbitrage v a`, then the
+main functions, e.g. `voordeelUitSparenEnBeleggen p (naPeildatumarbitrage (naVrijstellingen q s w) a)`.
+
 ## What is left out (the caller passes values that already reflect them)
-* exemptions (afdelingen 5.2 to 5.3B: green investments, cash, small life insurance, ...) and the
-  defiscalisations of art. 5.4 and 5.4a: the inputs are values AFTER exemptions;
-* valuation (afdeling 5.4) except the leegwaarderatio of art. 5.20 lid 3 to 5 and UB IB 2001
-  art. 17a lid 1-3, 5 and 17b first sentence;
-* peildatum arbitrage (art. 5.24, 2.14 lid 3): the inputs are the corrected balances;
+* exemptions by kind (art. 5.7 to 5.9, 5.10 b, c and e, 5.16 to 5.17f) and the defiscalisations of
+  art. 5.4 and 5.4a;
+* valuation (afdeling 5.4) other than the WOZ rules of art. 5.20 and UB IB 2001 art. 17a and 17b;
+* peildatum arbitrage between boxes (art. 2.14 lid 3);
 * minor children (art. 2.15) and transparent entities (2.14a, 2.14bis): attributed values are input;
 * non-residents (afdeling 7.4).
 
@@ -323,6 +337,450 @@ and the persoonsgebonden aftrek) is computed in `NlTax.Box3.belastbaarInkomenSpa
 def belastingBox3 (p : Parameters) (belastbaarInkomen : Euro) : Euro :=
   p.tarief * belastbaarInkomen
 
+/-! ## Exemptions with an amount (afdelingen 5.2 and 5.3)
+
+The functions above take wealth after exemptions. `naVrijstellingen` turns wealth before the
+exemptions with an amount into that `Vermogen`; with no exempt items it changes
+nothing, so the old way of calling stays valid. -/
+
+/-- The amounts of the box 3 exemptions that have a threshold.
+
+Art. 5.10 a: «mits: 1°. de som van het verzekerde kapitaal uit dergelijke levensverzekeringen per
+verzekerde niet meer bedraagt dan € 8.904; dan wel indien de som van het verzekerde kapitaal meer
+bedraagt dan € 8.904: 2°. de som van de waarde van die rechten per persoon niet meer bedraagt dan
+€ 8.904». Art. 5.10 d: «voor een bedrag van in totaal € 672 met dien verstande dat ... het genoemde
+bedrag voor de belastingplichtige en zijn partner gezamenlijk op € 1.344 wordt gesteld». Art. 5.13
+lid 1: «Tot de bezittingen behoren niet groene beleggingen voor een bedrag van in totaal € 26.715.
+... wordt het in de eerste volzin genoemde bedrag voor de belastingplichtige en zijn partner
+gezamenlijk op € 53.430 gesteld.» Art. 5.32a lid 1 and 2: «hoger is dan € 123.428» and «met dien
+verstande dat daarbij een bedrag van € 246.856 wordt toegepast».
+Model choice: a structure of its own next to `Parameters`, so the existing parameter sets and
+everything built on them stay as they are. The partner amounts are fields because the statute
+prints them. Invoeringswet IB 2001 (hoofdstuk 2, art. I, onderdeel AN) prints the same old capital
+insurance amounts for the forfait: «tot een gezamenlijk bedrag van maximaal € 123 428» (lid 1) and
+«gezamenlijk op € 246 856» for partners (lid 2). Neither is indexed. -/
+@[artikel "Wet IB 2001" "5.10 a en d, 5.13 lid 1, 5.32a"]
+structure Vrijstellingen where
+  /-- Art. 5.10 a: the amount for death-cover life insurance and funeral benefits in kind. -/
+  uitvaartverzekering : Euro
+  /-- Art. 5.10 d, first amount: cash, chip-card money and vouchers of one person. -/
+  contantGeld : Euro
+  /-- Art. 5.10 d, second amount: the same for full-year partners together. -/
+  contantGeldPartners : Euro
+  /-- Art. 5.13 lid 1, first sentence: green investments of one person. -/
+  groeneBeleggingen : Euro
+  /-- Art. 5.13 lid 1, second sentence: green investments of full-year partners together. -/
+  groeneBeleggingenPartners : Euro
+  /-- Art. 5.32a lid 1 and Invoeringswet IB 2001 onderdeel AN lid 1: old capital insurance of one
+  person. -/
+  kapitaalverzekering : Euro
+  /-- Art. 5.32a lid 2: the same for full-year partners together. -/
+  kapitaalverzekeringPartners : Euro
+
+attribute [artikel "Wet IB 2001" "5.10 a"] Vrijstellingen.uitvaartverzekering
+attribute [artikel "Wet IB 2001" "5.10 d"] Vrijstellingen.contantGeld
+  Vrijstellingen.contantGeldPartners
+attribute [artikel "Wet IB 2001" "5.13 lid 1"] Vrijstellingen.groeneBeleggingen
+  Vrijstellingen.groeneBeleggingenPartners
+attribute [artikel "Wet IB 2001" "5.32a; Invoeringswet IB 2001 hfst. 2 art. I onderdeel AN"]
+  Vrijstellingen.kapitaalverzekering
+  Vrijstellingen.kapitaalverzekeringPartners
+
+/-- The exemption amounts in the statute text in force on 2026-01-01.
+
+Art. 5.10 a «€ 8.904», 5.10 d «€ 672» and «€ 1.344», 5.13 lid 1 «€ 26.715» and «€ 53.430»
+(Stcrt. 2025, 40487), 5.32a «€ 123.428» and «€ 246.856» (Stb. 2025, 195; not indexed, and the
+same as in Invoeringswet IB 2001 onderdeel AN). -/
+@[artikel "Wet IB 2001" "5.10 a en d, 5.13 lid 1, 5.32a (tekst per 2026-01-01)"]
+def vrijstellingen2026 : Vrijstellingen where
+  uitvaartverzekering := 8904
+  contantGeld := 672
+  contantGeldPartners := 1344
+  groeneBeleggingen := 26715
+  groeneBeleggingenPartners := 53430
+  kapitaalverzekering := 123428
+  kapitaalverzekeringPartners := 246856
+
+/-- The exemption amounts for 2025.
+
+Art. 5.10 a «€ 8.769», 5.10 d «€ 661» and «€ 1.322», 5.13 lid 1 «€ 26.312» and «€ 52.624», as in
+force on 2025-01-01 (Stcrt. 2024, 38492). Art. 5.32a «€ 123.428» and «€ 246.856» was added on
+2025-07-19 by the Wet tegenbewijsregeling box 3 (Stb. 2025, 195), which works back to 2023-01-01;
+the amounts are those of Invoeringswet IB 2001 onderdeel AN. -/
+@[artikel "Wet IB 2001" "5.10 a en d, 5.13 lid 1 (tekst per 2025-01-01), 5.32a (Stb. 2025, 195)"]
+def vrijstellingen2025 : Vrijstellingen where
+  uitvaartverzekering := 8769
+  contantGeld := 661
+  contantGeldPartners := 1322
+  groeneBeleggingen := 26312
+  groeneBeleggingenPartners := 52624
+  kapitaalverzekering := 123428
+  kapitaalverzekeringPartners := 246856
+
+/-- The cash exemption that applies.
+
+Art. 5.10 d: «voor een bedrag van in totaal € 672 met dien verstande dat indien de
+belastingplichtige gedurende het gehele kalenderjaar dezelfde partner heeft of voor de toepassing
+van artikel 2.17 geacht wordt te hebben gehad, het genoemde bedrag voor de belastingplichtige en
+zijn partner gezamenlijk op € 1.344 wordt gesteld». -/
+@[artikel "Wet IB 2001" "5.10 d"]
+def contantGeldVrijstellingVan (q : Vrijstellingen) : Situatie → Euro
+  | .zonderPartner => q.contantGeld
+  | .metPartner => q.contantGeldPartners
+
+/-- The green-investment exemption that applies.
+
+Art. 5.13 lid 1: «Indien de belastingplichtige het gehele kalenderjaar dezelfde partner heeft of
+voor de toepassing van artikel 2.17 geacht wordt te hebben gehad, wordt het in de eerste volzin
+genoemde bedrag voor de belastingplichtige en zijn partner gezamenlijk op € 53.430 gesteld.» -/
+@[artikel "Wet IB 2001" "5.13 lid 1"]
+def groeneVrijstellingVan (q : Vrijstellingen) : Situatie → Euro
+  | .zonderPartner => q.groeneBeleggingen
+  | .metPartner => q.groeneBeleggingenPartners
+
+/-- The old-capital-insurance amount that applies, on the forfait side (Invoeringswet IB 2001
+onderdeel AN) and in the tegenbewijsregeling (art. 5.32a).
+
+Onderdeel AN lid 2: «... wordt het in het eerste lid genoemde bedrag voor de belastingplichtige en
+zijn partner gezamenlijk op € 246 856 gesteld.» Art. 5.32a lid 2: «Ingeval de belastingplichtige
+het gehele kalenderjaar dezelfde partner heeft ... wordt het eerste lid toegepast op de
+gezamenlijke rechten op kapitaalsuitkeringen ... met dien verstande dat daarbij een bedrag van
+€ 246.856 wordt toegepast.» -/
+@[artikel "Wet IB 2001" "5.32a; Invoeringswet IB 2001 hfst. 2 art. I onderdeel AN"]
+def kapitaalverzekeringVrijstellingVan (q : Vrijstellingen) : Situatie → Euro
+  | .zonderPartner => q.kapitaalverzekering
+  | .metPartner => q.kapitaalverzekeringPartners
+
+/-- Rights from life insurance that pays only on death, or funeral benefits in kind, as art. 5.10 a
+describes them: the insured capital and the value of the rights.
+
+Art. 5.10 a: «rechten op kapitaalsuitkeringen of prestaties uit levensverzekering, uitsluitend
+bestaande uit een kapitaalsuitkering bij overlijden van de belastingplichtige, zijn partner of een
+bloed- of aanverwant, dan wel op prestaties in natura ter zake van de verzorging van een uitvaart».
+One entry is the rights of one holder on one insured person: test 1° («per verzekerde») is made per
+entry, test 2° («per persoon») over all entries of one holder (`uitvaartverzekeringInAanmerking`). -/
+@[artikel "Wet IB 2001" "5.10 a"]
+structure Uitvaartverzekering where
+  /-- 1°: «de som van het verzekerde kapitaal uit dergelijke levensverzekeringen per verzekerde». -/
+  verzekerdKapitaal : Euro
+  /-- The value on the peildatum of the holder's rights on this insured person; 2° adds these up per
+  holder. -/
+  waarde : Euro
+
+attribute [artikel "Wet IB 2001" "5.10 a, onder 1°"] Uitvaartverzekering.verzekerdKapitaal
+attribute [artikel "Wet IB 2001" "5.10 a, onder 2°"] Uitvaartverzekering.waarde
+
+/-- The value of ONE holder's death-cover insurance rights that counts as a bezitting. `houder` has
+one entry per insured person.
+
+Art. 5.10 a: «Tot de bezittingen behoren niet: a. rechten op kapitaalsuitkeringen ... mits: 1°. de
+som van het verzekerde kapitaal uit dergelijke levensverzekeringen per verzekerde niet meer
+bedraagt dan € 8.904; dan wel indien de som van het verzekerde kapitaal meer bedraagt dan € 8.904:
+2°. de som van de waarde van die rechten per persoon niet meer bedraagt dan € 8.904».
+Test 2° first: if all rights of the holder together are worth at most the amount, nothing counts.
+Otherwise the rights on each insured person whose insured capital is above the amount count for
+their whole value; those that meet 1° stay exempt. There is no exempt first slice, so the counted
+value jumps from nil to the whole value when the total passes the amount.
+Model reading: the sum of 2° covers ALL rights of the holder, also those exempt under 1°. The text
+says «die rechten», and the Belastingdienst looks at the value «van al uw polissen samen» (Fiscale
+informatie 2026, 13.3.5.1). Whoever reads 2° as covering only the rights that fail 1° leaves the
+others out of `houder`. -/
+@[artikel "Wet IB 2001" "5.10 a"]
+def uitvaartverzekeringInAanmerking (q : Vrijstellingen) (houder : List Uitvaartverzekering) :
+    Euro :=
+  if (houder.map Uitvaartverzekering.waarde).sum ≤ q.uitvaartverzekering then 0
+  else ((houder.filter (fun u => q.uitvaartverzekering < u.verzekerdKapitaal)).map
+    Uitvaartverzekering.waarde).sum
+
+/-- The part of cash, chip-card money and vouchers that counts: the part above the exemption.
+
+Art. 5.10 d: «Tot de bezittingen behoren niet: ... d. geld, elektronisch geld in de vorm van een
+chipkaart, alsmede vermogensrechten die zijn bestemd voor het doen van consumentenaankopen zoals
+cadeaubonnen, voor een bedrag van in totaal € 672». For partners `contant` is the joint amount and
+the exemption is € 1.344. -/
+@[artikel "Wet IB 2001" "5.10 d"]
+def contantGeldInAanmerking (q : Vrijstellingen) (s : Situatie) (contant : Euro) : Euro :=
+  voorZoverMeerDan contant (contantGeldVrijstellingVan q s)
+
+/-- The part of old capital insurance that counts: the part above the exemption.
+
+Invoeringswet IB 2001, hoofdstuk 2, art. I, onderdeel AN, lid 1: «Tot de bezittingen, bedoeld in
+artikel 5.3, tweede lid, van de Wet inkomstenbelasting 2001 behoren niet rechten op
+kapitaalsuitkeringen uit op 14 september 1999 bestaande levensverzekeringen tot een gezamenlijk
+bedrag van maximaal € 123 428.» Lid 3: «Het eerste lid is alleen van toepassing indien na 13
+september 1999: a. het verzekerd kapitaal niet is verhoogd en b. de looptijd van de
+levensverzekering niet is verlengd.» `waarde` is the joint value of the rights that meet lid 1 and
+3 (facts); for partners together the exemption is € 246 856 (lid 2). Lid 4 ends the exemption on
+14 September 2029. -/
+@[artikel "Invoeringswet IB 2001" "hfst. 2 art. I onderdeel AN lid 1 tot en met 3"]
+def kapitaalverzekeringInAanmerking (q : Vrijstellingen) (s : Situatie) (waarde : Euro) : Euro :=
+  voorZoverMeerDan waarde (kapitaalverzekeringVrijstellingVan q s)
+
+/-- Wealth on the peildatum BEFORE the exemptions of art. 5.10 a and d, 5.13 and Invoeringswet IB
+2001 onderdeel AN, after valuation.
+
+`banktegoeden`, `overigeBezittingen` and `schulden` are as in `Vermogen`, but without the items
+listed in the other fields. For partners pass the joint wealth
+(`VermogenVoorVrijstellingen.tezamen`).
+Model choice for cash (art. 5.10 d): `contantGeld` holds cash, chip-card money and vouchers
+together, and the part that counts is added to the banktegoeden. Art. 5.2 lid 3 c names only
+«contant geld» as a banktegoed, so chip-card money and vouchers would be overige bezittingen; the
+Belastingdienst counts them with cash («Ook het saldo op een chipkaart, de waarde van cadeaubonnen,
+vouchers en dergelijke horen bij contant geld», Fiscale informatie 2026, 13.3.8), and the law does
+not say which items the € 672 comes off first. We follow the Belastingdienst. -/
+@[artikel "Wet IB 2001" "5.2 lid 2 en 3, 5.3, 5.10 a en d, 5.13"]
+structure VermogenVoorVrijstellingen where
+  /-- Banktegoeden (art. 5.2 lid 3) other than cash and green deposits. -/
+  banktegoeden : Euro
+  /-- Overige bezittingen other than the exempt kinds below. -/
+  overigeBezittingen : Euro
+  /-- Schulden of art. 5.3 lid 3, before the threshold of lid 3 f. -/
+  schulden : Euro
+  /-- Art. 5.10 d: cash, chip-card money and vouchers, all together. -/
+  contantGeld : Euro := 0
+  /-- Art. 5.10 a: death-cover insurance rights, one list per holder («per persoon») with one entry
+  per insured person. -/
+  uitvaartverzekeringen : List (List Uitvaartverzekering) := []
+  /-- Invoeringswet IB 2001 onderdeel AN: old capital insurance, all together. -/
+  kapitaalverzekeringen : Euro := 0
+  /-- Art. 5.13 with 5.2 lid 3: green investments that are banktegoeden. -/
+  groeneBanktegoeden : Euro := 0
+  /-- Art. 5.13: green investments that are overige bezittingen (shares in or loans to green
+  funds). -/
+  groeneOverigeBezittingen : Euro := 0
+
+attribute [artikel "Wet IB 2001" "5.2 lid 3"] VermogenVoorVrijstellingen.banktegoeden
+attribute [artikel "Wet IB 2001" "5.2 lid 2, 5.3 lid 2"]
+  VermogenVoorVrijstellingen.overigeBezittingen
+attribute [artikel "Wet IB 2001" "5.3 lid 3"] VermogenVoorVrijstellingen.schulden
+attribute [artikel "Wet IB 2001" "5.10 d"] VermogenVoorVrijstellingen.contantGeld
+attribute [artikel "Wet IB 2001" "5.10 a"] VermogenVoorVrijstellingen.uitvaartverzekeringen
+attribute [artikel "Invoeringswet IB 2001" "hfst. 2 art. I onderdeel AN"]
+  VermogenVoorVrijstellingen.kapitaalverzekeringen
+attribute [artikel "Wet IB 2001" "5.13, 5.14"] VermogenVoorVrijstellingen.groeneBanktegoeden
+  VermogenVoorVrijstellingen.groeneOverigeBezittingen
+
+/-- The wealth before exemptions of the taxpayer and the partner together.
+
+Art. 5.2 lid 5, third sentence (the values «van de belastingplichtige en zijn partner tezamen»),
+with art. 5.10 d, 5.13 lid 1 and Invoeringswet IB 2001 onderdeel AN lid 2, which apply their
+partner amounts to the joint items. -/
+@[artikel "Wet IB 2001" "5.2 lid 5, 5.10 d, 5.13 lid 1"]
+def VermogenVoorVrijstellingen.tezamen (v w : VermogenVoorVrijstellingen) :
+    VermogenVoorVrijstellingen where
+  banktegoeden := v.banktegoeden + w.banktegoeden
+  overigeBezittingen := v.overigeBezittingen + w.overigeBezittingen
+  schulden := v.schulden + w.schulden
+  contantGeld := v.contantGeld + w.contantGeld
+  uitvaartverzekeringen := v.uitvaartverzekeringen ++ w.uitvaartverzekeringen
+  kapitaalverzekeringen := v.kapitaalverzekeringen + w.kapitaalverzekeringen
+  groeneBanktegoeden := v.groeneBanktegoeden + w.groeneBanktegoeden
+  groeneOverigeBezittingen := v.groeneOverigeBezittingen + w.groeneOverigeBezittingen
+
+/-- The exempt part of the green overige bezittingen: they take the exemption first.
+
+Art. 5.13 lid 2: «Indien een belastingplichtige zowel groene beleggingen in de vorm van een of meer
+banktegoeden als groene beleggingen in de vorm van overige bezittingen heeft, wordt het eerste lid
+toegepast op die overige bezittingen en uitsluitend voor de resterende ruimte op die
+banktegoeden.»
+Model reading for partners: `w` is the joint wealth, so the order is applied to the couple as one.
+The text speaks of «een belastingplichtige» who holds both kinds and does not say what happens when
+one partner holds only green overige bezittingen and the other only green deposits. -/
+@[artikel "Wet IB 2001" "5.13 lid 1 en 2"]
+def groenVrijgesteldOverig (q : Vrijstellingen) (s : Situatie) (w : VermogenVoorVrijstellingen) :
+    Euro :=
+  min w.groeneOverigeBezittingen (groeneVrijstellingVan q s)
+
+/-- The exempt part of the green banktegoeden: only the room the overige bezittingen left.
+
+Art. 5.13 lid 2: «... en uitsluitend voor de resterende ruimte op die banktegoeden.» -/
+@[artikel "Wet IB 2001" "5.13 lid 2"]
+def groenVrijgesteldBank (q : Vrijstellingen) (s : Situatie) (w : VermogenVoorVrijstellingen) :
+    Euro :=
+  min w.groeneBanktegoeden (groeneVrijstellingVan q s - groenVrijgesteldOverig q s w)
+
+/-- The amount exempted by art. 5.13 on the peildatum, the base of the korting voor groene
+beleggingen.
+
+Art. 5.13 lid 1 with lid 2; art. 8.19 lid 2: «De korting voor groene beleggingen bedraagt 0,1% van
+het bedrag dat ingevolge artikel 5.13 op de peildatum is vrijgesteld.» For partners this is the
+joint exempt amount (art. 8.19 lid 1, second sentence); `toegerekendeGroeneVrijstelling` splits
+it. -/
+@[artikel "Wet IB 2001" "5.13, 8.19 lid 2"]
+def vrijgesteldeGroeneBeleggingen (q : Vrijstellingen) (s : Situatie)
+    (w : VermogenVoorVrijstellingen) : Euro :=
+  groenVrijgesteldOverig q s w + groenVrijgesteldBank q s w
+
+/-- The value of the death-cover insurance rights that counts, over all holders.
+
+Art. 5.10 a, applied per holder («per persoon»): partners each have the full amount for their own
+rights, there is no joint amount as in art. 5.10 d and 5.13. -/
+@[artikel "Wet IB 2001" "5.10 a"]
+def uitvaartverzekeringenInAanmerking (q : Vrijstellingen) (l : List (List Uitvaartverzekering)) :
+    Euro :=
+  (l.map (uitvaartverzekeringInAanmerking q)).sum
+
+/-- The wealth after the exemptions with an amount: the `Vermogen` the main functions take.
+
+Art. 5.10 a and d, 5.13 lid 1 and 2 and Invoeringswet IB 2001 onderdeel AN say which items «behoren
+niet» to the bezittingen; art. 5.2 lid 2 and 3 sort what remains into banktegoeden and overige
+bezittingen. Counted cash and the green deposits left after the exemption go to the banktegoeden;
+counted death-cover insurance, counted old capital insurance and the green overige bezittingen left
+go to the overige bezittingen. Debts are not affected. -/
+@[artikel "Wet IB 2001" "5.2 lid 2 en 3, 5.10 a en d, 5.13; Invoeringswet IB 2001 hfst. 2 art. I onderdeel AN"]
+def naVrijstellingen (q : Vrijstellingen) (s : Situatie) (w : VermogenVoorVrijstellingen) :
+    Vermogen where
+  banktegoeden := w.banktegoeden + contantGeldInAanmerking q s w.contantGeld
+    + (w.groeneBanktegoeden - groenVrijgesteldBank q s w)
+  overigeBezittingen := w.overigeBezittingen
+    + uitvaartverzekeringenInAanmerking q w.uitvaartverzekeringen
+    + kapitaalverzekeringInAanmerking q s w.kapitaalverzekeringen
+    + (w.groeneOverigeBezittingen - groenVrijgesteldOverig q s w)
+  schulden := w.schulden
+
+/-- Which partner gets which share of the joint korting voor groene beleggingen.
+
+Art. 2.17 lid 2, second to fourth sentence: «De korting voor groene beleggingen, bedoeld in artikel
+8.19, van de belastingplichtige en zijn partner wordt geacht bij hen op te komen in de verhouding
+die op grond van dit artikel wordt toegepast voor de gezamenlijke grondslag sparen en beleggen.
+Indien de gezamenlijke grondslag sparen en beleggen van de belastingplichtige en zijn partner nihil
+bedraagt, wordt de korting in aanmerking genomen bij degene met het hoogste verzamelinkomen. Indien
+het verzamelinkomen van de belastingplichtige en het verzamelinkomen van zijn partner aan elkaar
+gelijk zijn en de gezamenlijke grondslag sparen en beleggen van de belastingplichtige en zijn
+partner nihil bedraagt, wordt de korting in aanmerking genomen bij degene met de hoogste leeftijd.»
+`aandeel` is this partner's share of the joint grondslag (the number passed to
+`voordeelUitSparenEnBeleggenPartner`). `ouderDanPartner` says whether this partner is the older one
+(a fact). Model simplification: the law does not say who gets the korting when both partners have
+the same verzamelinkomen and the same age; then `ouderDanPartner` decides. -/
+@[artikel "Wet IB 2001" "2.17 lid 2, tweede tot en met vierde volzin"]
+def aandeelKortingGroeneBeleggingen (aandeel : ℚ)
+    (gezamenlijkeGrondslag verzamelinkomen verzamelinkomenPartner : Euro) (ouderDanPartner : Bool) :
+    ℚ :=
+  if gezamenlijkeGrondslag = 0 then
+    if verzamelinkomenPartner < verzamelinkomen then 1
+    else if verzamelinkomen < verzamelinkomenPartner then 0
+    else if ouderDanPartner then 1 else 0
+  else aandeel
+
+/-- The part of the joint exempt green amount whose korting goes to this partner: the input
+`Heffingskortingen.Persoon.groeneVrijstelling` of that partner.
+
+Art. 8.19 lid 1, second sentence: «Voor de belastingplichtige en zijn partner bij wie ingevolge
+artikel 5.13 een gezamenlijke vrijstelling voor groene beleggingen in aanmerking is genomen, geldt
+de korting voor de belastingplichtige en zijn partner gezamenlijk.» Art. 2.17 lid 2 splits it
+(`aandeelKortingGroeneBeleggingen`). The korting is 0,1% of the amount (art. 8.19 lid 2), so
+splitting the amount splits the korting in the same ratio. `gezamenlijkVrijgesteld` is
+`vrijgesteldeGroeneBeleggingen q .metPartner` of the joint wealth. -/
+@[artikel "Wet IB 2001" "8.19 lid 1, 2.17 lid 2"]
+def toegerekendeGroeneVrijstelling (gezamenlijkVrijgesteld : Euro) (aandeel : ℚ)
+    (gezamenlijkeGrondslag verzamelinkomen verzamelinkomenPartner : Euro) (ouderDanPartner : Bool) :
+    Euro :=
+  aandeelKortingGroeneBeleggingen aandeel gezamenlijkeGrondslag verzamelinkomen
+    verzamelinkomenPartner ouderDanPartner * gezamenlijkVrijgesteld
+
+/-! ## Peildatumarbitrage (art. 5.24) -/
+
+/-- What the taxpayer did around the peildatum, for art. 5.24.
+
+All values are within «een aaneengesloten periode van drie maanden die aanvangt voor en eindigt na
+die peildatum». `omgezetInBanktegoeden` is the value of overige bezittingen that the taxpayer's own
+acts in that period, before the peildatum, turned into banktegoeden (the sale); `aangeganeSchulden`
+is the debt the taxpayer's own acts in that period, before the peildatum, added, with the money
+put in the bank. `hoogsteOverigeBezittingenNa`, `laagsteBanktegoedenNa` and `laagsteSchuldenNa` are
+the extreme values «op enig na die peildatum gelegen moment in die periode».
+`zakelijkeOverwegingen` is true when the taxpayer «aannemelijk maakt dat aan zijn handelingen
+zakelijke overwegingen ten grondslag lagen» (non-tax reasons, MvT 36204 nr. 3).
+Model simplification: one answer for all the acts. If only some acts had business reasons
+(«voor zover»), pass only the amounts of the other acts. -/
+@[artikel "Wet IB 2001" "5.24 lid 1 en 2"]
+structure Peildatumarbitrage where
+  /-- Lid 1: overige bezittingen turned into banktegoeden by own acts before the peildatum. -/
+  omgezetInBanktegoeden : Euro
+  /-- Lid 1: the highest value of the overige bezittingen after the peildatum in the period. -/
+  hoogsteOverigeBezittingenNa : Euro
+  /-- Lid 1: the lowest value of the banktegoeden after the peildatum in the period. -/
+  laagsteBanktegoedenNa : Euro
+  /-- Lid 2: debt taken on by own acts before the peildatum, the money put in the bank. -/
+  aangeganeSchulden : Euro
+  /-- Lid 2: the lowest value of the schulden after the peildatum in the period. -/
+  laagsteSchuldenNa : Euro
+  /-- Lid 1 and 2, last sentence: the taxpayer shows business reasons. -/
+  zakelijkeOverwegingen : Bool
+
+attribute [artikel "Wet IB 2001" "5.24 lid 1"] Peildatumarbitrage.omgezetInBanktegoeden
+  Peildatumarbitrage.hoogsteOverigeBezittingenNa Peildatumarbitrage.laagsteBanktegoedenNa
+attribute [artikel "Wet IB 2001" "5.24 lid 2"] Peildatumarbitrage.aangeganeSchulden
+  Peildatumarbitrage.laagsteSchuldenNa
+attribute [artikel "Wet IB 2001" "5.24 lid 1 en 2, laatste volzin"]
+  Peildatumarbitrage.zakelijkeOverwegingen
+
+/-- The amount moved back from the banktegoeden to the overige bezittingen under art. 5.24 lid 1.
+
+Art. 5.24 lid 1: «Indien aan het begin van het kalenderjaar (peildatum) de waarde van de overige
+bezittingen ... van de belastingplichtige als gevolg van zijn handelingen lager is dan de hoogste
+waarde van zijn overige bezittingen in een aaneengesloten periode van drie maanden die aanvangt
+voor en eindigt na die peildatum, en tevens op die peildatum de waarde van de banktegoeden ... van
+de belastingplichtige als gevolg van zijn handelingen hoger is dan de laagste waarde van zijn
+banktegoeden in die periode, worden die handelingen voor de toepassing van artikel 5.2 geacht niet
+te hebben plaatsgevonden, voor zover zowel de waarde van zijn overige bezittingen op enig na die
+peildatum gelegen moment in die periode hoger is dan de waarde van zijn overige bezittingen op die
+peildatum als de waarde van zijn banktegoeden op enig na die peildatum gelegen moment in die
+periode lager is dan de waarde van zijn banktegoeden op die peildatum. De eerste zin is niet van
+toepassing voor zover de belastingplichtige aannemelijk maakt dat aan zijn handelingen zakelijke
+overwegingen ten grondslag lagen.»
+The correction is the smallest of: what the acts moved, the rise of the overige bezittingen after
+the peildatum, and the fall of the banktegoeden after the peildatum; never negative. `v` is the
+wealth on the peildatum. Model reading: the cap by what the acts moved («worden die handelingen
+... geacht niet te hebben plaatsgevonden») is not spelled out as a number in the text; the
+Belastingdienst applies it («Verkocht u op 12 december geen € 100.000 maar € 80.000? Dan
+corrigeert u beide bedragen met € 80.000», Fiscale informatie 2025, 32). The «voor zover» cap
+follows the MvT example (Kamerstuk 36204 nr. 3: correction limited to € 700.000). -/
+@[artikel "Wet IB 2001" "5.24 lid 1"]
+def arbitrageCorrectieOverigeBezittingen (v : Vermogen) (a : Peildatumarbitrage) : Euro :=
+  if a.zakelijkeOverwegingen then 0
+  else max 0 (min a.omgezetInBanktegoeden
+    (min (a.hoogsteOverigeBezittingenNa - v.overigeBezittingen)
+      (v.banktegoeden - a.laagsteBanktegoedenNa)))
+
+/-- The amount of debt undone under art. 5.24 lid 2.
+
+Art. 5.24 lid 2: «Indien op de peildatum de waarde van de schulden ... van de belastingplichtige
+als gevolg van zijn handelingen hoger is dan de laagste waarde van zijn schulden in een
+aaneengesloten periode van drie maanden die aanvangt voor en eindigt na die peildatum, worden die
+handelingen voor de toepassing van artikel 5.2 geacht niet te hebben plaatsgevonden, voor zover de
+waarde van zijn schulden op enig na die peildatum gelegen moment in die periode lager is dan de
+waarde van zijn schulden op die peildatum. De eerste zin is niet van toepassing voor zover de
+belastingplichtige aannemelijk maakt dat aan zijn handelingen zakelijke overwegingen ten grondslag
+lagen.» The correction is the smaller of the debt the acts added and the fall of the debts after
+the peildatum; never negative. -/
+@[artikel "Wet IB 2001" "5.24 lid 2"]
+def arbitrageCorrectieSchulden (v : Vermogen) (a : Peildatumarbitrage) : Euro :=
+  if a.zakelijkeOverwegingen then 0
+  else max 0 (min a.aangeganeSchulden (v.schulden - a.laagsteSchuldenNa))
+
+/-- The wealth on the peildatum as if the arbitrage acts had not taken place.
+
+Art. 5.24 lid 1 and 2: the acts «worden ... voor de toepassing van artikel 5.2 geacht niet te
+hebben plaatsgevonden». Lid 1 moves its correction from the banktegoeden back to the overige
+bezittingen; lid 2 takes its correction off the schulden and off the banktegoeden.
+Model reading for lid 2: the text does not say that the borrowed money leaves the banktegoeden
+too. We take it out, because the act that is undone is the borrowing that put the money there: the
+MvT (Kamerstuk 36204 nr. 3: «meer schulden worden aangegaan waardoor de waarde van de banktegoeden
+navenant wordt verhoogd») and the Belastingdienst («vult u uw bezittingen en schulden in alsof de
+transacties van vlak voor en vlak na 1 januari niet hebben plaatsgevonden», Fiscale informatie
+2025, 32) describe this case. If the money went elsewhere, the caller adjusts.
+Model simplification for partners: the text compares the values «van de belastingplichtige», each
+partner's own. With joint wealth in `v` and `a` the couple is tested as one, which can differ when
+one partner's own moves are hidden by the other's.
+`v` is the wealth after exemptions (art. 5.24 speaks of the values «bedoeld in artikel 5.2, tweede lid»), and the
+period values in `a` must be on the same basis. -/
+@[artikel "Wet IB 2001" "5.24 lid 1 en 2"]
+def naPeildatumarbitrage (v : Vermogen) (a : Peildatumarbitrage) : Vermogen where
+  banktegoeden := v.banktegoeden - arbitrageCorrectieOverigeBezittingen v a
+    - arbitrageCorrectieSchulden v a
+  overigeBezittingen := v.overigeBezittingen + arbitrageCorrectieOverigeBezittingen v a
+  schulden := v.schulden - arbitrageCorrectieSchulden v a
+
 /-! ## Valuation of a let dwelling: the leegwaarderatio -/
 
 /-- The value used when a rent of 0% or less has to be looked up in the leegwaarderatio table.
@@ -372,8 +830,8 @@ def jaarhuur (maandhuur : Euro) : Euro := 12 * maandhuur
 
 UB IB 2001 art. 17b, first sentence: «De waarde van een erfpachtcanon als bedoeld in artikel 5.20,
 vierde lid, van de wet wordt gesteld op het zeventienvoud van het jaarlijkse bedrag.»
-Model simplification: the 20-fold rule of the second sentence (parts of a building under 17a lid 4)
-is left out. -/
+The 20-fold rule of the second and third sentence (let parts of a building under 17a lid 4) is
+`waardeErfpachtcanonNietZelfstandig`. -/
 @[artikel "UB IB 2001" "17b"]
 def waardeErfpachtcanon (jaarlijkseCanon : Euro) : Euro := 17 * jaarlijkseCanon
 
@@ -401,8 +859,8 @@ def wozVerhuurdDeel (woz verhuurdeM2 totaleM2 : ℚ) : Euro := woz * verhuurdeM2
 UB IB 2001 art. 17a lid 1: «De waarde, bedoeld in artikel 5.20, derde lid, van de wet, wordt
 gesteld op de op grond van artikel 5.20, eerste en tweede lid, van de wet, in aanmerking te nemen
 waarde (WOZ-waarde) vermenigvuldigd met de leegwaarderatio.» The rent percentage is the yearly
-rent divided by 1% of the WOZ value (lid 2). Model simplification: the € 20 000 reduction of
-lid 4 and the market-value cap of lid 6 are left out; pass an adjusted WOZ value if they apply. -/
+rent divided by 1% of the WOZ value (lid 2). This function is lid 1 and 2 only; the € 20 000
+reduction of lid 4 and the market-value cap of lid 6 are in `waardeVerhuurdeWoningUB`. -/
 @[artikel "UB IB 2001" "17a lid 1"]
 def waardeVerhuurdeWoning (woz jaarhuur : Euro) : Euro :=
   woz * leegwaarderatio (jaarhuur / woz * 100)
@@ -426,6 +884,80 @@ dwelling («gedeeltelijk», UB IB 2001 art. 17a lid 5) the caller values the let
 @[artikel "Wet IB 2001" "5.20 lid 1, 3 en 5"]
 def waardeWoning (woz jaarhuur : Euro) (huurbescherming uitzondering : Bool) : Euro :=
   if huurbescherming && !uitzondering then waardeVerhuurdeWoning woz jaarhuur else woz
+
+/-- The reduction of the WOZ value of a let dwelling that is part of a building and cannot be sold
+on its own: € 20 000.
+
+UB IB 2001 art. 17a lid 4: «Indien de woning een gedeelte van een gebouwd eigendom is als bedoeld
+in artikel 16, onderdeel c, van de Wet waardering onroerende zaken, en niet als een afzonderlijke
+zaak vervreemd kan worden, wordt voor de toepassing van het eerste en het tweede lid de WOZ-waarde
+van die woning verlaagd met een bedrag van € 20 000.» -/
+@[artikel "UB IB 2001" "17a lid 4"]
+def verlagingNietZelfstandigeWoning : Euro := 20000
+
+/-- The WOZ value used in the leegwaarderatio rules: lowered by € 20 000 when the dwelling is part
+of a building and cannot be sold on its own.
+
+UB IB 2001 art. 17a lid 4 (see `verlagingNietZelfstandigeWoning`). The lowered value is used both
+for the rent percentage of lid 2 and as the value multiplied by the ratio in lid 1.
+`nietZelfstandigVervreemdbaar` says whether the conditions of lid 4 hold (a fact). -/
+@[artikel "UB IB 2001" "17a lid 4"]
+def wozVoorLeegwaarderatio (woz : Euro) (nietZelfstandigVervreemdbaar : Bool) : Euro :=
+  if nietZelfstandigVervreemdbaar then woz - verlagingNietZelfstandigeWoning else woz
+
+/-- The market-value cap: when the table value is at least 10% above the market value in let state,
+the market value counts.
+
+UB IB 2001 art. 17a lid 6: «Indien de waarde, bedoeld in het eerste lid, ten minste 10% hoger is
+dan de waarde in het economische verkeer van de woning in verhuurde of verpachte staat op de
+waardepeildatum, bedoeld in artikel 18 van de Wet waardering onroerende zaken, wordt, in afwijking
+van het eerste lid, voor de toepassing van artikel 5.20, derde lid, van de wet uitgegaan van die
+waarde in het economische verkeer.»
+`waarde` is the value of lid 1 (WOZ value times the leegwaarderatio). `waardeInVerhuurdeStaat` is
+`some m` when the taxpayer shows the market value `m` in let state on the waardepeildatum, `none`
+otherwise. «ten minste 10% hoger» is `waarde ≥ m + 10% · m`. The rule is a cliff: just above the
+boundary the table value counts in full, at the boundary the market value, which is 10/11 of it.
+The Belastingdienst words the test differently («10% of meer lager is dan de berekening volgens
+bovenstaande tabel», Fiscale informatie 2026, 13.3.2.5), which is `m ≤ 90% · waarde`; that is
+stricter than the statute for `90% · waarde < m ≤ waarde / 1,1`. We follow the statute. -/
+@[artikel "UB IB 2001" "17a lid 6"]
+def marktwaardeplafond (waarde : Euro) (waardeInVerhuurdeStaat : Option Euro) : Euro :=
+  match waardeInVerhuurdeStaat with
+  | none => waarde
+  | some m => if m + pct 10 * m ≤ waarde then m else waarde
+
+/-- The box 3 value of a dwelling let with tenant protection, under all of UB IB 2001 art. 17a
+except lid 5.
+
+Art. 17a lid 1 and 2 (`waardeVerhuurdeWoning`) on the WOZ value lowered under lid 4
+(`wozVoorLeegwaarderatio`), then the cap of lid 6 (`marktwaardeplafond`). `woz` is the WOZ value
+after any ground-rent reduction (art. 5.20 lid 4: `wozNaErfpacht`, or with
+`waardeErfpachtcanonNietZelfstandig` for a dwelling under lid 4). For a partly let dwelling (lid 5)
+pass the WOZ value of the let part (`wozVerhuurdDeel`). Use it where `waardeWoning` would use
+`waardeVerhuurdeWoning`, that is, when art. 5.20 lid 3 applies and lid 5 does not. -/
+@[artikel "UB IB 2001" "17a lid 1, 2, 4 en 6"]
+def waardeVerhuurdeWoningUB (woz jaarhuur : Euro) (nietZelfstandigVervreemdbaar : Bool)
+    (waardeInVerhuurdeStaat : Option Euro) : Euro :=
+  marktwaardeplafond
+    (waardeVerhuurdeWoning (wozVoorLeegwaarderatio woz nietZelfstandigVervreemdbaar) jaarhuur)
+    waardeInVerhuurdeStaat
+
+/-- The value of the part of a ground rent that belongs to a let dwelling under art. 17a lid 4:
+twenty times its yearly amount.
+
+UB IB 2001 art. 17b, second and third sentence: «In afwijking van de eerste volzin wordt het deel
+van een erfpachtcanon dat kan worden toegerekend aan een verhuurde woning als bedoeld in artikel
+17a, vierde lid, gesteld op het twintigvoud van het jaarlijkse bedrag. De toerekening van de
+erfpachtcanon, bedoeld in de vorige volzin, geschiedt naar rato van de, met inachtneming van
+artikel 17a, vierde lid, berekende, WOZ-waarden van de te onderscheiden zelfstandige onderdelen
+van het gebouwd eigendom waarop de erfpachtcanon betrekking heeft.»
+`jaarlijkseCanon` is the canon of the whole building; `wozWoning` the WOZ value of this dwelling
+and `wozOnderdelen` the sum of the WOZ values of all independent parts of the building (this one
+included), each already lowered under art. 17a lid 4 where that applies. The result is subtracted
+from the WOZ value as art. 5.20 lid 4 says. -/
+@[artikel "UB IB 2001" "17b, tweede en derde volzin"]
+def waardeErfpachtcanonNietZelfstandig (jaarlijkseCanon wozWoning wozOnderdelen : Euro) : Euro :=
+  20 * (jaarlijkseCanon * wozWoning / wozOnderdelen)
 
 /-! ## Belastingdienst practice: the rounding chain of the worked examples (not law) -/
 

@@ -17,6 +17,10 @@ import NlTax.Theorems.MarginaleDruk
 import NlTax.Theorems.EigenWoning
 import NlTax.Theorems.Box3
 import NlTax.Theorems.WerkelijkRendement
+import NlTax.Theorems.Box3Vrijstellingen
+import NlTax.Theorems.Eigenwoningschuld
+import NlTax.Theorems.Indexatie
+import NlTax.Theorems.WerkelijkRendementExtra
 import NlTax.Meta.Audit
 
 /-! Build-time audit over every module of the library (see `NlTax.Meta.Audit`). -/

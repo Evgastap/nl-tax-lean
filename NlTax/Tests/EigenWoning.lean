@@ -433,4 +433,234 @@ example : (320000 : ℚ) * ((1 + 0) ^ 360 - (1 + 0) ^ 33) / ((1 + 0) ^ 360 - 1) 
   decide +kernel
 example : maximaleEigenwoningschuld 320000 0 360 33 = 320000 * (1 - 33 / 360) := by decide +kernel
 
+/-! ## The eigenwoningschuld over time (art. 3.119a lid 2 c and 10, 3.119aa lid 2 to 6, 3.119c lid
+2 to 6, 3.119d, 3.119e lid 1 to 4, 3.121, 3.123a lid 4)
+
+The amounts of the arrears tests are illustrative (the pages give none); what is checked there is
+the official yes/no outcome per year. -/
+
+/-- Fiscale informatie 2026, par. 12.3.1: «U verkoopt een woning met een overwaarde van € 20.000. 2
+jaar later verkoopt u nog een eigen woning met een overwaarde van € 10.000. Uw eigenwoningreserve is
+op dat moment € 30.000 (€ 20.000 + € 10.000). Een jaar later is uw eigenwoningreserve nog maar
+€ 10.000, omdat er 3 jaar verstreken is sinds u de woning met een overwaarde van € 20.000 hebt
+verkocht.» The page gives no dates; 1 March 2023 and 1 March 2025 are used. Exact. -/
+example :
+    reservelagenTotaal (reservelagenNaVerval ⟨2025, 3, 1⟩ (reservelagenNaVervreemding
+      (reservelagenNaVervreemding [] ⟨2023, 3, 1⟩ 20000) ⟨2025, 3, 1⟩ 10000)) = 30000 ∧
+    reservelagenTotaal (reservelagenNaVerval ⟨2026, 3, 1⟩ (reservelagenNaVervreemding
+      (reservelagenNaVervreemding [] ⟨2023, 3, 1⟩ 20000) ⟨2025, 3, 1⟩ 10000)) = 10000 := by
+  decide +kernel
+/-- Derived: one day before the third anniversary the first layer still counts. -/
+example : reservelagenTotaal (reservelagenNaVerval ⟨2026, 2, 28⟩ (reservelagenNaVervreemding
+    (reservelagenNaVervreemding [] ⟨2023, 3, 1⟩ 20000) ⟨2025, 3, 1⟩ 10000)) = 30000 := by
+  decide +kernel
+
+/-- Fiscale informatie 2026, par. 12.3.1: «U hebt een eigenwoningreserve van € 35.000 die u niet in
+uw nieuwe woning hebt gestoken. U gaat vervolgens de nieuwe woning verbouwen voor € 15.000 […]. Uw
+eigenwoningreserve is dan nog maar € 20.000 (€ 35.000 - € 15.000).» Exact (art. 3.119aa lid 2 c). -/
+example : eigenwoningreserveNaVerbetering 35000 15000 = 20000 := by decide +kernel
+
+/-- Fiscale informatie 2026, par. 12.3.1 (art. 3.119a lid 10): home 250.000 owned 50-50, the
+partner has an eigenwoningreserve of 50.000, joint debt 200.000. Taken separately «mag uw partner dan
+maar over € 75.000 de rente aftrekken en u over € 100.000. Over € 25.000 aan eigenwoningschuld is de
+rente dan niet aftrekbaar.» Taken together «is zowel van u als van uw partner de rente van deze
+eigenwoningschuld aftrekbaar», each «Eigenwoningschuld: € 100.000». Exact. -/
+example : schuldInVerbandMetEigenWoning 100000 125000 0 0 0 0 = 100000 ∧
+    schuldInVerbandMetEigenWoning 100000 125000 0 0 50000 0 = 75000 ∧
+    kanSamenTotEigenwoningschuldBehoren 200000 250000 0 0 0 50000 0 0 = 200000 ∧
+    eigenwoningschuldMetGezamenlijkeSchuld 75000 25000 200000 175000 = 100000 := by
+  decide +kernel
+
+/-- Fiscale informatie 2026, par. 12.2.4, "van 2 eigenaren naar 1 eigenaar": joint home sold for
+200.000 with a joint eigenwoningschuld of 80.000, «De overwaarde is dan € 120.000 (ieder €
+60.000)» (art. 3.119aa lid 5); then you alone buy for 280.000: «U mag dan een eigenwoningschuld
+hebben van maximaal € 160.000» (your own reserve by art. 3.119a lid 3 a, the partner's by lid 4).
+A loan of the whole 280.000 is used. Exact. -/
+example : vervreemdingssaldo 200000 0 80000 = 120000 ∧
+    eigenwoningreserveGerechtigde (1 / 2) 120000 = 60000 ∧
+    eigenwoningschuldNaPartnerreserve
+      (schuldInVerbandMetEigenWoning 280000 280000 0 0 60000 0) 60000 = 160000 := by
+  decide +kernel
+/-- Derived (art. 3.119aa lid 2 b, no figure on the page): the partner's reserve of 60.000 is used
+up by that lowering. -/
+example : eigenwoningreserveNaPartnerverlaging 60000
+    (schuldInVerbandMetEigenWoning 280000 280000 0 0 60000 0) = 0 := by
+  decide +kernel
+
+/-- Fiscale informatie 2026, par. 12.2.4, "van 1 eigenaar naar 2 eigenaren": you sell for 200.000
+with an eigenwoningschuld of 50.000, «De overwaarde is dan € 150.000». Together you buy for 240.000
+(120.000 each): «U hebt dan geen eigenwoningschuld meer», «Het restant van de eigenwoningreserve is €
+30.000», and your partner's maximum is «€ 90.000». Exact. -/
+example : vervreemdingssaldo 200000 0 50000 = 150000 ∧
+    schuldInVerbandMetEigenWoning 120000 120000 0 0 150000 0 = 0 ∧
+    eigenwoningreserveNaVerwerving 150000 120000 0 = 30000 ∧
+    eigenwoningschuldNaPartnerreserve (schuldInVerbandMetEigenWoning 120000 120000 0 0 0 0) 30000 =
+      90000 := by
+  decide +kernel
+/-- Derived (art. 3.119aa lid 2 b, no figure on the page): the page says of that rest «Dit restant
+blijft echter uw eigenwoningreserve.» Under lid 2 b the reserve falls by the amount by which the
+partner's debt was lowered, and that amount comes back when art. 3.119a lid 4 no longer applies: so
+0 while you live there together, 30.000 again after. The page may mean only that the rest stays
+yours and does not pass to the partner; if it means the amount stays at 30.000, it conflicts with
+lid 2 b. -/
+example : eigenwoningreserveNaPartnerverlaging 30000 120000 = 0 ∧
+    eigenwoningreserveNaEindePartnerverlaging 0 30000 = 30000 := by
+  decide +kernel
+
+/-- Belastingdienst "Betalingsachterstand bij aflossen hypotheek of lening", Voorbeeld: «In 2026
+hebt u een betalingsachterstand opgelopen door een onbedoelde fout in de betaling of berekening van de
+aflossing. U zorgt ervoor dat uw aflossing voor 1 januari 2029 weer op de stand staat van de juiste
+berekening. […] U mag de betaalde (hypotheek)rente blijven aftrekken.» (art. 3.119e lid 2 b: above on
+31 December 2026 and 2027, back on the curve on 31 December 2028). -/
+example : behoortTotEigenwoningschuldPerJaar .opSchema
+    [{ schuld := 200001, maximaleSchuld := 200000 },
+     { schuld := 195001, maximaleSchuld := 195000, onbedoeldeFout := true },
+     { schuld := 190000, maximaleSchuld := 190000 }] = [true, true, true] := by
+  decide +kernel
+
+/-- Fiscale informatie 2026, par. 10.5.3: «Het 1e jaar dat u een betalingsachterstand hebt en het
+jaar daarna, mag u de rente nog aftrekken. […] Hebt u geen nieuw aflossingsschema afgesproken? Dan
+voldoet u niet meer aan de voorwaarden en mag u de (hypotheek)rente niet meer aftrekken. De lening valt
+dan in box 3 (sparen en beleggen).» The debt stays above the curve in the third year, so the
+page's «Als u weer voldoet aan de aflossingsvoorwaarden» does not come into play. -/
+example : behoortTotEigenwoningschuldPerJaar .opSchema
+    [{ schuld := 200001, maximaleSchuld := 200000 },
+     { schuld := 195001, maximaleSchuld := 195000 },
+     { schuld := 190001, maximaleSchuld := 190000 }] = [true, true, false] := by
+  decide +kernel
+
+/-- MvT Kamerstuk 33 405 nr. 3 on art. 3.119e lid 3 and 4 (postponement after payment problems):
+«Als dat in het vierde kalenderjaar na het jaar van het ontstaan van de aflossingsachterstand nog
+steeds niet haalbaar is, wordt de betreffende schuld met ingang van 1 januari van dat jaar niet meer
+aangemerkt als eigenwoningschuld». Arrears in year Y, postponement agreed at the end of Y+1, no new
+schedule by the end of Y+4: Y to Y+3 count, Y+4 does not. With a new schedule by then, Y+4 counts. -/
+example : behoortTotEigenwoningschuldPerJaar .opSchema
+    [{ schuld := 200001, maximaleSchuld := 200000 },
+     { schuld := 200001, maximaleSchuld := 195000, betalingsuitstel := true },
+     { schuld := 200001, maximaleSchuld := 190000 }, { schuld := 200001, maximaleSchuld := 185000 },
+     { schuld := 200001, maximaleSchuld := 180000 }] = [true, true, true, true, false] ∧
+    behoortTotEigenwoningschuldPerJaar .opSchema
+    [{ schuld := 200001, maximaleSchuld := 200000 },
+     { schuld := 200001, maximaleSchuld := 195000, betalingsuitstel := true },
+     { schuld := 200001, maximaleSchuld := 190000 }, { schuld := 200001, maximaleSchuld := 185000 },
+     { schuld := 200001, maximaleSchuld := 180000, nieuwSchemaNaUitstel := true }] =
+      [true, true, true, true, true] := by
+  decide +kernel
+
+/-- A finding on the Fiscale informatie 2026 and 2027 (par. 10.5.3): «Als u de fout voor het begin van
+het 3e jaar daarna herstelt, mag u de betaalde (hypotheek)rente blijven aftrekken. Voorbeeld: een
+betalingsachterstand die in 2022 is ontstaan, moet u voor 1 januari 2026 herstellen.» The 2025
+edition says «voor 1 januari 2025», which is what its own sentence and art. 3.119e lid 2 b give (back on
+the curve on 31 December of the second calendar year after 2022, so 2024). Under the statute a debt
+that is back on the curve only on 31 December 2025 leaves the eigenwoningschuld on 1 January 2024
+(lid 4), so 2024 does not count. Whether 2025 counts turns on whether the debt qualifies again as a
+new debt (art. 3.119c lid 8), which the model does not decide, so only the first three years are
+checked. -/
+example : (behoortTotEigenwoningschuldPerJaar .opSchema
+    [{ schuld := 200001, maximaleSchuld := 200000 },
+     { schuld := 195001, maximaleSchuld := 195000, onbedoeldeFout := true },
+     { schuld := 190001, maximaleSchuld := 190000, onbedoeldeFout := true },
+     { schuld := 185000, maximaleSchuld := 185000 }]).take 3 = [true, true, false] := by
+  decide +kernel
+
+/-- T22 [S29], [S15] par. 10.4.5 (art. 3.123a lid 4): forfait 1.500; interest over the first half of
+2026 (2.400) paid in December 2025, over the second half (2.400) paid in January 2027, nothing paid
+in 2026: «Omdat de toegerekende rente over 2026 (€ 4.800) hoger is dan het eigenwoningforfait
+(€ 1.500), krijgt u in dat geval geen aftrek vanwege geen of een kleine eigenwoningschuld.» -/
+example : toegerekendeKosten [⟨2400, false, 6, 6, false⟩, ⟨2400, false, 6, 6, false⟩] = 4800 ∧
+    aftrekGeenOfGeringeEigenwoningschuld p2026 1500
+      (toegerekendeKosten [⟨2400, false, 6, 6, false⟩, ⟨2400, false, 6, 6, false⟩]) = 0 := by
+  decide +kernel
+
+/-- MvT Kamerstuk 33 405 nr. 3 on art. 3.119d, «Voorbeeld 4. Goedkoper wonen met beschikking
+aflossingsstand», in whole years («Vanwege de eenvoud wordt in deze voorbeelden met hele jaren
+gerekend in plaats van met kalendermaanden»), so 25, 21 and 30 years are 300, 252 and 360 months.
+After 5 years X sells for 220.000 with EWS 180.000, reserve 40.000, and buys for 150.000: «De EWS
+is 150 000 – 40 000 = 110 000 (bijleenregeling)», «daarvan loopt 110 000 door (dus nog 25 jaar)»,
+«Het restbedrag van 70 000 (met nog 25 jaar te gaan) wordt vastgelegd als aflossingsstand». At the
+end of year 9 X sells for 150.000 with EWS 100.000 («De EWR bedraagt 150 000 – 100 000 = 50 000»)
+and buys for 250.000: «De EWS is 250 000 – 50 000 = 200 000», «X had nog een schuld van 100 000;
+die loopt door (dus nog 21 jaar)», «De schuld van 70 000 (stand nog 25 jaar) herleeft door
+toepassing van de beschikking aflossingsstand», «X gaat een nieuwe lening aan voor 30 000 (dus nog
+30 jaar)». The example gives no rate; the split does not depend on it. Exact. -/
+example :
+    vervreemdingssaldo 220000 0 180000 = 40000 ∧
+    schuldInVerbandMetEigenWoning 150000 150000 0 0 40000 0 = 110000 ∧
+    nieuweEigenwoningschuld [⟨180000, 300⟩] [] true 110000 (pct 4 / 12) =
+      ([⟨110000, pct 4 / 12, 300⟩], [⟨70000, 300⟩]) ∧
+    eigenwoningreserveNaVervreemding (eigenwoningreserveNaVerwerving 40000 150000 110000)
+      (vervreemdingssaldo 150000 0 100000) = 50000 ∧
+    schuldInVerbandMetEigenWoning 250000 250000 0 0 50000 0 = 200000 ∧
+    nieuweEigenwoningschuld [⟨100000, 252⟩] [⟨70000, 300⟩] true 200000 (pct 4 / 12) =
+      ([⟨100000, pct 4 / 12, 252⟩, ⟨70000, pct 4 / 12, 300⟩, ⟨30000, pct 4 / 12, 360⟩], []) := by
+  decide +kernel
+
+/-! Derived checks (our arithmetic from the statute text, no official figures). -/
+
+/-- Derived, a consequence of the model reading of art. 3.119aa lid 3 (see `reservelagenNaVerval`,
+an open point): a sale with a negative saldo of 20.000 on 1 March 2023 and one with a saldo of
+50.000 on 1 March 2024 give a reserve of 30.000; on 1 March 2026 the negative layer lapses and the
+reserve goes up to 50.000. -/
+example : reservelagenTotaal (reservelagenNaVerval ⟨2025, 3, 1⟩ (reservelagenNaVervreemding
+      (reservelagenNaVervreemding [] ⟨2023, 3, 1⟩ (-20000)) ⟨2024, 3, 1⟩ 50000)) = 30000 ∧
+    reservelagenTotaal (reservelagenNaVerval ⟨2026, 3, 1⟩ (reservelagenNaVervreemding
+      (reservelagenNaVervreemding [] ⟨2023, 3, 1⟩ (-20000)) ⟨2024, 3, 1⟩ 50000)) = 50000 := by
+  decide +kernel
+
+/-- Derived, a concrete case of the 31 December cliff (art. 3.119e lid 1 and 4): an annuity loan
+of 320.000 at 4,5% from 1 March 2024, with the balance one euro above the curve on 31 December 2024
+(10 months) and 31 December 2025 (22 months), and still above it on 31 December 2026. The interest
+of 2024 (11.928,17…, the decree figure of 11.929 for its first ten months) and 2025 (14.097,50…)
+stays deductible; of the 2026 interest, which would have been 13.851,30… on the curve, nothing is. -/
+example : verstrekenGeheleKalendermaanden 2024 3 1 2024 12 true = 10 ∧
+    verstrekenGeheleKalendermaanden 2024 3 1 2025 12 true = 22 ∧
+    (let curve := maximaleEigenwoningschuld 320000 (maandelijkseRentevoet (pct 4.5)) 360
+     let rente := fun a b : ℕ => ∑ k ∈ Finset.Ico a b, maandelijkseRentevoet (pct 4.5) * curve k
+     aftrekbareRentePerJaar .opSchema
+        [({ schuld := curve 10 + 1, maximaleSchuld := curve 10 }, rente 0 10),
+         ({ schuld := curve 22 + 1, maximaleSchuld := curve 22 }, rente 10 22),
+         ({ schuld := curve 34 + 1, maximaleSchuld := curve 34 }, rente 22 34)] =
+        [rente 0 10, rente 10 22, 0] ∧
+      11928.17 < rente 0 10 ∧ rente 0 10 < 11928.18 ∧ 14097.50 < rente 10 22 ∧
+      rente 10 22 < 14097.51 ∧ 13851.30 < rente 22 34 ∧ rente 22 34 < 13851.31) := by
+  decide +kernel
+
+/-- Derived (art. 3.119a lid 2 c): a loan of 6.000 for the costs of home debts of 200.000, with
+4.000 closing commission (counts to 1,5% × 200.000 = 3.000) and 1.500 other costs: 4.500 counts. -/
+example : schuldVoorKostenVanDeSchulden p2026 6000 4000 1500 200000 = 4500 := by decide +kernel
+
+/-- Derived (art. 3.121): two co-owners with acquisition debts 75.000 and 25.000, joint interest
+12.000, the first bears 500 ground rent: 12.000 × 75.000/100.000 + 500 = 9.500. -/
+example : aftrekbareKostenMedeEigenaar 12000 75000 100000 500 = 9500 := by decide +kernel
+
+/-- Derived (art. 3.119c lid 2): after 33 months of a 360-month loan the rate falls to 3%; a debt
+of 300.000 below the curve restarts as B0 = 300.000 with 327 months, a debt above the curve
+(310.000) as the curve value 305.226,41… (the excess leaves, art. 3.119e lid 5). -/
+example : aflossingsschemaNaRentewijziging ⟨320000, maandelijkseRentevoet (pct 4.5), 360⟩ 33 300000
+      (maandelijkseRentevoet (pct 3)) = ⟨300000, maandelijkseRentevoet (pct 3), 327⟩ ∧
+    (aflossingsschemaNaRentewijziging ⟨320000, maandelijkseRentevoet (pct 4.5), 360⟩ 33 310000
+      (maandelijkseRentevoet (pct 3))).startbedrag =
+        maximaleEigenwoningschuld 320000 (maandelijkseRentevoet (pct 4.5)) 360 33 := by
+  decide +kernel
+
+/-- Derived (art. 3.119d): the home is sold with 200.000 eigenwoningschuld and 300 months left, no
+new home. A later new debt of 250.000 (3%): 200.000 on the kept 300 months and 50.000 on a fresh 360
+(art. 3.119c lid 6), and the aflossingsstand is used up; a new debt of 150.000: 150.000 on 300
+months, and 50.000 with 300 months stays as aflossingsstand. -/
+example : nieuweEigenwoningschuld [⟨200000, 300⟩] [] true 0 0 = ([], [⟨200000, 300⟩]) ∧
+    nieuweEigenwoningschuld [] [⟨200000, 300⟩] false 250000 (pct 3 / 12) =
+      ([⟨200000, pct 3 / 12, 300⟩, ⟨50000, pct 3 / 12, 360⟩], []) ∧
+    nieuweEigenwoningschuld [] [⟨200000, 300⟩] false 150000 (pct 3 / 12) =
+      ([⟨150000, pct 3 / 12, 300⟩], [⟨50000, 300⟩]) := by
+  decide +kernel
+
+/-- Derived (art. 3.119c lid 5): two debts of 100.000 with 300 and 240 months left are refinanced
+together for 150.000: the one with 240 months goes first (100.000 on 240, 50.000 on 300). On a sale
+with a new debt of 150.000 the rest, 50.000 with 300 months, becomes the aflossingsstand. -/
+example : nieuweEigenwoningschuld [⟨100000, 300⟩, ⟨100000, 240⟩] [] false 150000 (pct 3 / 12) =
+      ([⟨100000, pct 3 / 12, 240⟩, ⟨50000, pct 3 / 12, 300⟩], []) ∧
+    nieuweEigenwoningschuld [⟨100000, 300⟩, ⟨100000, 240⟩] [] true 150000 (pct 3 / 12) =
+      ([⟨100000, pct 3 / 12, 240⟩, ⟨50000, pct 3 / 12, 300⟩], [⟨50000, 300⟩]) := by
+  decide +kernel
+
 end NlTax.EigenWoning.Tests

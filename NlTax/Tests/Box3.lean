@@ -16,6 +16,13 @@ Numbering T27 to T73 follows `(working notes, not published)`. Sources:
 * [S40] MvT Overbruggingswet box 3, Kamerstuk 36204 nr. 3 (T40)
 * [S41] MvA Overbruggingswet box 3, Kamerstuk 36204 C (T41 to T43)
 * [S39] MvT Wet tegenbewijsregeling box 3, Kamerstuk 36706 nr. 3 (T63 to T73)
+* [S35] Fiscale informatie 2025, 32 Peildatumarbitrage (data-entry example for art. 5.24)
+
+The section "Exemptions and peildatumarbitrage" at the end checks the exemptions of art. 5.10 d,
+5.13 and 5.32 and the correction of art. 5.24 against T31, T39, T44, T66, the cash example of [S27]
+and the [S35] example. No official worked example was found for art. 5.10 a, 5.31a, 5.31b, 5.32a,
+Invoeringswet IB 2001 onderdeel AN, UB IB 2001 art. 17a lid 4 and 6 or art. 17b second sentence;
+their behaviour is in `NlTax.Theorems.Box3Vrijstellingen`.
 
 For each forfait example there are two facts: the exact statutory amount, and the printed whole-euro
 amount reproduced with the Belastingdienst's rounding chain (`voordeelAfgerond`, practice, not law).
@@ -26,7 +33,6 @@ section 7 ("V exact") and box3-huidig.md section 12, made from the printed input
 formula, not from this model. The official check is always the printed figure.
 
 Not reproduced, with the reason:
-* T44 (peildatum arbitrage, art. 5.24): art. 5.24 is not modelled; inputs are corrected balances.
 * T45, T46 (2025 paper form, non-residents who sell on 23 September): non-residents (afdeling 7.4)
   are not modelled, so only the 4/12 proration of the returns is checked (`t45_t46_tijdsgelang`).
   The 2,62% debt rate there was the provisional 2025 rate, not the final 2,70%.
@@ -37,10 +43,7 @@ Not reproduced, with the reason:
   has an extra debt of € 100.000 (errors in the examples; every outcome is the same with the exact
   2025 amounts below).
 * T62 (2021): the page compares with a deemed amount that ignores the heffingvrij vermogen.
-* T66 exempt share (€ 26.312 / 40.000 = 65,78%, € 3.289 exempt): art. 5.32 is not modelled; only
-  the actual return of 5.000 is checked.
 * T69 (market-rate interest 8% of 25.000 = 2.000): art. 5.27 lid 3 is a fact for the caller.
-* Fiscale informatie 2026, cash example (€ 484): the cash exemption of art. 5.10 d is not modelled.
 * Fiscale informatie 2025 worked example (15.517): uses 1,44% and 2,62%, not the 2025 law.
 -/
 
@@ -541,7 +544,7 @@ theorem t65 :
 
 /-- T66 (voorbeeld 4), the green investments only: € 40.000 to € 60.000 with € 1.000 interest
 credited and € 15.000 bought (stortingen € 16.000): vermogensaanwas € 4.000, actual return
-€ 5.000. The € 3.289 exemption (art. 5.32) is not modelled. -/
+€ 5.000. The € 3.289 exemption (art. 5.32) is checked in `t66_vrijstelling`. -/
 theorem t66 :
     vermogensaanwas ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ = 4000 ∧
       werkelijkRendement ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ = 5000 := by
@@ -636,6 +639,124 @@ theorem notitie_12_2 :
       inkomenVoorPersoonsgebondenAftrek
         (voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨100000, 400000, 150000⟩ (pct 40))
         (some (toegerekendWerkelijkRendement (pct 40) 11650)) = 4660 := by
+  decide +kernel
+
+/-! ## Exemptions and peildatumarbitrage
+
+`Vermogen` has no decidable equality, so results are checked field by field. -/
+
+/-- The wealth of T31 and T39 before exemptions: bank € 5.000, a foreign home of € 250.000 and green
+investments of € 150.000 that are overige bezittingen. -/
+@[modelkeuze "invoer van voorbeeld T31/T39 ([S25], [S26]); alleen voor deze toets"]
+def vermogenT31 : VermogenVoorVrijstellingen :=
+  { banktegoeden := 5000, overigeBezittingen := 250000, schulden := 0,
+    groeneOverigeBezittingen := 150000 }
+
+/-- T31 [S25] through the exemption wrapper: partners with bank € 5.000, green investments
+(overige bezittingen) € 150.000 and a foreign home of € 250.000. «Groene beleggingen zijn
+vrijgesteld tot € 26.715 per persoon. Dus voor u en uw fiscale partner is dat samen € 53.430.»
+`naVrijstellingen` gives the wealth of `t31_exact` (overige bezittingen 96.570 + 250.000), the
+exempt amount is € 53.430, and the printed voordeel € 13.814 and tax € 4.973 follow. -/
+theorem t31_vrijstelling :
+    (naVrijstellingen vrijstellingen2026 .metPartner vermogenT31).banktegoeden = 5000 ∧
+      (naVrijstellingen vrijstellingen2026 .metPartner vermogenT31).overigeBezittingen = 346570 ∧
+      (naVrijstellingen vrijstellingen2026 .metPartner vermogenT31).schulden = 0 ∧
+      vrijgesteldeGroeneBeleggingen vrijstellingen2026 .metPartner vermogenT31 = 53430 ∧
+      voordeelAfgerond p2026Voorlopig .metPartner
+        (naVrijstellingen vrijstellingen2026 .metPartner vermogenT31) 1 2 Int.ceil = 13814 ∧
+      belastingAfgerond p2026Voorlopig 13814 = 4973 := by
+  decide +kernel
+
+/-- T39 [S26] through the exemption wrapper with the 2025 amounts: green investments of € 150.000
+with the partners' exemption of € 52.624 leave € 97.376, so the overige bezittingen are € 347.376
+as in `t39`, and the printed voordeel € 13.781 follows. -/
+theorem t39_vrijstelling :
+    (naVrijstellingen vrijstellingen2025 .metPartner vermogenT31).banktegoeden = 5000 ∧
+      (naVrijstellingen vrijstellingen2025 .metPartner vermogenT31).overigeBezittingen = 347376 ∧
+      voordeelAfgerond p2025 .metPartner
+        (naVrijstellingen vrijstellingen2025 .metPartner vermogenT31) 1 2 round = 13781 := by
+  decide +kernel
+
+/-- [S27] Fiscale informatie 2026, 13.3.8, cash: «U en uw fiscale partner hebben samen € 1.500 aan
+contant geld. U hebt 2 kinderen. 1 van de kinderen heeft € 1000, het andere heeft € 300. De
+vrijstelling voor contant geld is dan € 1.344 voor u en uw fiscale partner. Voor het 1e kind is de
+vrijstelling € 672. Voor het 2e kind is de vrijstelling € 300, omdat zijn bedrag niet boven het
+bedrag van de vrijstelling uitkomt. In totaal telt dus € 484 mee bij uw bezittingen in box 3
+(€ 1.500 - € 1.344 = € 156 voor u en uw fiscale partner en € 1000 - € 672 = € 328 voor uw kind).»
+Each child is computed as a person of its own; art. 2.15 attributes
+the result to a parent, which the model leaves to the caller. -/
+theorem contantGeld_fisin2026 :
+    contantGeldInAanmerking vrijstellingen2026 .metPartner 1500 = 156 ∧
+      contantGeldInAanmerking vrijstellingen2026 .zonderPartner 1000 = 328 ∧
+      contantGeldInAanmerking vrijstellingen2026 .zonderPartner 300 = 0 ∧
+      contantGeldInAanmerking vrijstellingen2026 .metPartner 1500 +
+          contantGeldInAanmerking vrijstellingen2026 .zonderPartner 1000 +
+          contantGeldInAanmerking vrijstellingen2026 .zonderPartner 300 = 484 := by
+  decide +kernel
+
+/-- Illustrative 2023 rates of the art. 5.24 example in the MvT Overbruggingswet: 0,01% for
+banktegoeden and 5,69% for overige bezittingen. Only the rendement is checked, so the other figures
+do not matter; they are the 2023 heffingvrij vermogen and rate. -/
+@[modelkeuze "illustratieve percentages van het voorbeeld peildatumarbitrage in de MvT Overbruggingswet (Kamerstuk 36204 nr. 3); alleen voor deze toets"]
+def pMvTArbitrage : Parameters where
+  rendementBanktegoeden := pct 0.01
+  rendementOverigeBezittingen := pct 5.69
+  rendementSchulden := 0
+  schuldendrempel := 0
+  schuldendrempelPartners := 0
+  heffingvrijVermogen := 57000
+  tarief := pct 32
+
+/-- T44 [S40] (MvT Overbruggingswet, art. I onderdeel E): savings € 100.000 and overige bezittingen
+€ 900.000 give a rendement of € 51.220 (situatie a). Selling all € 900.000 on 20 December and buying
+back € 700.000 on 10 January leaves € 1.000.000 in the bank on 1 January: rendement € 100
+(situatie b). Art. 5.24 lid 1 limits the correction to € 700.000 («In situatie b wordt het maximale
+bedrag van de overige bezittingen waarvoor peildatumarbitrage kan hebben plaatsgevonden, beperkt
+tot € 700.000»): bank € 300.000 and overige bezittingen € 700.000, rendement € 39.860. With business
+reasons nothing changes. -/
+theorem t44 :
+    rendement pMvTArbitrage .zonderPartner ⟨100000, 900000, 0⟩ = 51220 ∧
+      rendement pMvTArbitrage .zonderPartner ⟨1000000, 0, 0⟩ = 100 ∧
+      arbitrageCorrectieOverigeBezittingen ⟨1000000, 0, 0⟩ ⟨900000, 700000, 300000, 0, 0, false⟩ =
+        700000 ∧
+      (naPeildatumarbitrage ⟨1000000, 0, 0⟩ ⟨900000, 700000, 300000, 0, 0, false⟩).banktegoeden =
+        300000 ∧
+      (naPeildatumarbitrage ⟨1000000, 0, 0⟩
+        ⟨900000, 700000, 300000, 0, 0, false⟩).overigeBezittingen = 700000 ∧
+      rendement pMvTArbitrage .zonderPartner
+        (naPeildatumarbitrage ⟨1000000, 0, 0⟩ ⟨900000, 700000, 300000, 0, 0, false⟩) = 39860 ∧
+      arbitrageCorrectieOverigeBezittingen ⟨1000000, 0, 0⟩ ⟨900000, 700000, 300000, 0, 0, true⟩ =
+        0 := by
+  decide +kernel
+
+/-- [S35] Fiscale informatie 2025, 32: investments of € 100.000 sold on 12 December 2024 and bought
+back on 20 January 2025; on 1 January the bank holds € 150.000 and the investments € 10.000, and
+the taxpayer enters € 50.000 and € 110.000. «Verkocht u op 12 december geen € 100.000 maar
+€ 80.000? Dan corrigeert u beide bedragen met € 80.000. Kocht u op 20 januari geen € 100.000 maar
+€ 90.000? Dan corrigeert u beide bedragen met € 90.000.» The page gives no balances for the
+variants; we fill them in: with € 80.000 sold, the bank holds € 130.000 and the investments
+€ 30.000 on 1 January, and € 30.000 and € 130.000 after a purchase of € 100.000; with € 90.000
+bought back, € 60.000 and € 100.000 after it. Only the printed corrections are the official
+check. -/
+theorem peildatumarbitrage_fisin2025 :
+    (naPeildatumarbitrage ⟨150000, 10000, 0⟩ ⟨100000, 110000, 50000, 0, 0, false⟩).banktegoeden =
+        50000 ∧
+      (naPeildatumarbitrage ⟨150000, 10000, 0⟩
+        ⟨100000, 110000, 50000, 0, 0, false⟩).overigeBezittingen = 110000 ∧
+      arbitrageCorrectieOverigeBezittingen ⟨130000, 30000, 0⟩
+        ⟨80000, 130000, 30000, 0, 0, false⟩ = 80000 ∧
+      arbitrageCorrectieOverigeBezittingen ⟨150000, 10000, 0⟩
+        ⟨100000, 100000, 60000, 0, 0, false⟩ = 90000 := by
+  decide +kernel
+
+/-- T66 [S39] (MvT Wet tegenbewijsregeling, voorbeeld 4), the exemption: green investments of
+€ 40.000 on 1 January 2025 with an actual return of € 5.000 and the 2025 amount of € 26.312:
+«€ 26.312/40.000 = 65,78% van het werkelijke rendement van de groene beleggingen van € 5.000 =
+€ 3.289 is dan vrijgesteld.» So € 1.711 counts (art. 5.32 lid 1). -/
+theorem t66_vrijstelling :
+    werkelijkRendement ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ * (26312 / 40000) = 3289 ∧
+      werkelijkRendementGroeneBeleggingen vrijstellingen2025 .zonderPartner
+        ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ = 1711 := by
   decide +kernel
 
 end NlTax.Box3.Tests

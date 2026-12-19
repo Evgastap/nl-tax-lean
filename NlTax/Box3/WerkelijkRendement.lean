@@ -42,13 +42,17 @@ figures of the official examples and is marked as practice, not law.
 classification (financial instrument or not, improvement or maintenance, business-like
 conditions, "uitsluitend" costs), usufruct and bare ownership (5.27, 5.28), timing rules
 (5.62–5.64: amounts are taken as already assigned to the year), valuation of loans between natural
-persons (5.57, 10a.30), options and futures (5.29–5.30b),
-mergers and liquidations (5.33–5.36), deemed disposals (5.31, 5.32, 5.37: their outcome is an
-input gain), non-residents and part-year residents (5.12, 7.7), conserved income (2.8, 5.66), the
-passing of a deceased partner's unused loss to the survivor (5.67 lid 3), the result of minor
+persons (5.57, 10a.30), cash settlement of options and forwards outside 5.29–5.30b,
+mergers and liquidations (5.33–5.36), emigration (5.37 lid 2), non-residents and part-year
+residents (5.12, 7.7), conserved income (2.8, 5.66), the result of minor
 children (2.15), the crime-costs add-back (5.39 lid 4), indexation after the start year (10.1), and
-the exempt assets and debts of afdeling 5.4 (among them inheritance claims, 5.41, net annuities and
-net pensions, 5.43–5.53, and small cash holdings, 5.56).
+the exempt assets and debts of afdeling 5.4 other than small cash holdings (among them inheritance
+claims, 5.41, and net annuities and net pensions, 5.43–5.53).
+
+**At the end of the file**: small cash holdings (5.56 d with the art. VI lid 2
+replacement), deemed disposals at market value (5.31, 5.32, 5.37 lid 1), written and exercised
+options and forwards (5.29–5.30b), the passing of a deceased partner's unused loss to the survivor
+(5.67 lid 3) and the verzamelinkomen of 2.18 as amended.
 -/
 
 namespace NlTax.WerkelijkRendement
@@ -618,5 +622,241 @@ def jaarPartners (p : Parameters) (sB sP : Jaarstaat) (rB rP : Euro) (aandeel : 
     (Euro × Jaarstaat) × (Euro × Jaarstaat) :=
   let g := gezamenlijkInkomenVoorAftrek p rB rP
   (jaarInkomen p sB (inkomenPartner g aandeel 0), jaarInkomen p sP (inkomenPartner g (1 - aandeel) 0))
+
+/-! ## Small cash holdings (art. 5.56 onderdeel d, art. VI lid 2) -/
+
+/-- The two amounts of art. 5.56 onderdeel d: the exempt amount per taxpayer and the joint amount
+for partners the whole year. Indexed yearly (art. 10.1 lid 1 as amended names 5.56). -/
+@[artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d"]
+structure ContantGeldBedragen where
+  /-- «voor een bedrag van in totaal € 661» (as printed in the bill). -/
+  bedrag : Euro
+  /-- «voor de belastingplichtige en zijn partner gezamenlijk op € 1.322» (as printed). -/
+  bedragPartners : Euro
+
+attribute [artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d"]
+  ContantGeldBedragen.bedrag ContantGeldBedragen.bedragPartners
+
+/-- The amounts as printed in the bill (36 748 A, art. I onderdeel R, art. 5.56 onderdeel d):
+«voor een bedrag van in totaal € 661, met dien verstande dat indien de belastingplichtige gedurende
+het gehele kalenderjaar dezelfde partner heeft of voor de toepassing van artikel 2.17 geacht wordt
+te hebben gehad, het genoemde bedrag voor de belastingplichtige en zijn partner gezamenlijk op
+€ 1.322 wordt gesteld». These amounts never apply: art. VI lid 2 replaces them at the start (see
+`contantGeldBedragenArtVI2026`). Kept to show what the bill prints. -/
+@[artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d (bedragen zoals gedrukt in 36 748 A)"]
+def contantGeldBedragenWetsvoorstel : ContantGeldBedragen where
+  bedrag := 661
+  bedragPartners := 1322
+
+/-- Art. VI lid 2 (36 748 A): «Bij het begin van het kalenderjaar 2028 worden, voorafgaand aan de
+toepassing van artikel 10.1 van de Wet inkomstenbelasting 2001, bij ministeriële regeling: a. de in
+artikel 5.56, onderdeel d, van de Wet inkomstenbelasting 2001 vermelde bedragen vervangen door de
+bedragen die zijn vermeld in artikel 5.10, onderdeel d, van die wet zoals dat luidde op
+31 december 2027;» (art. VII lid 6 puts the start year for 2028 and the day before the start for
+31 december 2027). This instance uses the amounts of art. 5.10 onderdeel d of the Wet IB 2001 as
+in force on 1 January 2026: «voor een bedrag van in totaal € 672 met dien verstande dat indien de
+belastingplichtige gedurende het gehele kalenderjaar dezelfde partner heeft of voor de toepassing
+van artikel 2.17 geacht wordt te hebben gehad, het genoemde bedrag voor de belastingplichtige en
+zijn partner gezamenlijk op € 1.344 wordt gesteld». Model simplification: the law takes the 5.10 d
+amounts of the day before the start (so after the indexations of 2027 and, with start year 2029,
+2028) and then indexes them once more under art. 10.1 at the start (art. VI lid 1 exempts only
+5.40, 5.65 and 7.7 from that). The start-year amounts are therefore not these; with positive
+indexation they are higher. For 2027 the Belastingdienst already prints € 683 and € 1.366 (Fiscale
+informatie 2027, par. 13.3.8.1); the ministerial regulation behind them was not found, so this
+instance keeps the amounts of the statute text in force. -/
+@[artikel "Wet werkelijk rendement box 3" "art. VI lid 2 onderdeel a, 5.56 onderdeel d; bedragen Wet IB 2001 art. 5.10 onderdeel d (2026)"]
+def contantGeldBedragenArtVI2026 : ContantGeldBedragen where
+  bedrag := 672
+  bedragPartners := 1344
+
+/-- Art. 5.56 aanhef and onderdeel d: «Tot de bezittingen behoren niet:» «d. geld, elektronisch geld
+in de vorm van een chipkaart, alsmede vermogensrechten die zijn bestemd voor het doen van
+consumentenaankopen zoals cadeaubonnen, voor een bedrag van in totaal € 661, met dien verstande dat
+indien de belastingplichtige gedurende het gehele kalenderjaar dezelfde partner heeft of voor de
+toepassing van artikel 2.17 geacht wordt te hebben gehad, het genoemde bedrag voor de
+belastingplichtige en zijn partner gezamenlijk op € 1.322 wordt gesteld;» The exempt amount: the
+joint amount for a taxpayer with the same partner the whole year, otherwise the amount per
+taxpayer. -/
+@[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d"]
+def contantGeldDrempel (v : ContantGeldBedragen) (partnerHeleJaar : Bool) : Euro :=
+  if partnerHeleJaar then v.bedragPartners else v.bedrag
+
+/-- The part of the money, chip money and vouchers of art. 5.56 onderdeel d that does belong to the
+assets: the amount above the exempt amount, nil below it (art. 5.56 aanhef: «Tot de bezittingen
+behoren niet: [...] d. [...] voor een bedrag van in totaal € 661»). For partners the whole year
+`bedrag` is the joint amount of both. Model simplification: how the joint non-exempt part is split
+over the two partners' pools is not in the text and is left to the caller. -/
+@[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d"]
+def contantGeldBezitting (v : ContantGeldBedragen) (partnerHeleJaar : Bool) (bedrag : Euro) :
+    Euro :=
+  voorZoverMeerDan bedrag (contantGeldDrempel v partnerHeleJaar)
+
+/-- The pool of yearly accrual with the money of art. 5.56 onderdeel d added at its two valuation
+moments (5.8 lid 1: «de waarde in het economische verkeer aan het einde van het kalenderjaar van
+het saldo van bezittingen en schulden en de waarde in het economische verkeer aan het begin van het
+kalenderjaar»): only the part above the exempt amount is an asset. `bedragBegin` and `bedragEinde`
+are the amounts of money, chip money and vouchers at the start and the end of the year. Model
+simplification: money that moves into or out of the exempt part during the year is a storting or
+onttrekking (5.9, 5.11) that the caller books in `b`. -/
+@[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d, 5.8 lid 1"]
+def BezittingenEnSchulden.metContantGeld (b : BezittingenEnSchulden) (v : ContantGeldBedragen)
+    (partnerHeleJaar : Bool) (bedragBegin bedragEinde : Euro) : BezittingenEnSchulden :=
+  { b with
+    saldoBegin := b.saldoBegin + contantGeldBezitting v partnerHeleJaar bedragBegin
+    saldoEinde := b.saldoEinde + contantGeldBezitting v partnerHeleJaar bedragEinde }
+
+/-! ## Deemed disposals at market value (art. 5.31, 5.32, 5.37 lid 1) -/
+
+/-- The gain of a deemed disposal at market value. Art. 5.31: «Indien een onroerende zaak of een
+deel daarvan op enig tijdstip niet meer tot de bezittingen behoort, wordt die onroerende zaak,
+onderscheidenlijk dat deel daarvan, op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn
+vervreemd tegen de waarde in het economische verkeer op dat tijdstip van die onroerende zaak,
+onderscheidenlijk dat deel daarvan.» Art. 5.32 (novelle 37 053 A, onderdeel L) says the same for
+«een financieel instrument of een deel daarvan» that no longer belongs to «de bezittingen en
+schulden», and art. 5.37 lid 1 for all real estate and financial instruments when the taxpayer dies.
+With 5.21 («de overdrachtsprijs, verminderd met de verkrijgingsprijs») and 5.22 lid 1 the transfer
+price is the market value. Model simplification: a deemed disposal has no costs of disposal (no
+transaction takes place), so the costs of 5.22 lid 1 are nil; `verkrijgingsprijs` is that of the
+object or the part (5.23, 5.25, 10a.31; for instruments the average of 5.26). -/
+@[artikel "Wet werkelijk rendement box 3" "5.31, 5.32, 5.37 lid 1, 5.21, 5.22 lid 1"]
+def fictiefVervreemdingsvoordeel (waardeEconomischVerkeer verkrijgingsprijs : Euro) : Euro :=
+  vervreemdingsvoordeel (overdrachtsprijs waardeEconomischVerkeer 0) verkrijgingsprijs
+
+/-- A real estate object in the year it leaves the assets without a sale (5.31: for example a let
+home that becomes the own home and moves to box 1; 5.37 lid 1: death): the deemed-disposal gain at
+market value `waarde` against acquisition price `vp` is added to the year's disposal gain (5.15
+lid 1 onderdeel b). A gift is not a deemed disposal but a disposal whose missing consideration
+5.22 lid 2 replaces by the market value; without costs the gain is the same. Model simplification:
+the days of ownership (`dagenInBezitNietInAanbouw`, 5.19 lid 2) stay the caller's. -/
+@[artikel "Wet werkelijk rendement box 3" "5.31, 5.37 lid 1, 5.15 lid 1 onderdeel b"]
+def OnroerendeZaak.metFictieveVervreemding (o : OnroerendeZaak) (waarde vp : Euro) :
+    OnroerendeZaak :=
+  { o with vervreemdingsvoordeel := o.vervreemdingsvoordeel + fictiefVervreemdingsvoordeel waarde vp }
+
+/-- Art. 5.32 (novelle 37 053 A, onderdeel L): «Indien een financieel instrument of een deel daarvan
+op enig tijdstip niet meer tot de bezittingen en schulden behoort, wordt dat financiële instrument,
+onderscheidenlijk dat deel daarvan, op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn
+vervreemd tegen de waarde in het economische verkeer op dat tijdstip van dat financiële instrument,
+onderscheidenlijk dat deel daarvan.» `n` units leave the holding at market value `waarde` (of the
+`n` units together); the gain uses the average acquisition price of 5.26 like a sale. An option that
+expires unexercised leaves at value nil. Assumes `0 < n ≤ q.aantal`. -/
+@[artikel "Wet werkelijk rendement box 3" "5.32 (novelle 37 053 A, onderdeel L), 5.21, 5.26"]
+def Positie.fictiefVervreemd (q : Positie) (n : ℚ) (waarde : Euro) : Euro × Positie :=
+  q.vervreemd n (overdrachtsprijs waarde 0)
+
+/-- Art. 5.37 lid 1 (novelle 37 053 A, onderdeel P): «Indien de belastingplichtige door overlijden
+ophoudt binnenlands belastingplichtig te zijn, worden de onroerende zaken of financiële instrumenten
+op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn vervreemd tegen de waarde in het
+economische verkeer op dat tijdstip van die onroerende zaken, onderscheidenlijk financiële
+instrumenten.» Returns the deemed-disposal gains of the year of death, first for the real estate
+(each object as (market value, acquisition price)), then for the financial instruments (each
+holding with the market value of the whole holding; the gain is that value less the holding's total
+acquisition price, which is the average of 5.26 times the units). The first goes into
+`OnroerendeZaak.vervreemdingsvoordeel`, the second into `FinancieleInstrumenten.vervreemdingsvoordelen`.
+Assets under yearly accrual need no deemed disposal: 5.12 lid 2 values them at the end of the tax
+liability. -/
+@[artikel "Wet werkelijk rendement box 3" "5.37 lid 1 (novelle 37 053 A, onderdeel P), 5.21, 5.26"]
+def vervreemdingsvoordelenBijOverlijden (onroerendeZaken : List (Euro × Euro))
+    (posities : List (Positie × Euro)) : Euro × Euro :=
+  ((onroerendeZaken.map fun z => fictiefVervreemdingsvoordeel z.1 z.2).sum,
+    (posities.map fun q => fictiefVervreemdingsvoordeel q.2 q.1.verkrijgingsprijs).sum)
+
+/-! ## Options and forwards (art. 5.29, 5.30, 5.30a, 5.30b) -/
+
+/-- Art. 5.29 lid 1 (36 748 A text with the replacements of novelle 37 053 A, onderdeel I,
+applied; unofficial consolidation): «Indien een koopoptie op een of meer financiële
+instrumenten wordt uitgeoefend, wordt de verkrijgingsprijs van de koopoptie gerekend tot de
+verkrijgingsprijs van het verworven financiële instrument, onderscheidenlijk de verworven financiële
+instrumenten.» Art. 5.30a lid 1 (onderdeel K): «Indien de belastingplichtige tegen betaling een
+termijncontract verwerft om een of meer financiële instrumenten te verwerven en dat termijncontract
+wordt uitgeoefend, wordt de verkrijgingsprijs van dat termijncontract gerekend tot de
+verkrijgingsprijs van het verworven financiële instrument, onderscheidenlijk de verworven financiële
+instrumenten.» Exercise buys `n` units at `vpInstrumenten` (strike plus purchase costs, 5.23 lid 1);
+the acquisition price `vpRecht` of the option or forward (the average of 5.26 for a holding of
+several) is added. Model choice: the exercised right also stops belonging to the assets, but 5.29
+lid 1 and 5.30a lid 1 are read as going before the deemed disposal of 5.32, so the right gives no
+gain or loss of its own (otherwise its price would count twice); the text does not say this in so
+many words. Removing the right from its own holding is the caller's. -/
+@[artikel "Wet werkelijk rendement box 3" "5.29 lid 1, 5.30a lid 1 (novelle 37 053 A, onderdelen I en K)"]
+def Positie.verkrijgDoorUitoefening (q : Positie) (n : ℚ) (vpInstrumenten vpRecht : Euro) :
+    Positie :=
+  q.verkrijg n (vpInstrumenten + vpRecht)
+
+/-- Art. 5.30 lid 1 (36 748 A text with the replacements of novelle 37 053 A, onderdeel J,
+applied; unofficial consolidation): «Indien de belastingplichtige een recht
+uitoefent om een of meer financiële instrumenten te vervreemden, wordt de verkrijgingsprijs van dat
+recht aangemerkt als kosten ter zake van die vervreemding.» Art. 5.30b lid 1 (onderdeel K): the same
+for «een termijncontract [...] om een of meer financiële instrumenten te vervreemden» acquired
+«tegen betaling». Exercise sells `n` units for `tegenprestatie` (the strike); the acquisition price
+`vpRecht` of the put or forward is added to the selling costs `kosten`, so it lowers the transfer
+price of 5.22 lid 1. As in `Positie.verkrijgDoorUitoefening`, the exercised right itself gives no
+separate deemed disposal (model choice). Assumes `0 < n ≤ q.aantal`. -/
+@[artikel "Wet werkelijk rendement box 3" "5.30 lid 1, 5.30b lid 1 (novelle 37 053 A, onderdelen J en K), 5.22 lid 1"]
+def Positie.vervreemdDoorUitoefening (q : Positie) (n : ℚ) (tegenprestatie kosten vpRecht : Euro) :
+    Euro × Positie :=
+  q.vervreemd n (overdrachtsprijs tegenprestatie (kosten + vpRecht))
+
+/-- Writing an option or receiving a consideration for a forward. Art. 5.29 lid 2 (unofficial
+consolidation with novelle onderdeel I): «Het vervreemdingsvoordeel ter zake van het door de
+belastingplichtige verlenen van een koopoptie op een of meer financiële instrumenten wordt gesteld
+op het bedrag van de overdrachtsprijs. Het voordeel wordt geacht te zijn genoten op het tijdstip
+waarop de koopoptie is verleend.» Art. 5.30 lid 2 (consolidated with onderdeel J) says the same for
+«het door de belastingplichtige verlenen van een recht om een of meer financiële instrumenten aan
+hem te vervreemden», and 5.30a lid 2 and 5.30b lid 2 (onderdeel K) for a consideration received
+«ter zake van het sluiten van een termijncontract». The gain is the premium less the costs
+(5.22 lid 1), in full, in the year the option is written or the forward concluded; the acquisition
+price of the underlying plays no role (MvT 36 748 nr. 3 on 5.29), and a writer who has to buy under
+an exercised put does not set the premium off against the acquisition price of what he buys (MvT on
+5.30 lid 2). -/
+@[artikel "Wet werkelijk rendement box 3" "5.29 lid 2, 5.30 lid 2, 5.30a lid 2, 5.30b lid 2 (novelle 37 053 A, onderdelen I, J en K)"]
+def vervreemdingsvoordeelVerleendRecht (tegenprestatie kosten : Euro) : Euro :=
+  overdrachtsprijs tegenprestatie kosten
+
+/-! ## Loss of a deceased partner (art. 5.67 lid 3) -/
+
+/-- Art. 5.67 lid 3: «Het verlies uit sparen en beleggen voor zover dit is voortgevloeid uit de
+toerekening van gemeenschappelijke inkomensbestanddelen aan de belastingplichtige en niet kan worden
+verrekend met inkomens uit sparen en beleggen van de jaren waarin de belastingplichtige een partner
+heeft, wordt ingeval het partnerschap door het overlijden van de belastingplichtige eindigt
+aangemerkt als verlies uit sparen en beleggen van de partner mits zowel de belastingplichtige als
+zijn partner op het tijdstip van beëindiging binnenlandse belastingplichtige of kwalificerende
+buitenlandse belastingplichtige als bedoeld in artikel 7.8 was.» The amount that passes: the part
+`verliesUitToerekening` (≥ 0) of the deceased's losses that came from the partner split (for
+full-year partners the whole box 3 income is such a component, 2.17 lid 5 c), capped by what is
+still unused in `overledene`, the deceased's state after the year of death; nil unless both were
+resident or qualifying non-resident taxpayers. Model simplification: the statute does not say in
+which order losses of different origin were set off, so the split of the remaining loss by origin
+is the caller's. -/
+@[artikel "Wet werkelijk rendement box 3" "5.67 lid 3"]
+def verliesOvergangBijOverlijden (overledene : Jaarstaat) (verliesUitToerekening : Euro)
+    (beidenBinnenlands : Bool) : Euro :=
+  if beidenBinnenlands then min verliesUitToerekening overledene.teVerrekenenVerliezen else 0
+
+/-- The surviving partner's state after the death of the partner (5.67 lid 3): the passed loss is
+added to the survivor's own carried losses. Model choice: it is added to the state the survivor
+carries out of the year of death, so it is first set off in the next year; whether it may also be
+set off against the survivor's income of the year of death the text does not settle. -/
+@[artikel "Wet werkelijk rendement box 3" "5.67 lid 3"]
+def Jaarstaat.naOverlijdenPartner (overblijvende overledene : Jaarstaat)
+    (verliesUitToerekening : Euro) (beidenBinnenlands : Bool) : Jaarstaat :=
+  ⟨overblijvende.teVerrekenenVerliezen +
+    verliesOvergangBijOverlijden overledene verliesUitToerekening beidenBinnenlands⟩
+
+/-! ## Verzamelinkomen (art. 2.18 as amended) -/
+
+/-- Art. 2.18 as 36 748 A art. I onderdeel H reads: «Verzamelinkomen is het gezamenlijke bedrag van:
+a. het inkomen uit werk en woning; b. het inkomen uit aanmerkelijk belang; en c. het inkomen uit
+sparen en beleggen; verminderd met daarin begrepen te conserveren inkomen.» The box 3 part is the
+income (`inkomen`, or `inkomenPartner` for partners), after the heffingsvrij resultaat and the
+personal deduction but before set-off of carried losses (MvT 36 748 nr. 3: «Omdat bij het bepalen
+van het verzamelinkomen geen rekening dient te worden gehouden met de te verrekenen verliezen»). A
+negative box 3 income lowers the verzamelinkomen in full, also the € 500 that never becomes a loss
+under 5.65 (nota 36 748 nr. 6: «Bij het bepalen van het verzamelinkomen wordt het negatieve box
+3-inkomen uit het betreffende kalenderjaar meegerekend en in voorkomend geval gesaldeerd met
+eventuele positieve inkomens uit box 1 of box 2.»). -/
+@[artikel "Wet werkelijk rendement box 3" "2.18 (art. I onderdeel H)"]
+def verzamelinkomen (inkomenWerkEnWoning inkomenAanmerkelijkBelang inkomenSparenEnBeleggen
+    teConserverenInkomen : Euro) : Euro :=
+  inkomenWerkEnWoning + inkomenAanmerkelijkBelang + inkomenSparenEnBeleggen - teConserverenInkomen
 
 end NlTax.WerkelijkRendement

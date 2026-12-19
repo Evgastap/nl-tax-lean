@@ -21,8 +21,19 @@ What the own home adds to box 1, in the order of the statute:
 The repayment test of art. 3.119c is `maximaleEigenwoningschuld` and `voldoetAanAflossingseis`.
 Of the eigenwoningschuld (art. 3.119a) and the eigenwoningreserve (art. 3.119aa) only the
 arithmetic is modelled: the conditions that turn on facts (what a debt was used for, who the lender
-is, the information duty, the three-year expiry of reserve layers, payment problems) are left to
-the caller.
+is, the information duty) are left to the caller.
+
+The eigenwoningschuld over the years is in the sections from "Debts in connection with the home"
+(art. 3.119a lid 2 onderdeel c and lid 10) on:
+* loan costs (art. 3.119a lid 2 c), the joint debt with the partner (lid 10), the decreases of the
+  eigenwoningreserve and its three-year expiry by layers (art. 3.119aa lid 2 to 6),
+* co-owners who are not partners (art. 3.121) and the allocation of costs to years (art. 3.123a
+  lid 4),
+* `nieuweEigenwoningschuld`: the repayment schedules of a new debt after a rate change, a
+  refinancing or a move, and the aflossingsstand (art. 3.119c lid 2 to 6 and 3.119d),
+* `aflossingstoetsEindeJaar`: the yearly 31 December test with its grace year and excuses (art.
+  3.119e lid 1 to 4), with the factual excuses as Bool inputs.
+Statements about them are in `NlTax.Theorems.Eigenwoningschuld`.
 
 All amounts are exact rationals. The statute has no rounding rule for any amount in this module.
 The `…Afgerond` helpers at the end are Belastingdienst practice, used only to reproduce rounded
@@ -505,7 +516,8 @@ Model simplifications: the reduced sum of costs caps the sum of both debts (lid 
 the reduction is divided between a and b); the floor at 0 is a model choice (a "gezamenlijk
 bedrag" of debts cannot be negative); one reserve figure is used, which is exact only when
 acquisition and improvement happen at once or the reserve is 0. Left out: onderdeel c (debts for
-the costs of obtaining these debts), and the conditions of lid 1 b to d, lid 4 to 10. -/
+the costs of obtaining these debts, see `schuldVoorKostenVanDeSchulden`), and the conditions of lid
+1 b to d, lid 4 to 10 (lid 4 and 10 have their own definitions). -/
 @[artikel "Wet IB 2001" "3.119a lid 2 onderdelen a en b, lid 3"]
 def schuldInVerbandMetEigenWoning
     (schuldVerwerving kostenVerwerving schuldVerbetering kostenVerbetering
@@ -544,7 +556,7 @@ def vervreemdingssaldo (tegenprestatie kosten eigenwoningschuld : Euro) : Euro :
 /-- The reserve after a disposal, art. 3.119aa lid 1, first sentence: «Bij de vervreemding van een
 eigen woning wordt het vervreemdingssaldo eigen woning toegevoegd aan de eigenwoningreserve.» A
 negative balance lowers the reserve. Model simplification: the reserve is one number; its layers
-and their expiry after three years (lid 3) are left out. -/
+and their expiry after three years (lid 3) are in `reservelagenNaVerval`. -/
 @[artikel "Wet IB 2001" "3.119aa lid 1, eerste volzin"]
 def eigenwoningreserveNaVervreemding (eigenwoningreserve saldo : Euro) : Euro :=
   eigenwoningreserve + saldo
@@ -560,7 +572,9 @@ reserve can be negative (a negative vervreemdingssaldo is added to it, which is 
 lid 3 a speaks of «het positieve bedrag van de eigenwoningreserve»; the Belastingdienst: «Een
 negatieve overwaarde kan leiden tot een negatieve eigenwoningreserve.»), and a decrease that stops
 at nil cannot raise it. Model note: the decrease is floored at 0 (the debt cannot exceed the costs
-under 3.119a lid 2 a). Lid 2 b and c and the layers of lid 3 are left out. -/
+under 3.119a lid 2 a). Lid 2 b and c are `eigenwoningreserveNaPartnerverlaging` and
+`eigenwoningreserveNaVerbetering`; the layers of lid 3 are `reservelagenNeemtAf` and
+`reservelagenNaVerval`. -/
 @[artikel "Wet IB 2001" "3.119aa lid 2 onderdeel a"]
 def eigenwoningreserveNaVerwerving (eigenwoningreserve kostenVerwerving eigenwoningschuld : Euro) :
     Euro :=
@@ -653,7 +667,7 @@ eigenwoningschuld.»
 
 Only the excess leaves; no cliff. Left out: the exception in the second sentence (lid 3 applies and
 the home is sold before the fourth year), and the 31 December rules of lid 1 to 4 (all or nothing,
-after a grace year), which turn on facts (plausibility, "vaker dan incidenteel"). -/
+after a grace year), which are `aflossingstoetsEindeJaar`. -/
 @[artikel "Wet IB 2001" "3.119e lid 5"]
 def eigenwoningschuldOpToetsmomentBTotD (schuld maximaleSchuld : Euro) : Euro :=
   min schuld maximaleSchuld
@@ -699,6 +713,623 @@ theorem maximaleEigenwoningschuld_einde (b0 i : ℚ) (n : ℕ) (hi : 0 ≤ i) (h
     have : (1 + i) ^ n - 1 ≠ 0 := by linarith
     field_simp
     ring
+
+/-! ## Debts in connection with the home: art. 3.119a lid 2 onderdeel c and lid 10 -/
+
+/-- Debts taken on to pay the costs of obtaining the home debts, art. 3.119a lid 2 onderdeel c.
+
+«Onder schulden die zijn aangegaan in verband met een eigen woning worden verstaan de schulden die
+zijn aangegaan: […] c. ter betaling van de kosten ter verkrijging van de schulden, bedoeld in de
+onderdelen a en b, waarbij afsluitprovisies in aanmerking worden genomen tot het maximum, bedoeld in
+artikel 3.120, vijfde lid.»
+
+The debt counts up to the costs it paid: the closing commission only up to the maximum of art. 3.120
+lid 5 (`afsluitprovisieNietVooruitbetaald`: at most 1,5% of the debts entered into and at most
+€ 3630), the other costs of obtaining the debts (advice, valuation, the notary's mortgage deed) in
+full. Lid 3 does not reduce this amount: it reduces only the costs of onderdeel a and b. Model
+readings: "aangegaan ter betaling van" is read as "up to the costs paid with it", the same cap that
+onderdeel a and b write out; `aangeganeSchulden` is the amount of the debts under a and b on which
+the 1,5% is taken (art. 3.120 lid 5 says «het bedrag van de aangegane schulden»). The result adds to
+`schuldInVerbandMetEigenWoning`, so the caller must not also count these financing costs in the
+`kostenVerwerving` or `kostenVerbetering` passed there. -/
+@[artikel "Wet IB 2001" "3.119a lid 2 onderdeel c"]
+def schuldVoorKostenVanDeSchulden (p : Parameters)
+    (schuld afsluitprovisie overigeKosten aangeganeSchulden : Euro) : Euro :=
+  min schuld (afsluitprovisieNietVooruitbetaald p afsluitprovisie aangeganeSchulden + overigeKosten)
+
+/-- What the taxpayer and the partner together could have as eigenwoningschuld for the home they
+bought jointly, the first amount compared in art. 3.119a lid 10.
+
+Lid 10: «[…] voor zover hetgeen bij de belastingplichtige en zijn partner met inachtneming van de
+vermindering, bedoeld in het derde lid, aanhef en onderdeel a, en de verlaging, bedoeld in het
+vierde lid, tot de eigenwoningschuld zou kunnen behoren […]».
+
+The couple's debts and costs are pooled and their positive reserves added (lid 3 a, «het positieve
+bedrag van de eigenwoningreserve», for each of them); then `schuldInVerbandMetEigenWoning` applies
+and the lowering of lid 4 is subtracted, not below nil. All amounts are the couple's totals. Model
+reading: the law does not spell out this pooled computation; this is the natural one and it matches
+the Belastingdienst example (Fiscale informatie 2026, chapter 12: costs 250.000, partner's reserve
+50.000, joint debt 200.000, so 200.000). Model simplification: when lid 4 applies, its lowering is
+already the other partner's reserve, so the caller must not count that reserve twice. -/
+@[artikel "Wet IB 2001" "3.119a lid 10, met lid 2, 3 onderdeel a en 4"]
+def kanSamenTotEigenwoningschuldBehoren
+    (schuldVerwerving kostenVerwerving schuldVerbetering kostenVerbetering
+      reserveEigen reservePartner schenkingsvrijstelling verlagingLid4 : Euro) : Euro :=
+  verminderdTotNihil
+    (schuldInVerbandMetEigenWoning schuldVerwerving kostenVerwerving schuldVerbetering
+      kostenVerbetering (max 0 reserveEigen + max 0 reservePartner) schenkingsvrijstelling)
+    verlagingLid4
+
+/-- The eigenwoningschuld of one partner after art. 3.119a lid 10 (a debt entered into jointly).
+
+«Indien een schuld van de belastingplichtige uitsluitend niet tot de eigenwoningschuld behoort
+vanwege een vermindering als bedoeld in het derde lid, aanhef en onderdeel a, en de
+belastingplichtige deze schuld samen met zijn partner is aangegaan wordt deze schuld mede als
+eigenwoningschuld aangemerkt voor zover hetgeen bij de belastingplichtige en zijn partner met
+inachtneming van de vermindering, bedoeld in het derde lid, aanhef en onderdeel a, en de verlaging,
+bedoeld in het vierde lid, tot de eigenwoningschuld zou kunnen behoren hoger is dan hetgeen bij de
+belastingplichtige en zijn partner vóór toepassing van dit lid tot de eigenwoningschuld behoort.»
+
+`eigenwoningschuld` is this partner's eigenwoningschuld before lid 10; `buitenDoorReserve` is the
+part of his share of the joint debt that falls outside only because of his own reserve (lid 3 a);
+`kanSamenBehoren` is `kanSamenTotEigenwoningschuldBehoren`; `behoortSamen` is the couple's
+eigenwoningschuld before lid 10. The part re-qualifies up to the couple's unused room. Law
+ambiguity: when both partners have such a part, the text lets each of them use the whole unused
+room; it does not say how to share it. The caller must not apply this to both beyond the room. -/
+@[artikel "Wet IB 2001" "3.119a lid 10"]
+def eigenwoningschuldMetGezamenlijkeSchuld
+    (eigenwoningschuld buitenDoorReserve kanSamenBehoren behoortSamen : Euro) : Euro :=
+  eigenwoningschuld + min (max 0 buitenDoorReserve) (voorZoverMeerDan kanSamenBehoren behoortSamen)
+
+/-! ## The eigenwoningreserve: art. 3.119aa lid 2 to 6 -/
+
+/-- The common rule of the decreases of the eigenwoningreserve, art. 3.119aa lid 2, aanhef:
+«De eigenwoningreserve neemt af, doch niet verder dan tot nihil, met:».
+
+A positive reserve falls by `afname` and stops at 0; a reserve of 0 or less stays as it is (a
+decrease that stops at nil cannot raise a negative reserve); a negative `afname` changes nothing.
+`eigenwoningreserveNaVerwerving` (onderdeel a) is this rule applied to the costs minus the debt
+(`eigenwoningreserveNaVerwerving_eq_neemtAf` in `NlTax.Theorems.Eigenwoningschuld`). -/
+@[artikel "Wet IB 2001" "3.119aa lid 2, aanhef"]
+def eigenwoningreserveNeemtAf (eigenwoningreserve afname : Euro) : Euro :=
+  min eigenwoningreserve (verminderdTotNihil eigenwoningreserve afname)
+
+/-- The reserve after the partner's eigenwoningschuld was lowered by it, art. 3.119aa lid 2
+onderdeel b, first part.
+
+«b. een bedrag gelijk aan het bedrag waarmee de eigenwoningschuld van de partner op grond van
+artikel 3.119a, vierde lid, is verlaagd, met dien verstande dat dit bedrag weer aan de
+eigenwoningreserve wordt toegevoegd ingeval artikel 3.119a, vierde lid, niet meer van toepassing is
+op de eigenwoningschuld van de partner;»
+
+`eigenwoningschuldPartner` is the partner's eigenwoningschuld before the lowering of art. 3.119a
+lid 4; the lowering is computed with `eigenwoningschuldNaPartnerreserve` from this reserve, so the
+two articles use one figure. The add-back is `eigenwoningreserveNaEindePartnerverlaging`. -/
+@[artikel "Wet IB 2001" "3.119aa lid 2 onderdeel b"]
+def eigenwoningreserveNaPartnerverlaging (eigenwoningreserve eigenwoningschuldPartner : Euro) :
+    Euro :=
+  eigenwoningreserveNeemtAf eigenwoningreserve
+    (eigenwoningschuldPartner -
+      eigenwoningschuldNaPartnerreserve eigenwoningschuldPartner eigenwoningreserve)
+
+/-- The add-back of art. 3.119aa lid 2 onderdeel b, second part: «met dien verstande dat dit bedrag
+weer aan de eigenwoningreserve wordt toegevoegd ingeval artikel 3.119a, vierde lid, niet meer van
+toepassing is op de eigenwoningschuld van de partner». `verlaging` is the amount by which the
+partner's debt was lowered. Model note: whether the added-back amount keeps the date of its
+original layer for the three-year expiry of lid 3 is not said; the caller decides. -/
+@[artikel "Wet IB 2001" "3.119aa lid 2 onderdeel b"]
+def eigenwoningreserveNaEindePartnerverlaging (eigenwoningreserve verlaging : Euro) : Euro :=
+  eigenwoningreserve + verlaging
+
+/-- The reserve after improvement or maintenance of the year, art. 3.119aa lid 2 onderdeel c.
+
+«c. een bedrag gelijk aan de in een kalenderjaar gemaakte kosten voor verbetering of onderhoud van
+de woning of ter afkoop van de rechten van erfpacht, opstal of beklemming met betrekking tot de
+woning.»
+
+The whole costs count, also when part of them was borrowed: art. 3.119a lid 3 has already reduced
+the qualifying improvement debt by the reserve just before the improvement. -/
+@[artikel "Wet IB 2001" "3.119aa lid 2 onderdeel c"]
+def eigenwoningreserveNaVerbetering (eigenwoningreserve kostenVerbetering : Euro) : Euro :=
+  eigenwoningreserveNeemtAf eigenwoningreserve kostenVerbetering
+
+/-- The share of a disposal balance that each owner adds to his reserve, art. 3.119aa lid 5.
+
+«De eigenwoningreserve die ontstaat door de vervreemding van een eigen woning waartoe meer dan een
+belastingplichtige gerechtigd is, wordt aan elk van hen toegerekend naar de mate waarin zij
+gerechtigd zijn tot het vervreemdingssaldo eigen woning.»
+
+`aandeel` (between 0 and 1) is the owner's entitlement to the vervreemdingssaldo, an input. -/
+@[artikel "Wet IB 2001" "3.119aa lid 5"]
+def eigenwoningreserveGerechtigde (aandeel : ℚ) (vervreemdingssaldo : Euro) : Euro :=
+  aandeel * vervreemdingssaldo
+
+/-- Each partner's reserve after community of property arises, art. 3.119aa lid 6.
+
+«De eigenwoningreserve die is ontstaan voordat boedelmenging heeft plaatsgevonden door: a.
+voltrekking van een huwelijk in algehele gemeenschap van goederen; of b. wijziging van huwelijkse
+voorwaarden waardoor een gemeenschap als bedoeld in onderdeel a ontstaat; wordt bij die
+boedelmenging bij helfte toegerekend aan elk van de partners.»
+
+Each partner's reserve is split in halves, so each ends with half of the sum. -/
+@[artikel "Wet IB 2001" "3.119aa lid 6"]
+def eigenwoningreserveNaBoedelmenging (reserveEigen reservePartner : Euro) : Euro :=
+  reserveEigen / 2 + reservePartner / 2
+
+/-! ### Reserve layers and their expiry: art. 3.119aa lid 1 and 3 -/
+
+/-- A calendar date. Only the order of dates matters here, and the date three years later. -/
+@[modelkeuze "kalenderdatum als jaar, maand en dag; alleen de volgorde en 'drie jaar later' tellen"]
+structure Kalenderdatum where
+  /-- The year. -/
+  jaar : ℕ
+  /-- The month, 1 to 12. -/
+  maand : ℕ
+  /-- The day of the month, 1 to 31. -/
+  dag : ℕ
+
+attribute [modelkeuze "kalenderdatum: jaar"] Kalenderdatum.jaar
+attribute [modelkeuze "kalenderdatum: maand"] Kalenderdatum.maand
+attribute [modelkeuze "kalenderdatum: dag"] Kalenderdatum.dag
+
+/-- A number that orders valid dates as the calendar does: 10000 × year + 100 × month + day. Adding
+30000 gives the same day and month three years later. -/
+@[modelkeuze "volgnummer jjjjmmdd dat kalendervolgorde geeft"]
+def Kalenderdatum.volgnummer (d : Kalenderdatum) : ℕ := 10000 * d.jaar + 100 * d.maand + d.dag
+
+/-- One addition to the eigenwoningreserve: a vervreemdingssaldo eigen woning and the date it was
+added (art. 3.119aa lid 1: «Bij de vervreemding van een eigen woning wordt het vervreemdingssaldo
+eigen woning toegevoegd aan de eigenwoningreserve.»). The reserve is the list of its layers. -/
+@[artikel "Wet IB 2001" "3.119aa lid 1 en 3"]
+structure Reservelaag where
+  /-- The date the vervreemdingssaldo was added: the date of disposal. -/
+  toegevoegdOp : Kalenderdatum
+  /-- What is left of that saldo in the reserve; may be negative (a negative saldo). -/
+  bedrag : Euro
+
+attribute [artikel "Wet IB 2001" "3.119aa lid 3"] Reservelaag.toegevoegdOp
+attribute [artikel "Wet IB 2001" "3.119aa lid 1"] Reservelaag.bedrag
+
+/-- The eigenwoningreserve held as layers: their sum. -/
+@[modelkeuze "de eigenwoningreserve is de som van haar lagen"]
+def reservelagenTotaal (lagen : List Reservelaag) : Euro :=
+  (lagen.map Reservelaag.bedrag).sum
+
+/-- Adding a disposal balance as a new layer, art. 3.119aa lid 1, first sentence: «Bij de
+vervreemding van een eigen woning wordt het vervreemdingssaldo eigen woning toegevoegd aan de
+eigenwoningreserve.» -/
+@[artikel "Wet IB 2001" "3.119aa lid 1, eerste volzin"]
+def reservelagenNaVervreemding (lagen : List Reservelaag) (datum : Kalenderdatum)
+    (vervreemdingssaldo : Euro) : List Reservelaag :=
+  lagen ++ [⟨datum, vervreemdingssaldo⟩]
+
+/-- The expiry of reserve layers, art. 3.119aa lid 3.
+
+«De eigenwoningreserve vervalt voor zover die is toe te rekenen aan een vervreemdingssaldo eigen
+woning dat drie jaar geleden is toegevoegd.»
+
+On `peildatum` every layer added on or before the same day and month three years earlier has lapsed.
+Model readings: the layer lapses on the third anniversary itself («drie jaar geleden»; a 29 February
+layer lapses on 1 March); a negative layer lapses too (the text speaks of the reserve "toe te
+rekenen aan" any saldo). The Belastingdienst example (Fiscale informatie 2026, chapter 12: 20.000,
+two years later 10.000, one year after that 10.000 left) follows. Which layer a decrease of lid 2
+uses first is not in the law; see `reservelagenNeemtAf`.
+
+Consequence of keeping a negative saldo as its own layer (open point): when an older negative layer
+lapses, the reserve goes up (layers −20.000 and then +50.000 give 30.000, and 50.000 once the
+negative layer is three years old). The Belastingdienst describes a negative saldo as lowering the
+reserve («Ook deze negatieve overwaarde telt mee voor uw eigenwoningreserve, waardoor uw
+eigenwoningreserve dus afneemt»); if it lowers the existing positive layers instead, nothing comes
+back. The law does not say. `peildatum` must not lie before the date of any layer passed in: a
+layer added later is not filtered out. -/
+@[artikel "Wet IB 2001" "3.119aa lid 3"]
+def reservelagenNaVerval (peildatum : Kalenderdatum) (lagen : List Reservelaag) :
+    List Reservelaag :=
+  lagen.filter (fun l => decide (peildatum.volgnummer < l.toegevoegdOp.volgnummer + 30000))
+
+/-- Lowering layers in list order (oldest first), each positive layer as far as it reaches. A helper
+of `reservelagenNeemtAf`. -/
+@[modelkeuze "afboeken van lagen in lijstvolgorde: elke positieve laag zo ver als zij reikt"]
+def reservelagenAfboeken : List Reservelaag → Euro → List Reservelaag
+  | [], _ => []
+  | l :: rest, afname =>
+    let deel := min (max 0 afname) (max 0 l.bedrag)
+    ⟨l.toegevoegdOp, l.bedrag - deel⟩ :: reservelagenAfboeken rest (afname - deel)
+
+/-- A decrease of art. 3.119aa lid 2 applied to the reserve held as layers.
+
+Lid 2, aanhef: «De eigenwoningreserve neemt af, doch niet verder dan tot nihil, met:». The total
+falls exactly as `eigenwoningreserveNeemtAf` says (`reservelagenNeemtAf_totaal`): by the decrease,
+but not below nil, and not at all when the reserve is 0 or less.
+
+Model choice where the law is silent: the decrease is taken from the positive layers oldest first
+(the order of the list). The law does not say which layer a decrease uses (open question 7 in the
+research notes; not in the bijleenregeling decree either). The choice matters only for the later
+expiry of lid 3: taking the newest layer first would leave older layers that lapse sooner. -/
+@[artikel "Wet IB 2001" "3.119aa lid 2, aanhef, met lid 3"]
+def reservelagenNeemtAf (lagen : List Reservelaag) (afname : Euro) : List Reservelaag :=
+  reservelagenAfboeken lagen (min (max 0 afname) (max 0 (reservelagenTotaal lagen)))
+
+/-! ## Co-owners and allocated costs: art. 3.121 and 3.123a lid 4 -/
+
+/-- The deductible costs of one co-owner who is not the partner of the other owners, art. 3.121.
+
+«De aftrekbare kosten met betrekking tot een woning die voor twee of meer belastingplichtigen die
+geen partner van elkaar zijn samen een eigen woning is, worden voor elk van hen bepaald door hun
+aandeel in de schulden die zij zijn aangegaan ter verwerving van de woning en door de periodieke
+betalingen voor zover die op hen drukken.»
+
+`renteEnKosten` are the interest and loan costs of art. 3.120 lid 1 a and b on the owners' home
+debts together, improvement debts included; each owner gets the part in proportion to his share of
+the acquisition debts (the text names only the debts «ter verwerving van de woning»)
+(`aandeelSchulden / totaleSchulden`). `periodiekeBetalingen` are the ground-rent payments of 3.120
+lid 1 c that this owner bears. With `totaleSchulden = 0` the first term is 0. Model simplification:
+the share of a debt the owners entered into jointly is the share each bears internally, an input. -/
+@[artikel "Wet IB 2001" "3.121"]
+def aftrekbareKostenMedeEigenaar
+    (renteEnKosten aandeelSchulden totaleSchulden periodiekeBetalingen : Euro) : Euro :=
+  renteEnKosten * (aandeelSchulden / totaleSchulden) + periodiekeBetalingen
+
+/-- One payment of deductible costs, with the period it relates to, for the allocation of art.
+3.123a lid 4. Periods are counted in whole units of the caller's choice (days or months). -/
+@[artikel "Wet IB 2001" "3.123a lid 4"]
+structure Kostenpost where
+  /-- The amount paid. -/
+  bedrag : Euro
+  /-- Whether it was paid in the calendar year concerned (used only for closing commission within
+  the maximum, which is not allocated). -/
+  betaaldInJaar : Bool
+  /-- The units of the period it relates to that fall in the calendar year concerned. -/
+  tijdvakInJaar : ℕ
+  /-- All units of the period it relates to. -/
+  tijdvakTotaal : ℕ
+  /-- Whether it is closing commission not above the maximum of art. 3.120 lid 5. -/
+  afsluitprovisieBinnenMaximum : Bool
+
+attribute [artikel "Wet IB 2001" "3.123a lid 4"] Kostenpost.bedrag Kostenpost.betaaldInJaar
+  Kostenpost.tijdvakInJaar Kostenpost.tijdvakTotaal
+attribute [artikel "Wet IB 2001" "3.123a lid 4, tweede volzin"]
+  Kostenpost.afsluitprovisieBinnenMaximum
+
+/-- The part of one payment allocated to the calendar year, art. 3.123a lid 4.
+
+«Voor de toepassing van de vorige leden worden de in een kalenderjaar op de voordelen uit eigen
+woning drukkende aftrekbare kosten naar evenredigheid toegerekend aan de tijdvakken waarop deze
+kosten betrekking hebben. De eerste volzin is niet van toepassing op afsluitprovisies die niet meer
+belopen dan het maximum, bedoeld in artikel 3.120, vijfde lid.»
+
+In proportion to time: `bedrag × tijdvakInJaar / tijdvakTotaal`, whatever year it was paid in.
+Closing commission within the maximum is not allocated: it counts in the year it was paid. Model
+readings: time units are the caller's (the law says only «naar evenredigheid»); a commission above
+the maximum is passed as two payments, the part up to the maximum
+(`afsluitprovisieNietVooruitbetaald`) flagged and the rest allocated (the text «afsluitprovisies die
+niet meer belopen dan» could also be read as excluding a commission above the maximum
+altogether). -/
+@[artikel "Wet IB 2001" "3.123a lid 4"]
+def kostenToegerekendAanJaar (k : Kostenpost) : Euro :=
+  if k.afsluitprovisieBinnenMaximum then (if k.betaaldInJaar then k.bedrag else 0)
+  else k.bedrag * k.tijdvakInJaar / k.tijdvakTotaal
+
+/-- The costs allocated to the calendar year, art. 3.123a lid 4: the sum over the payments. This is
+the `kosten` argument of `aftrekGeenOfGeringeEigenwoningschuld`, which can differ from the costs
+paid in the year that art. 3.110 uses. -/
+@[artikel "Wet IB 2001" "3.123a lid 4"]
+def toegerekendeKosten (posten : List Kostenpost) : Euro :=
+  (posten.map kostenToegerekendAanJaar).sum
+
+/-! ## Repayment schedules over time: art. 3.119c lid 2 to 6 and 3.119d -/
+
+/-- The figures of the formula of art. 3.119c lid 1 that a debt (or a part of it) is tested
+against: B0, i_m and n. The elapsed months x are counted from the start of this schedule. A rate
+change, a refinancing, a new schedule after payment problems or the reuse of an aflossingsstand
+each start a new `Aflossingsschema`. -/
+@[artikel "Wet IB 2001" "3.119c lid 1 (B0, im, n)"]
+structure Aflossingsschema where
+  /-- «B0: het startbedrag van de schuld». -/
+  startbedrag : Euro
+  /-- «im: de maandelijkse rentevoet». -/
+  rentevoet : ℚ
+  /-- n: the maximum term in months from the start of this schedule (360 for a new debt, the
+  remaining months after a rate change or refinancing). -/
+  looptijd : ℕ
+  deriving DecidableEq
+
+attribute [artikel "Wet IB 2001" "3.119c lid 1 (B0)"] Aflossingsschema.startbedrag
+attribute [artikel "Wet IB 2001" "3.119c lid 1 (im)"] Aflossingsschema.rentevoet
+attribute [artikel "Wet IB 2001" "3.119c lid 1 (n)"] Aflossingsschema.looptijd
+attribute [modelkeuze "afgeleide gelijkheidstoets, nodig voor de rekentests"]
+  instDecidableEqAflossingsschema instDecidableEqAflossingsschema.decEq
+
+/-- B_x of a schedule after `x` elapsed whole calendar months, art. 3.119c lid 1
+(`maximaleEigenwoningschuld`). -/
+@[artikel "Wet IB 2001" "3.119c lid 1"]
+def Aflossingsschema.maximaleSchuld (s : Aflossingsschema) (x : ℕ) : Euro :=
+  maximaleEigenwoningschuld s.startbedrag s.rentevoet s.looptijd x
+
+/-- The schedule after a change of the monthly rate, art. 3.119c lid 2, with the test at that
+moment (lid 7 onderdeel c) and the cut of art. 3.119e lid 5.
+
+Lid 2: «Na een wijziging van de maandelijkse rentevoet wordt de formule in het eerste lid als volgt
+toegepast: a. onder B0 wordt verstaan: de omvang van de schuld op het moment direct voorafgaand aan
+de wijziging van de maandelijkse rentevoet; b. onder im wordt verstaan: de nieuwe maandelijkse
+rentevoet; c. onder x wordt verstaan: het aantal verstreken gehele kalendermaanden van de looptijd
+vanaf het moment direct voorafgaand aan de wijziging van de maandelijkse rentevoet, en d. onder n
+wordt verstaan: de nog resterende maximale looptijd van de oorspronkelijke looptijd van de schuld in
+gehele kalendermaanden op het moment direct voorafgaand aan de wijziging van de maandelijkse
+rentevoet.»
+
+`x` is the number of whole months of `s` elapsed just before the change, `schuld` the debt then.
+B0 is the part of that debt that is still eigenwoningschuld: by art. 3.119e lid 5 any excess above
+`s.maximaleSchuld x` left the eigenwoningschuld just before this test moment. n is `s.looptijd − x`.
+Model simplification: a change in the middle of a month is counted in whole months as for x. -/
+@[artikel "Wet IB 2001" "3.119c lid 2, met lid 7 onderdeel c en 3.119e lid 5"]
+def aflossingsschemaNaRentewijziging (s : Aflossingsschema) (x : ℕ) (schuld : Euro)
+    (nieuweRentevoet : ℚ) : Aflossingsschema :=
+  ⟨eigenwoningschuldOpToetsmomentBTotD schuld (s.maximaleSchuld x), nieuweRentevoet, s.looptijd - x⟩
+
+/-- The new schedule agreed after payment problems, art. 3.119e lid 2 onderdeel a (B0 = the debt on
+31 December of the year after the arrears arose, x from then, n the remaining months of the
+original term then) and lid 3 (B0 = the debt just before the new schedule is agreed, x and n from
+that moment).
+
+Lid 2 a: «B0: de hoogte van de schuld ter zake waarvan sprake is van onvoldoende
+betalingscapaciteit, op 31 december van het kalenderjaar volgend op het kalenderjaar waarin de
+aflossingsachterstand is ontstaan; im: de nieuwe maandelijkse rentevoet; x: het aantal verstreken
+gehele kalendermaanden van de looptijd vanaf 31 december van het kalenderjaar volgend op het
+kalenderjaar waarin de aflossingsachterstand is ontstaan, en n: de nog resterende maximale looptijd
+van de oorspronkelijke looptijd van de schuld in gehele kalendermaanden op 31 december […]».
+
+Unlike a rate change, B0 is the whole debt, above the old curve: the arrears are spread over the
+remaining term. `x` is the months of `s` elapsed at that moment. -/
+@[artikel "Wet IB 2001" "3.119e lid 2 onderdeel a en lid 3"]
+def aflossingsschemaNaBetalingsproblemen (s : Aflossingsschema) (x : ℕ) (schuld : Euro)
+    (nieuweRentevoet : ℚ) : Aflossingsschema :=
+  ⟨schuld, nieuweRentevoet, s.looptijd - x⟩
+
+/-- A debt or a part of one, as it stands at a test moment: the amount that counts and the
+remaining maximum term in whole months. Used for the debts that last existed (art. 3.119c lid 3 and
+5) and for the parts of an aflossingsstand (art. 3.119d). -/
+@[modelkeuze "een schuld of schulddeel: het bedrag dat telt en de resterende maximale looptijd"]
+structure Schulddeel where
+  /-- The amount. -/
+  bedrag : Euro
+  /-- The remaining maximum term in whole months. -/
+  resterendeLooptijd : ℕ
+  deriving DecidableEq
+
+attribute [modelkeuze "schulddeel: bedrag"] Schulddeel.bedrag
+attribute [modelkeuze "schulddeel: resterende maximale looptijd"] Schulddeel.resterendeLooptijd
+attribute [modelkeuze "afgeleide gelijkheidstoets, nodig voor de rekentests"]
+  instDecidableEqSchulddeel instDecidableEqSchulddeel.decEq
+
+/-- A debt on schedule `s` at a test moment after `x` elapsed months (sale, art. 3.119c lid 7 b;
+the last moment before refinancing, lid 7 d): the amount that is still eigenwoningschuld (art.
+3.119e lid 5 cuts the excess above the curve) and the remaining months `s.looptijd − x`.
+
+Art. 3.119c lid 3 a and d: «onder B0 wordt verstaan: de laatste omvang van de voorgaande schuld
+[…]» and «onder n wordt verstaan: de nog resterende maximale looptijd van de oorspronkelijke
+maximale looptijd van 360 maanden van de voorgaande schuld in maanden op het laatste moment dat deze
+schuld bestond»; art. 3.119d lid 1: «het bedrag en de stand van de resterende looptijd in maanden».
+Model note: the second sentence of art. 3.119e lid 5 (no cut when lid 3 applies and the home is
+sold before the end of the fourth year after the arrears arose) is left out. -/
+@[artikel "Wet IB 2001" "3.119c lid 3 a en d, lid 7 b en d; 3.119d lid 1; 3.119e lid 5"]
+def schulddeelOpToetsmoment (s : Aflossingsschema) (x : ℕ) (schuld : Euro) : Schulddeel :=
+  ⟨eigenwoningschuldOpToetsmomentBTotD schuld (s.maximaleSchuld x), s.looptijd - x⟩
+
+/-- The aflossingsstand of art. 3.119d lid 1: «het bedrag en de stand van de resterende looptijd in
+maanden (de aflossingsstand)». Held as a list of parts, because the debts behind it can have
+different remaining terms. The remaining term of a part does not run on while it is kept. -/
+@[artikel "Wet IB 2001" "3.119d lid 1"]
+abbrev Aflossingsstand := List Schulddeel
+
+/-- The total amount of a list of debt parts. -/
+@[modelkeuze "som van de bedragen van schulddelen"]
+def schulddelenTotaal (delen : List Schulddeel) : Euro :=
+  (delen.map Schulddeel.bedrag).sum
+
+/-- The order of art. 3.119c lid 5: «wordt voor de toepassing van het derde lid van die meerdere
+schulden die laatstelijk hebben bestaan eerst de schuld met de kortste resterende maximale looptijd
+in aanmerking genomen.» A stable sort on the remaining term, shortest first. -/
+@[artikel "Wet IB 2001" "3.119c lid 5"]
+def kortsteLooptijdEerst (delen : List Schulddeel) : List Schulddeel :=
+  delen.insertionSort (fun a b => a.resterendeLooptijd ≤ b.resterendeLooptijd)
+
+/-- Matching an amount against debt parts in list order: each part takes as much as it can.
+Returns the parts used (amount taken, same remaining term) and the parts left (the rest of each
+part). A helper of `nieuweEigenwoningschuld`. -/
+@[modelkeuze "toerekening van een bedrag aan schulddelen in lijstvolgorde"]
+def schuldToerekenen : List Schulddeel → Euro → List Schulddeel × List Schulddeel
+  | [], _ => ([], [])
+  | d :: ds, bedrag =>
+    let deel := min (max 0 bedrag) d.bedrag
+    let rest := schuldToerekenen ds (bedrag - deel)
+    (⟨deel, d.resterendeLooptijd⟩ :: rest.1, ⟨d.bedrag - deel, d.resterendeLooptijd⟩ :: rest.2)
+
+/-- The schedules of a new eigenwoningschuld, and the aflossingsstand left afterwards (art. 3.119c
+lid 3, 5 and 6, art. 3.119d lid 1 to 3).
+
+Art. 3.119c lid 3: «Voor zover een of meerdere schulden die behoorden tot de eigenwoningschuld
+laatstelijk hebben bestaan en voor een bedrag overeenstemmend met of lager dan de laatste omvang van
+die schuld, onderscheidenlijk schulden, een of meer nieuwe schulden als bedoeld in artikel 3.119a,
+eerste lid, worden aangegaan, wordt de formule in het eerste lid per schuld als volgt toegepast: a.
+onder B0 wordt verstaan: de laatste omvang van de voorgaande schuld, dan wel indien het bedrag van
+de nieuwe schuld lager is, dit lagere bedrag; b. onder im wordt verstaan: de maandelijkse rentevoet
+op het moment van aangaan van de nieuwe schuld; c. […] d. onder n wordt verstaan: de nog resterende
+maximale looptijd […] van de voorgaande schuld […]». Lid 5: the shortest remaining term first
+(`kortsteLooptijdEerst`). Art. 3.119d lid 2: «Indien de belastingplichtige de eigenwoningschuld op
+enig moment verhoogt of indien na een periode zonder eigenwoningschuld opnieuw een eigenwoningschuld
+ontstaat, en er op dat moment een aflossingsstand bestaat, wordt de formule […] voor de verhoging
+[…] als volgt toegepast: a. onder B0 wordt verstaan: het bedrag van de aflossingsstand, dan wel
+indien het bedrag van de nieuwe schuld lager is, dit lagere bedrag, en b. onder n wordt verstaan: de
+resterende looptijd in maanden van de aflossingsstand.» Art. 3.119c lid 6: «Voor zover de nieuwe
+eigenwoningschuld, verminderd met de eigenwoningschuld waarop de aflossingsstand […] is toegepast,
+de laatste omvang van de voorgaande eigenwoningschuld […] overtreft, geldt […] de formule van het
+eerste lid, waarbij onder n wordt verstaan: de maximale looptijd van 360 maanden.» Art. 3.119d lid 1
+(on a disposal the excess of the old eigenwoningschuld over the new keeps its amount and remaining
+term) and lid 3 («Indien er sprake is van een gedeeltelijke toepassing van het bedrag van de
+aflossingsstand, blijft de aflossingsstand behouden voor het resterende bedrag»).
+
+So the new debt `schuld` (at the monthly rate `rentevoet`) is matched first against the debts that
+last existed (`voorgaand`, shortest remaining term first, each part keeping its remaining term),
+then against the aflossingsstand (each part keeping its remaining term), and the rest gets a fresh
+360-month schedule. The new aflossingsstand is what is left of the old one plus, on a disposal
+(`vervreemding`), what is left of the old debts. Schedules and parts of amount 0 are dropped (a
+fully used stand lapses, 3.119d lid 3).
+
+Inputs: `schuld` is the new eigenwoningschuld, the part of the new debt that qualifies under art.
+3.119a lid 2 to 4; `voorgaand` are the eigenwoningschuld parts that existed until the new debt was
+entered into, each as `schulddeelOpToetsmoment` gives it; after a period without eigenwoningschuld
+it is empty and the aflossingsstand carries the old debts. Model simplifications: one new debt at
+one rate (lid 3 works "per schuld"); amounts ≥ 0; the parts of the aflossingsstand are used shortest
+remaining term first, by analogy with lid 5 (art. 3.119d is silent; art. 3.119a lid 7 applies lid 5
+by analogy in a similar case); which old debts form "dat meerdere" of art. 3.119d lid 1 follows lid 5 (the new
+debt takes the shortest terms, the stand keeps the rest); art. 3.119c lid 4 (debts from before
+2013), art. 3.119d lid 4 (joint debt with the partner) and art. 3.119f (two homes) are left out. -/
+@[artikel "Wet IB 2001" "3.119c lid 3, 5 en 6; 3.119d lid 1 tot en met 3"]
+def nieuweEigenwoningschuld (voorgaand : List Schulddeel) (stand : Aflossingsstand)
+    (vervreemding : Bool) (schuld : Euro) (rentevoet : ℚ) :
+    List Aflossingsschema × Aflossingsstand :=
+  let uitVoorgaand := schuldToerekenen (kortsteLooptijdEerst voorgaand) schuld
+  let verhoging := schuld - schulddelenTotaal uitVoorgaand.1
+  let uitStand := schuldToerekenen (kortsteLooptijdEerst stand) verhoging
+  let nieuw := verhoging - schulddelenTotaal uitStand.1
+  (((uitVoorgaand.1 ++ uitStand.1).map
+        (fun d => (⟨d.bedrag, rentevoet, d.resterendeLooptijd⟩ : Aflossingsschema)) ++
+      [(⟨nieuw, rentevoet, maximaleLooptijd⟩ : Aflossingsschema)]).filter
+        (fun s => s.startbedrag ≠ 0),
+    (uitStand.2 ++ (if vervreemding then uitVoorgaand.2 else [])).filter (fun d => d.bedrag ≠ 0))
+
+/-! ## The yearly test on 31 December: art. 3.119e lid 1 to 4 -/
+
+/-- Where a debt stands in the arrears rules of art. 3.119e at the start of a calendar year. -/
+@[artikel "Wet IB 2001" "3.119e lid 1 tot en met 4"]
+inductive Aflossingsstatus where
+  /-- No arrears outstanding: on or below the curve on the last 31 December, or a new schedule was
+  agreed. -/
+  | opSchema
+  /-- Arrears arose on 31 December of last year (year Y): this is the grace year Y+1 of lid 1. -/
+  | inhaaljaar
+  /-- Still above the curve on 31 December Y+1 by an unintended error (lid 2 b): this is year Y+2,
+  at whose end the debt must be back on the curve. -/
+  | herstelFout
+  /-- Postponement of payment with the lender's consent (lid 3): this is year Y+`jaar` (2, 3 or 4);
+  a new schedule must be agreed by 31 December Y+4. -/
+  | betalingsuitstel (jaar : ℕ)
+  /-- The debt has left the eigenwoningschuld (lid 4, or lid 1 second sentence). -/
+  | geenEigenwoningschuld
+
+/-- What is known about one debt on 31 December of a year: the debt, the curve amount for that
+moment (art. 3.119a lid 1 c, from the schedule in force), and the facts the excuses of art. 3.119e
+turn on, as Bool inputs (default `false`). -/
+@[artikel "Wet IB 2001" "3.119e lid 1 tot en met 3"]
+structure Eindejaarstoets where
+  /-- The debt on 31 December. -/
+  schuld : Euro
+  /-- The maximum debt for that moment under art. 3.119c (the schedule in force). -/
+  maximaleSchuld : Euro
+  /-- Lid 1, second sentence: the arrears occur «vaker dan incidenteel». -/
+  vakerDanIncidenteel : Bool := false
+  /-- Lid 2 a: insufficient ability to pay made plausible, and a new schedule agreed per 1 January
+  of the second year after the arrears arose. -/
+  betalingscapaciteitNieuwSchema : Bool := false
+  /-- Lid 2 b: the arrears in the year after they first arose made plausible as an unintended error
+  in the payment or calculation. -/
+  onbedoeldeFout : Bool := false
+  /-- Lid 3, first sentence: payment problems so serious that a lid 2 a schedule cannot be met
+  either, made plausible, and the lender consents to postponement. -/
+  betalingsuitstel : Bool := false
+  /-- Lid 3, second sentence: in a postponement year, a new schedule is agreed by 31 December of
+  this year. -/
+  nieuwSchemaNaUitstel : Bool := false
+
+attribute [artikel "Wet IB 2001" "3.119e lid 1, eerste volzin"] Eindejaarstoets.schuld
+  Eindejaarstoets.maximaleSchuld
+attribute [artikel "Wet IB 2001" "3.119e lid 1, tweede volzin"] Eindejaarstoets.vakerDanIncidenteel
+attribute [artikel "Wet IB 2001" "3.119e lid 2 onderdeel a"]
+  Eindejaarstoets.betalingscapaciteitNieuwSchema
+attribute [artikel "Wet IB 2001" "3.119e lid 2 onderdeel b"] Eindejaarstoets.onbedoeldeFout
+attribute [artikel "Wet IB 2001" "3.119e lid 3, eerste volzin"] Eindejaarstoets.betalingsuitstel
+attribute [artikel "Wet IB 2001" "3.119e lid 3, tweede volzin"] Eindejaarstoets.nieuwSchemaNaUitstel
+
+/-- One year of the arrears rules of art. 3.119e lid 1 to 4: from the status at the start of the
+year and the facts on 31 December, whether the debt belongs to the eigenwoningschuld during this
+year, and the status at the start of the next year.
+
+Lid 1: «Indien een tot de eigenwoningschuld behorende schuld van de belastingplichtige in een
+kalenderjaar op het toetsmoment, bedoeld in artikel 3.119c, zevende lid, onderdeel a, meer bedraagt
+dan het bedrag dat volgt uit artikel 3.119a, eerste lid, onderdeel c, (de aflossingsachterstand)
+blijft die schuld behoren tot de eigenwoningschuld, indien die schuld op 31 december van het
+daaropvolgende kalenderjaar niet meer bedraagt dan het bedrag dat volgt uit artikel 3.119a, eerste
+lid, onderdeel c, voor dat moment. De eerste volzin geldt niet indien de aflossingsachterstand vaker
+dan incidenteel voorkomt.» Lid 2 (still above on 31 December Y+1: a. insufficient ability to pay and
+a new schedule per 1 January Y+2; b. an unintended error and back on the curve on 31 December Y+2),
+lid 3 (postponement, new schedule by 31 December Y+4). Lid 4: «Indien het tweede lid of het derde
+lid er niet toe leidt dat de schuld waarvoor een aflossingsachterstand is ontstaan toch tot de
+eigenwoningschuld blijft behoren, behoort die schuld per 1 januari van het tweede kalenderjaar
+volgend op het kalenderjaar waarin de aflossingsachterstand is ontstaan, onderscheidenlijk per 1
+januari van het vierde kalenderjaar volgend op het kalenderjaar waarin aflossingsachterstand is
+ontstaan, niet tot de eigenwoningschuld.»
+
+All or nothing: the whole debt stays or leaves, however small the excess. Years Y and Y+1 always
+count. Under lid 2 b and lid 3 the outcome at the end of Y+2, resp. Y+4, decides that year itself
+(lid 4 dates the exit at 1 January of that year).
+
+Lid 3 is applied at the end of Y+1 in place of lid 2 a: the MvT reads the lid 2 a schedule in it as
+hypothetical («dat ook bij vaststelling van een nieuw ten minste annuïtair aflossingsschema […]
+niet aan de aflossingsverplichtingen zou kunnen worden voldaan»).
+
+Model choices: arrears «vaker dan incidenteel» end the eigenwoningschuld from 1 January after the
+31 December test that found them (the MvT: the debt loses the predicate «vanaf dat moment»; the
+statute gives no date); when several excuses hold on 31 December Y+1, lid 2 a goes first, then lid
+3, then lid 2 b; in a postponement year the new schedule is taken as agreed per 31 December, so the
+old curve is not tested then. The caller supplies the curve amount from the schedule in force,
+switching to `aflossingsschemaNaBetalingsproblemen` after lid 2 a or lid 3. A debt that has left
+can qualify again only as a new debt (art. 3.119c lid 8); this function keeps it out for good, which
+is a model choice: the Belastingdienst lets it count again once it meets the conditions again
+(Fiscale informatie 2026, par. 10.5.3: «Als u weer voldoet aan de aflossingsvoorwaarden dan kan u
+de hypotheekschuld weer als eigenwoningschuld aanmerken»), and the law does not say from when or on
+which schedule. So outcomes after the exit year are model output, not law. -/
+@[artikel "Wet IB 2001" "3.119e lid 1 tot en met 4"]
+def aflossingstoetsEindeJaar (status : Aflossingsstatus) (t : Eindejaarstoets) :
+    Bool × Aflossingsstatus :=
+  match status with
+  | .opSchema =>
+    if t.schuld ≤ t.maximaleSchuld then (true, .opSchema)
+    else if t.vakerDanIncidenteel then (true, .geenEigenwoningschuld)
+    else (true, .inhaaljaar)
+  | .inhaaljaar =>
+    if t.schuld ≤ t.maximaleSchuld then (true, .opSchema)
+    else if t.betalingscapaciteitNieuwSchema then (true, .opSchema)
+    else if t.betalingsuitstel then (true, .betalingsuitstel 2)
+    else if t.onbedoeldeFout then (true, .herstelFout)
+    else (true, .geenEigenwoningschuld)
+  | .herstelFout =>
+    if t.schuld ≤ t.maximaleSchuld then (true, .opSchema) else (false, .geenEigenwoningschuld)
+  | .betalingsuitstel k =>
+    if t.nieuwSchemaNaUitstel then (true, .opSchema)
+    else if k < 4 then (true, .betalingsuitstel (k + 1))
+    else (false, .geenEigenwoningschuld)
+  | .geenEigenwoningschuld => (false, .geenEigenwoningschuld)
+
+/-- Year by year, whether the debt belongs to the eigenwoningschuld (art. 3.119e lid 1 to 4),
+starting from `status` and running through the 31 December facts of consecutive years. -/
+@[artikel "Wet IB 2001" "3.119e lid 1 tot en met 4"]
+def behoortTotEigenwoningschuldPerJaar : Aflossingsstatus → List Eindejaarstoets → List Bool
+  | _, [] => []
+  | status, t :: ts =>
+    (aflossingstoetsEindeJaar status t).1 ::
+      behoortTotEigenwoningschuldPerJaar (aflossingstoetsEindeJaar status t).2 ts
+
+/-- Year by year, the deductible interest on one debt: the interest of the year when the debt
+belongs to the eigenwoningschuld that year, else 0 (art. 3.120 lid 1 onderdeel a: «de renten van
+schulden die behoren tot de eigenwoningschuld»; the debt then falls in box 3). Each year pairs the
+31 December facts with the interest on this debt taken into account in that year. -/
+@[artikel "Wet IB 2001" "3.120 lid 1 onderdeel a, met 3.119e lid 1 tot en met 4"]
+def aftrekbareRentePerJaar : Aflossingsstatus → List (Eindejaarstoets × Euro) → List Euro
+  | _, [] => []
+  | status, (t, rente) :: rest =>
+    (if (aflossingstoetsEindeJaar status t).1 then rente else 0) ::
+      aftrekbareRentePerJaar (aflossingstoetsEindeJaar status t).2 rest
 
 /-! ## Belastingdienst rounding (practice, not law) -/
 
