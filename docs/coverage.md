@@ -1,12 +1,12 @@
 # Coverage of the nl-tax-lean model against the statute (tax year 2026)
 
-Completeness check of 2026-12-19, recounted after the rest of box 1 income was added. Scope set by the project owner: box 1 (income, rates, national-insurance premiums, own home, losses), the personal deductions, the credits that reduce the tax, box 2, box 3 as it applies in 2026 with the tegenbewijsregeling, and the adopted Wet werkelijk rendement box 3. How wages, pensions and the yearly profit arise is not in scope: they are inputs.
+Completeness check of 2026-12-19, recounted after the four toeslagen were added. Scope set by the project owner: box 1 (income, rates, national-insurance premiums, own home, losses), the personal deductions, the credits that reduce the tax, box 2, box 3 as it applies in 2026 with the tegenbewijsregeling, the adopted Wet werkelijk rendement box 3, and the zorgtoeslag, kindgebonden budget, huurtoeslag and kinderopvangtoeslag with the Awir rules they share. How wages, pensions and the yearly profit arise is not in scope: they are inputs.
 
 Sources compared:
-- the statute text from the BWB open-data repository: Wet IB 2001 as in force on 2026-01-01 and 2026-02-21 (they differ only in art. 5.2), Wfsv, Regeling Wfsv, UB IB 2001 art. 15bis, 15ter, 17a and 17b, UR IB 2001 art. 36 to 40, AWR, UR AWR 1994 art. 31, Wet LB 1964 art. 18a and 38r, and Belastingplan 2023 art. LIIa;
+- the statute text from the BWB open-data repository: Wet IB 2001 as in force on 2026-01-01 and 2026-02-21 (they differ only in art. 5.2), Wfsv, Regeling Wfsv, UB IB 2001 art. 15bis, 15ter, 17a and 17b, UR IB 2001 art. 36 to 40, AWR, UR AWR 1994 art. 31, Wet LB 1964 art. 18a and 38r, Belastingplan 2023 art. LIIa, and the Awir, Wet op de zorgtoeslag, Wet op het kindgebonden budget, Wet op de huurtoeslag, Wet kinderopvang and Besluit kinderopvangtoeslag as in force on 2026-01-01;
 - two decrees, Stcrt. 2016, 2495 (BLKB2016/66) and Stcrt. 2026, 18302, and the Aanwijzingsregeling milieu-investeringen 2009 art. 3;
 - the adopted werkelijk-rendement texts (Kamerstukken 36 748 A, 37 053 A and 37 022 A);
-- what the model holds: the article attributes and docstrings of the modules in `NlTax/Box1/`, `NlTax/Box2/` and `NlTax/Box3/`, and of `NlTax/PersoonsgebondenAftrek.lean`, `NlTax/Heffingskortingen.lean`, `NlTax/Inkomstenbelasting.lean` and `NlTax/Theorems/Indexatie.lean`.
+- what the model holds: the article attributes and docstrings of the modules in `NlTax/Box1/`, `NlTax/Box2/`, `NlTax/Box3/` and `NlTax/Toeslagen/`, and of `NlTax/PersoonsgebondenAftrek.lean`, `NlTax/Heffingskortingen.lean`, `NlTax/Inkomstenbelasting.lean`, `NlTax/Toeslagen.lean` and `NlTax/Theorems/Indexatie.lean`.
 
 Status values:
 - **covered**: a definition encodes the provision, or the provision only fixes what an input means and the model takes that input.
@@ -19,7 +19,7 @@ No module was found wrong against the text. Everything below is about what is ab
 
 ## Summary
 
-Row counts, repealed rows excluded: covered 302, partial 10, missing 34, out of scope 242, together 588. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
+Row counts, repealed rows excluded: covered 326, partial 11, missing 35, out of scope 264, together 636. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
 
 | Part | Covered | Partial | Missing | Out of scope |
 |---|---|---|---|---|
@@ -39,14 +39,16 @@ Row counts, repealed rows excluded: covered 302, partial 10, missing 34, out of 
 | Hoofdstuk 10a, the cited articles | 10 | 0 | 1 | 7 |
 | Wfsv and Regeling Wfsv | 13 | 0 | 0 | 4 |
 | Other laws: AWR, UR AWR, UR IB, Wet LB, Belastingplan 2023, Besluit Stcrt. 2026, 18302 | 16 | 1 | 0 | 6 |
+| Toeslagen: Awir, Wzt, Wkb, Wht, Wko, Besluit kinderopvangtoeslag | 24 | 1 | 1 | 22 |
 | Wet werkelijk rendement box 3 | 34 | 0 | 0 | 29 |
 
-Earlier counts on the same day: 131 covered of 278 rows at first, 167 of 282 after the first gaps were filled, and 198 of 380 after box 2 was added. The rest of box 1 income took the table from 380 to 588 rows. This recount also moved 2.17 lid 5 c from partial to covered, because `PersoonsgebondenAftrek.toegerekendeAftrek` now does the split.
+Earlier counts on the same day: 131 covered of 278 rows at first, 167 of 282 after the first gaps were filled, and 198 of 380 after box 2 was added. The rest of box 1 income took the table from 380 to 588 rows, and the toeslagen to 636. This recount also moved 2.17 lid 5 c from partial to covered, because `PersoonsgebondenAftrek.toegerekendeAftrek` now does the split.
 
 A covered row means the rule is a definition in its own module. It does not mean the whole assessment uses it. `Inkomstenbelasting` takes one taxpayer, with a full-year main home of one owner.
 - `Aangifte.metFeiten` works out the ondernemersaftrek, the MKB-winstvrijstelling, the terbeschikkingstellingsvrijstelling, the deduction for lijfrente premiums, the persoonsgebonden aftrek and the box 1 loss set-off. It starts from the profit and hours, the premiums paid and last year's income, the care costs, gifts and alimony, and the losses still open.
 - These stay amounts: wages, pensions, periodic payments, negatieve uitgaven, freelance results, the yearly profit after the investment deductions, box 2 income before the persoonsgebonden aftrek, and box 3 wealth after exemptions and valuation.
 - The caller applies the box 3 exemptions, art. 5.24 and the partner splits before the assessment, and the payout of art. 8.9 and the revisierente after it.
+- `Toeslagen.lean` takes one employee household that stays the same all year, with children under 12. The month rules, medebewoners with income and older children are in the modules only.
 
 ## Wet IB 2001 hoofdstuk 2
 
@@ -771,6 +773,95 @@ Model names in this section and the next are in `NlTax/PersoonsgebondenAftrek.le
 |---|---|---|---|---|
 | Besluit Stcrt. 2026, 18302, par. 2.2 | covered | `p2026Goedgekeurd` | Approves € 0,25 per kilometre back to 1 January 2026. `jaar2026` uses `p2026`, with € 0,23. | |
 
+## Toeslagen (Awir, Wzt, Wkb, Wht, Wko and Besluit kinderopvangtoeslag)
+
+The texts in force on 1 January 2026. Model names are in `NlTax/Toeslagen/`, one module per law, and the Awir names in `Awir.lean`. `NlTax/Toeslagen.lean` adds the four toeslagen to the whole assessment for one household that stays the same all year. The month rules are in the modules.
+
+### Awir
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1, 2 | covered | `Awir.Huishouden`, `Awir.jaarbedrag` | Scope and definitions. Each month counts for a twelfth of the yearly amount (model choice: the law does not say so). | |
+| 3, 3a, 3b, 3c, 4, 6 | out of scope | `Awir.Huishouden.partnerInMaand` | Who is a partner, medebewoner or child: facts. The model takes a partner per month, and at most one partner in a year (model choice). | |
+| 5 | covered | `Awir.ingangsmaand` | A change counts from the next month, or from its own month when it falls on the first day. | |
+| 7 lid 1, 2 and 6 | covered | `Awir.gezamenlijkInkomen`, `Awir.inkomenMetMedebewoners`, `Awir.inkomenMedebewoner` | The partner's income counts in the months with a partner. € 6.218 of the income of a medebewoner who is a child or foster child under 23 does not count. | |
+| 7 lid 3, 4 | covered | `Awir.vermogenstoets`, `Awir.vermogenstoetsMedebewoners`, `Awir.binnenVermogensgrens` | € 38.479, or € 76.958 with a partner. With a partner all year only the joint limit applies (model choice). | |
+| 7 lid 5, 7 | out of scope | | Assets behind income not taxed in the Netherlands, and indexation of the € 6.218. The model takes the 2026 figure as printed. | |
+| 8 lid 1, 2 | covered | `Awir.inkomensgegeven`, `Awir.toetsingsinkomen` | The verzamelinkomen, or the belastbaar loon without an assessment (AWR 21 e). Income not taxable in the Netherlands is an input. | |
+| 8 lid 3-7 | missing | | On request: the partner's or medebewoner's income after the partnership ends (lid 3, 4), and profit from forgiven debts (lid 7). After a death: income scaled to a full year, or last year's income (lid 5, 6). Needs income by part of the year as input. | small |
+| 8a, 9, 9a, 10 | out of scope | | Income not taxable in the Netherlands, residence status, the exclusion of an uitreiziger (9a), minors. | |
+| 14 lid 4, 5 | covered | `Awir.afgerond`, `Awir.tegemoetkoming` | The yearly amount is rounded once, then nil below € 24. Testing after rounding is a model choice. | |
+| 11-13b, 14 lid 1-3 and 6-7, 15-26b, 28, 29, 30-34 | out of scope | | Applications, advances, changes, revision, payment and recovery. 13a is not yet in force. | |
+| 35-42, 43-48, 50, 51 | out of scope | | Objection, exchange of data, fines, supervision, the hardship clause and final articles. | |
+| 27, 29a, 42a, 49, 49a-49j, 49bis | repealed | | | |
+
+### Wet op de zorgtoeslag
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1 | covered | `Zorgtoeslag.verzekerdVanaf18`, `Awir.drempelinkomenVolgensWet`, `Awir.drempelinkomen2026` | Insured per month, from the month after the 18th birthday. The drempelinkomen is 108% of twelve times the monthly minimum wage (Wml 8 lid 1 b): € 29.735,424. The model uses € 29.736, as Dienst Toeslagen does (model choice). | |
+| 2 lid 1-5 | covered | `Zorgtoeslag.normpremie`, `Zorgtoeslag.zorgtoeslagJaarbedrag`, `Zorgtoeslag.bedragInMaand` | When only one partner is insured, the couple gets half. | |
+| 3 lid 1 | covered | `Zorgtoeslag.vermogenstoets` | € 146.011, or € 184.633 with a partner. | |
+| 4 | covered | `Zorgtoeslag.Parameters.standaardpremie` | € 2.119, from the Regeling standaardpremie 2026. | |
+| 2 lid 6, 7, 3 lid 2-5 | out of scope | | Delegation, and indexation of the wealth limits. The model takes the 2026 figures as printed. | |
+| 4a, 5-8 | out of scope | | Insured people who live abroad (woonlandfactor), execution, evaluation and final articles. | |
+
+### Wet op het kindgebonden budget
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1 lid 1, 2 and 4 | covered | `KindgebondenBudget.Parameters.drempelinkomen`, `KindgebondenBudget.vermogenstoets` | The same drempelinkomen choice and the same wealth limits as the zorgtoeslag. | |
+| 1 lid 3, 5 | out of scope | | Which children count and residence status, where the Wkb departs from Awir art. 4 and 9. | |
+| 2 lid 1-11 | covered | `KindgebondenBudget.aanspraakVoorKind`, `isTwaalfTotZestien`, `isZestienOfZeventien`, `somBedragen`, `kindgebondenBudgetJaarbedrag`, `bedragInMaand` | Kinderbijslag per month is an input, which settles lid 10. In the month of the 16th birthday the € 724 still applies, and the amount never goes below nil (both model choices). | |
+| 2 lid 12-14 | out of scope | | Children abroad (woonlandfactor). | |
+| 3 lid 5 | covered | `KindgebondenBudget.p2026` | 7,60% in 2026. | |
+| 3 lid 1-4, 6-11 | out of scope | | Indexation and scheduled changes of the amounts. The model takes the 2026 figures as printed. | |
+| 4, 5, 8-12 | out of scope | | Not counted for other income-tested schemes, execution, amendments and final articles. | |
+| 6, 6a, 7 | repealed | | | |
+
+The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 lid 2, 12 lid 3). Double kinderbijslag and the country percentages are not in it.
+
+### Wet op de huurtoeslag
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1, 8-11, 23, 1a lid 1-2, 7 lid 2 | out of scope | `Huurtoeslag.Woning.voorwaarden` | Facts: an adult tenant registered at the address, an independent home, one toeslag per home, moving. The model takes one yes or no per month. Also definitions and who carries the law out. | |
+| 2, 1a lid 3 | covered | `Huurtoeslag.aantalPersonen`, `Huurtoeslag.meerpersoonshuishouden` | A partner counts only when registered at the tenant's address: the caller gives the household. | |
+| 5 lid 1 | covered | `Huurtoeslag.Woning.rekenhuur` | Rent and the service costs that count are one input. | |
+| 5 lid 2 | out of scope | | A lower rent after advice of the huurcommissie: the caller passes the rent. | |
+| 13 | covered | `Huurtoeslag.maximaleHuurgrens` | € 932,93, or € 498,20 for young households (lid 1 b). | |
+| 16, 17 | covered | `Huurtoeslag.basishuur`, `Huurtoeslag.minimumInkomensijkpunt` | With the reduction of Wet verlaging eigen bijdrage huurtoeslag art. 1 and the 2026 ijkpunten of the Regeling huurtoeslaggrenzen art. 3. | |
+| 20 | covered | `Huurtoeslag.Parameters.kwaliteitskortingsgrens`, `Huurtoeslag.aftoppingsgrens` | € 498,20, and € 713,02 or, from three persons, € 764,14. | |
+| 21, 7 lid 1 | covered | `Huurtoeslag.huurtoeslagInMaand`, `Huurtoeslag.afbouw`, `Huurtoeslag.huurtoeslag` | The percentages of Besluit op de huurtoeslag art. 7. The monthly amount never goes below nil (model choice). Rules on request (Besluit op de huurtoeslag art. 2, 2a, 2b) are left out. | |
+| 14, 27 | out of scope | | Norminkomens that no calculation article uses since 2020, and indexation. The model takes the 2026 figures as printed. | |
+| 28, 48c, 49, 50, 54, 55, 57-59 | out of scope | | Municipal tasks, data for municipalities, designated homes, the old Wet individuele huursubsidie and final articles. | |
+| 3, 4, 6, 7a, 12, 15, 18, 19, 22, 22a, 24-26g, 29-48b, 51-53, 56, 56a, 56b | repealed | | | |
+
+### Wet kinderopvang, the kinderopvangtoeslag (hoofdstuk 1 afdeling 2)
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1.1, 1.3, 1.4 | out of scope | | Which care is registered care, execution, and the three-month limit for an application. | |
+| 1.5, 1.5a, 1.6, 1.6b | out of scope | `Kinderopvangtoeslag.Gezin` | Who has a right: registered care that the parent pays, work or a listed route. The model takes each parent's months with a right. | |
+| 1.7, 1.8 | covered | `Kinderopvangtoeslag.kinderopvangtoeslag` | They delegate the price, hours and percentages to the Besluit below. | |
+| 1.9 | out of scope | | Indexation. The model takes the 2026 figures as printed. | |
+| 1.10-1.13 | out of scope | | Financing, not counted for other income-tested schemes, tasks of the municipality. 1.12 is not yet in force. | |
+| 1.45-1.88, hoofdstuk 3 | out of scope | | Registration, quality, supervision and enforcement of childcare, transitional and final articles. | |
+| 1.1a, 1.6a, 1.22-1.44, hoofdstuk 2 and the other articles marked vervallen | repealed | | | |
+
+### Besluit kinderopvangtoeslag
+
+| Provision | Status | Model | Note | Effort |
+|---|---|---|---|---|
+| 1, 2 | covered | `Kinderopvangtoeslag.kosten`, `Kinderopvangtoeslag.somMaandbedragen` | Costs are the hours times the price, month by month. | |
+| 1a | out of scope | | Hours of after-school care when pupils have different school times: a fact. | |
+| 3 | covered | `Kinderopvangtoeslag.eersteKind` | The child with the most hours after the caps is the first child (model choice, as in the brochure). | |
+| 4 | covered | `Kinderopvangtoeslag.maximumUurprijs` | € 11,23, € 9,98 and € 8,49 an hour. | |
+| 6, 8, bijlage I | covered | `Kinderopvangtoeslag.tabel2026`, `Kinderopvangtoeslag.rijVoorInkomen`, `Kinderopvangtoeslag.percentageEersteKind`, `Kinderopvangtoeslag.percentageVolgendKind` | 69 rows of income. An income with cents counts in the row of its whole euros (model choice). | |
+| 8a | partial | `Kinderopvangtoeslag.urenDieTellen`, `Kinderopvangtoeslag.jaarmaximumUren` | 230 hours a month per child, used up in calendar order when the year maximum binds (model choice). One kind of care per child per month: for two kinds in one month the handbook cuts the hours of the cheapest care, and the model cannot take them. | small |
+| 5, 7, 22b, 23, 24 | out of scope | | Indexation of prices and income groups, a claim for an earlier year, final articles. The model takes the 2026 figures as printed. | |
+| 5a, 7a, 8b, 9-22a | repealed | | | |
+
 ## Wet werkelijk rendement box 3 (adopted, not in force)
 
 Article numbers as renumbered by 36 748 A with the novelle 37 053 A and Belastingplan 2027 art. LXIA, as listed in `notes/werkelijk-rendement.md`.
@@ -871,13 +962,16 @@ All are small: a few definitions each.
 24. 4.30, 4.31 and 4.32: options.
 25. 4.13 lid 1 e and lid 2 with 4.26: bonus shares of a beleggingsinstelling.
 26. UR AWR 31 lid 1: the day count of the interest in the counter-proof, one day more in the last December.
-27. Rare: 3.95b lid 4-6 (indirect lucratief belang), 3.150 lid 3-4 (eight years back for a conscientious objector), 3.150 lid 7 (a loss taken over from a former bv), 4.24a and 4.34 lid 4-5 (geruisloze terugkeer), 4.33a (a written-down claim on the company), 4.17a lid 13 (a claim from before 2010).
+27. Besluit kinderopvangtoeslag 8a: two kinds of care for one child in one month.
+28. Awir 8 lid 3-7: the income that counts after a partnership ends, after a death or after debts are forgiven.
+29. Rare: 3.95b lid 4-6 (indirect lucratief belang), 3.150 lid 3-4 (eight years back for a conscientious objector), 3.150 lid 7 (a loss taken over from a former bv), 4.24a and 4.34 lid 4-5 (geruisloze terugkeer), 4.33a (a written-down claim on the company), 4.17a lid 13 (a claim from before 2010).
 
 ## Not checked
 
 - Correctness of the existing definitions and their docstring quotes against the statute. That was the work of the module reviews, not of this table.
 - Most of the rows added in the last round. I compared about 30 of them with the statute text and the code, and fixed their notes where needed. For the others I checked only that the names in the table exist in the code, that every article of hoofdstuk 3 and 6 has a row, and that the repealed ones are marked.
 - Articles of hoofdstuk 10a that no module cites. They have no row.
+- The toeslagen rows against the full text. I checked by script that every article of the six laws has a row and that the names exist in the code, and read the text of about 20 articles and leden.
 - The 2026 amounts of the later box 1 and hoofdstuk 6 modules and of box 2 against the indexation rules. `Theorems/Indexatie.lean` covers the earlier modules only.
 - The werkelijk-rendement articles outside the consolidated appendix of the notes (5.41, 5.43-5.53, 5.56, 5.59, 5.60, 5.68, 7.7, 10a.30). I classified them from the notes' description, not from the bill text.
 - Belastingplan 2019 art. XXXVI comes from the quote in the docstring of `Box2.volgorde`, not from the Staatsblad.

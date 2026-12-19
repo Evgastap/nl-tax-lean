@@ -1,8 +1,8 @@
 # nl-tax-lean
 
-A Lean 4 model of Dutch income tax boxes 1, 2 and 3 for tax year 2026, with machine-checked
-theorems about its cliffs and edge cases. Wages, pensions, dividends and the yearly profit of a
-business go in as amounts.
+A Lean 4 model of Dutch income tax boxes 1, 2 and 3 and the four toeslagen for 2026, with
+machine-checked theorems about its cliffs and edge cases. Wages, pensions, dividends and the
+yearly profit of a business go in as amounts.
 
 Every definition cites the article it encodes, or is marked as a helper or modelling choice:
 
@@ -21,9 +21,9 @@ Status on 19 December 2026: a local draft. Nothing is published, and this is not
 
 ## What the theorems show
 
-A selection. Figures are exact 2026 amounts for one person, rounded to cents, without toeslagen.
-Box 3 figures use the 1.37% bank rate. Box 2, box 3 and annuity figures are before credits, and the
-box 2 ones assume no personal deductions or earlier losses.
+A selection. Figures are exact 2026 amounts for one person, rounded to cents, and without toeslagen
+except in the toeslagen group. Box 3 figures use the 1.37% bank rate. Box 2, box 3 and annuity
+figures are before credits, and the box 2 ones assume no personal deductions or earlier losses.
 
 ### Wages, pensions and credits
 
@@ -87,6 +87,28 @@ box 2 ones assume no personal deductions or earlier losses.
   An employee under AOW age with only a €40,000 wage owes nothing once old losses reach about €17,526
   (`verlies_bruikbaar_deel_40000`). Larger losses are still used, up to €40,000.
 
+### Toeslagen
+
+The earner is an employee aged 21 or older and under AOW age, in a household that stays the same
+all year, without savings unless stated. The rates are before the awards are rounded to whole
+euros. The amounts in the last point are after it.
+
+- **A single renter on €29,736 to €39,507 keeps less than 20 cents of an extra euro.** With rent
+  of at least €600 a month, an extra euro of wage leaves 19.07 cents up to €38,883 and 17.26 cents
+  above it (`alleenstaande_huurder_houdt_over`). Tax, premiums, and lower credits, zorgtoeslag and
+  huurtoeslag take the rest. The zorgtoeslag and the algemene heffingskorting both start to fall
+  at €29,736. From €25,845 up to there the renter keeps 39.2 cents. Passing €38,883 also gives 52
+  cents once, because the tax table drops there.
+- **A single parent who rents keeps about 15 to 28 cents.** With two children under 12 and rent of
+  at least €600 a month, this holds from a wage of about €31,651, where tax starts, to €51,335.
+  The lowest rate, 14.66 cents, runs from €38,883 to about €41,028
+  (`alleenstaande_ouder_houdt_over`). The 52 cents at €38,883 come on top here too.
+- **One euro can cost a whole toeslag.** Take a single renter who pays €713.02 a month. At a wage
+  of €40,857 one euro more ends a €24 zorgtoeslag and leaves €23.42 less (`minimum_van_24_euro`).
+  This rests on the rounding order described below. At a wage of €20,000, €38,480 instead of
+  €38,479 in the bank on 1 January costs the whole huurtoeslag of that year, €5,224
+  (`vermogensgrens_huurtoeslag`).
+
 ### Box 2
 
 - **The box 2 table drops too, so some partners have no cheapest split.** Kolom III prints €16,866
@@ -142,6 +164,8 @@ box 2 ones assume no personal deductions or earlier losses.
 | Tegenbewijsregeling | Art. 5.25-5.32a | `Box3/Tegenbewijs.lean` |
 | Wet werkelijk rendement (not in force) | Kamerstuk 36 748, 37 053, 37 022 art. LXIA | `Box3/WerkelijkRendement.lean` |
 | Assessment for one taxpayer | Art. 2.7, 2.12, 2.14 lid 3 a, 2.18, 3.1, 4.1, 6.2, 8.8 | `Inkomstenbelasting.lean` |
+| Toeslagen: the shared rules, zorg, kindgebonden budget, huur, kinderopvang | Awir art. 5, 7, 8, 14; Wet op de zorgtoeslag art. 1-4; Wet op het kindgebonden budget art. 1-3; Wet op de huurtoeslag art. 2, 5, 7, 13, 16, 17, 20, 21; Besluit kinderopvangtoeslag art. 1-4, 6, 8, 8a; each in part | `Toeslagen/` |
+| What a household keeps, with toeslagen | The rows above, for one household that stays the same all year | `Toeslagen.lean` |
 | Indexation check of the 2026 rates, own home, credits and box 3 figures | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
 
 An employee is a record with two fields. For a business, annuity premiums, personal deductions or old
@@ -258,6 +282,12 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
   itself. Losses from 2018 and earlier keep nine years. The explanatory memorandum and the
   Belastingdienst say so, but we found no article that does. A loss past its term stays on the list,
   because art. 4.53 can still turn it into a credit.
+- The zorgtoeslag and a single parent's kindgebonden budget start to fall at €29,736, the figure the
+  Dienst Toeslagen uses. The formula in the law gives €29,735.42, and we found no rule that rounds
+  it. The threshold of partners for the kindgebonden budget is built on the same figure.
+- An award is rounded to whole euros before the €24 minimum is tested. Awir art. 14 does not give
+  the order. Only this one gives the official incomes at which the zorgtoeslag ends, €40,857 for one
+  person and €51,142 for partners.
 - For werkelijk rendement the model keeps the nil floor on negative income that the adopted art. 2.13
   dropped, and does not index the €1,800 and €500.
 
@@ -279,15 +309,17 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
   assesses one taxpayer, without the art. 8.9 payout or the green-investment credit. For a partner
   the caller passes his share of the joint personal deductions.
 - **Procedure:** forms, deadlines, burden of proof, the thresholds of art. 9.4.
-- **Toeslagen**, which are separate laws. Their phase-outs come on top of the rates above.
+- **Parts of the toeslagen:** advances and recovery, applications and deadlines, non-residents,
+  and two different partners in one year. `Toeslagen.lean` takes a household that stays the same all
+  year, with children under 12. The month rules are in the modules under `Toeslagen/`.
 
 ## Coverage
 
-The table in [docs/coverage.md](docs/coverage.md) has 588 rows, one per article or group of leden:
-302 covered, 10 partial, 34 missing and 242 out of scope (facts, procedure, valuation, how profit
+The table in [docs/coverage.md](docs/coverage.md) has 636 rows, one per article or group of leden:
+326 covered, 11 partial, 35 missing and 264 out of scope (facts, procedure, valuation, how profit
 arises, cross-border, old rights). It has a note for each row and a list by priority.
 
-The 44 partial and missing rows are a few definitions each. By subject:
+The 46 partial and missing rows are a few definitions each. By subject:
 
 - Own home: a part-year or shared home in the whole assessment (3.112 lid 6), an aflossingsstand the
   partner used (3.119d lid 4), a sale during a payment postponement (3.119e lid 5), prepaid interest
@@ -312,12 +344,14 @@ The 44 partial and missing rows are a few definitions each. By subject:
 - Box 2 borrowing from the own company through a partnership or with a part-year partner (4.14a lid 7,
   4.14b lid 6)
 - Box 2 rare cases (4.17a lid 13, 4.24a, 4.33a, 4.34 lid 4-5)
+- Toeslagen: two kinds of childcare for one child in one month (Besluit kinderopvangtoeslag 8a), the
+  income that counts after a partnership ends, a death or forgiven debts (Awir 8 lid 3-7)
 
 Covered means a module has the rule. The whole assessment does not apply every one. See "Out of scope,
 and why" above.
 
-On 19 December 2026 the audit counts 1,026 definitions and fields and 911 theorems and lemmas, 406 of
-them on the walkthrough page. The tests hold 597 facts.
+On 19 December 2026 the audit counts 1,222 definitions and fields and 1,012 theorems and lemmas, 419
+of them on the walkthrough page. The tests hold 638 facts.
 
 ## Build
 
