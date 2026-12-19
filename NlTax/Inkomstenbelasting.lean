@@ -7,28 +7,37 @@ import NlTax.Box3.Tegenbewijs
 /-!
 # The whole assessment for one taxpayer (art. 2.7, 2.18, 3.1, 6.2, 8.8)
 
-This module puts the modules together for one taxpayer who is a resident and insured for the
-whole year, has no fiscal partner whose allocation matters, and is in the year 2026:
+In this file
+* `Jaar`, the parameters of every module for one year: `jaar2026` (box 3 as in the statute text),
+  `jaar2026Voorlopig` (the Belastingdienst's provisional box 3 percentages) and `jaar2025`.
+* `Aangifte`, what one taxpayer brings: resident and insured all year, no fiscal partner whose
+  allocation matters. Amounts that other parts of the law determine are inputs.
+* The assessment, step by step:
+  1. box 1 income (art. 3.1): other box 1 income plus the own-home balance (afdeling 3.6 and
+     3.6a), minus the persoonsgebonden aftrek as far as box 1 can absorb it (art. 6.2 lid 1),
+     minus carried-forward losses;
+  2. box 1 tax with the correction of art. 2.10 lid 2, plus the premie volksverzekeringen (Wfsv);
+  3. box 3 income (art. 5.1, 5.25) after the rest of the persoonsgebonden aftrek (art. 6.2
+     lid 2), and its tax (art. 2.13);
+  4. the verzamelinkomen (art. 2.18), with box 2 income after what is still left of the
+     persoonsgebonden aftrek (art. 6.2 lid 3);
+  5. the credits (hoofdstuk 8) on the verzamelinkomen and arbeidsinkomen, capped by the total
+     levy (art. 8.8), and what is due (art. 2.7 with Wfsv art. 9).
+* Art. 2.14 lid 3 a: home debt that is not eigenwoningschuld moves to box 3
+  (`Aangifte.metSchuldEigenWoningInBox3`).
+* Results: the credit and tariff modules agree on the rates they both carry; the persoonsgebonden
+  aftrek is used at most once over the three boxes; moving home debt to box 3 leaves box 1 alone
+  and changes nothing while the debts stay under the box 3 threshold.
 
-1. box 1 income (art. 3.1): other box 1 income plus the own-home balance (afdeling 3.6 and 3.6a),
-   minus the persoonsgebonden aftrek as far as box 1 can absorb it (art. 6.2 lid 1), minus
-   carried-forward losses;
-2. box 1 tax with the correction of art. 2.10 lid 2, plus the premie volksverzekeringen (Wfsv);
-3. box 3 income (art. 5.1, 5.25) after the rest of the persoonsgebonden aftrek (art. 6.2 lid 2),
-   and its tax (art. 2.13);
-4. the verzamelinkomen (art. 2.18), with box 2 income after the rest of the persoonsgebonden
-   aftrek (art. 6.2 lid 3);
-5. the credits (hoofdstuk 8) on the verzamelinkomen and arbeidsinkomen, capped by the total
-   levy (art. 8.8), and what is due (art. 2.7 with Wfsv art. 9).
+Left out
+* Box 2: its income and tax are inputs (art. 2.12 and 4.1 are not modelled).
+* The partner allocation of art. 2.17: the caller passes each partner's own amounts.
+* The payout of art. 8.9, part-year residence and insurance, double-tax relief, te conserveren
+  inkomen (art. 2.18, 6.2 lid 4) and the assessment thresholds of art. 9.4.
+* The first group of art. 2.14 lid 3 a (debts whose interest a specific rule excludes): the
+  caller puts those in `vermogen.schulden`.
 
-Left out here: box 2 (its income and tax are inputs), the partner allocation of art. 2.17 (the
-caller passes each partner's own amounts), the payout of art. 8.9, part-year residence and
-insurance, double-tax relief, te conserveren inkomen and the assessment thresholds of art. 9.4.
-
-Also here:
-* art. 2.14 lid 3 a: home debt that is not eigenwoningschuld is a box 3 debt; the optional input
-  `Aangifte.schuldenEigenWoning` and `Aangifte.metSchuldEigenWoningInBox3` move it there;
-* `jaar2025`, the 2025 parameter sets of every module.
+Open legal questions: none of its own. The readings it relies on are documented in the modules.
 -/
 
 namespace NlTax.Inkomstenbelasting
@@ -233,12 +242,10 @@ def belastingSparenEnBeleggen : Euro :=
 
 /-! ## Art. 6.2 lid 3: the rest of the persoonsgebonden aftrek reduces box 2 income
 
-When the persoonsgebonden aftrek is larger than box 1 and box 3 can absorb and there is box 2
-income, the rest reduces the box 2 income (art. 6.2 lid 3, and art. 4.12 «verminderd met de
-persoonsgebonden aftrek»), and so the verzamelinkomen. `Aangifte.inkomenAanmerkelijkBelang` is
-read as the box 2 income BEFORE the aftrek (art. 4.12 a and b). `Aangifte.belastingAanmerkelijkBelang`
-stays an input: the caller computes it on `inkomenAanmerkelijkBelangNaAftrek` (art. 2.12 and 4.1
-are not modelled). -/
+What box 1 and box 3 cannot absorb reduces the box 2 income (art. 6.2 lid 3, art. 4.12), and so
+the verzamelinkomen. `Aangifte.inkomenAanmerkelijkBelang` is the box 2 income BEFORE the aftrek;
+`Aangifte.belastingAanmerkelijkBelang` stays an input, which the caller computes on
+`inkomenAanmerkelijkBelangNaAftrek`. -/
 
 /-- The part of the persoonsgebonden aftrek that box 3 absorbs: box 3 income before the aftrek
 minus the belastbaar inkomen uit sparen en beleggen after it.
@@ -325,10 +332,10 @@ uitgesloten en schulden die zijn aangegaan in verband met een eigen woning, doch
 de eigenwoningschuld, bedoeld in artikel 3.119a, in aanmerking genomen bij de bepaling van het
 belastbare inkomen uit sparen en beleggen;»
 The home debts minus the eigenwoningschuld, both from `Aangifte.schuldenEigenWoning`; nil without
-that input. Model choice: an eigenwoningschuld above the debts (impossible by art. 3.119a lid 1,
-which takes the eigenwoningschuld from those debts) gives nil, not a negative debt. The first
-group of lid 3 a (debts whose interest a specific rule excludes) is not covered; the caller puts
-those in `vermogen.schulden`. -/
+that input. The first group of lid 3 a (debts whose interest a specific rule excludes) is not
+covered; the caller puts those in `vermogen.schulden`.
+Model choice: an eigenwoningschuld above the debts (impossible by art. 3.119a lid 1) gives nil, not
+a negative debt. -/
 @[artikel "Wet IB 2001" "2.14 lid 3 a",
   modelkeuze "eigenwoningschuld boven de woningschulden telt als nihil"]
 def schuldEigenWoningInBox3 : Euro :=
@@ -337,22 +344,80 @@ def schuldEigenWoningInBox3 : Euro :=
   | some (schulden, eigenwoningschuld) => voorZoverMeerDan schulden eigenwoningschuld
 
 /-- Box 3 wealth on the peildatum with the home debt of art. 2.14 lid 3 a added to the other
-debts, before the threshold of art. 5.3 lid 3 f. So the excess home debt and the other debts
-share one € 3.800 threshold (`schuldenInAanmerking_metSchuldEigenWoningInBox3`). -/
+debts, before the threshold of art. 5.3 lid 3 f, so both share one € 3.800 threshold. -/
 @[artikel "Wet IB 2001" "2.14 lid 3 a, 5.3 lid 3"]
 def vermogenSparenEnBeleggen : Box3.Vermogen :=
   { a.vermogen with schulden := a.vermogen.schulden + schuldEigenWoningInBox3 a }
 
 /-- The return with art. 2.14 lid 3 a applied: the home debt that is not eigenwoningschuld moves
 into the box 3 debts (`vermogenSparenEnBeleggen`) and the input is cleared, so applying it twice
-changes nothing more (`metSchuldEigenWoningInBox3_idempotent`). Every assessment function
-(`verschuldigd`, ...) applied to the result sees the debt
-in box 3. Two inputs stay as the caller gave them: the interest on the moved debt does not belong in
-the aftrekbare kosten of `eigenWoning` (art. 3.120 lid 1 a), and in the tegenbewijsregeling it is a
-negative regular benefit that must already be in `werkelijkRendement` (art. 5.27 lid 2 a). -/
+changes nothing more. Two inputs stay as the caller gave them: the interest on the moved debt does
+not belong in the aftrekbare kosten of `eigenWoning` (art. 3.120 lid 1 a), and in the
+tegenbewijsregeling it is a negative regular benefit that must already be in `werkelijkRendement`
+(art. 5.27 lid 2 a). -/
 @[artikel "Wet IB 2001" "2.14 lid 3 a"]
 def Aangifte.metSchuldEigenWoningInBox3 : Aangifte :=
   { a with vermogen := vermogenSparenEnBeleggen a, schuldenEigenWoning := none }
+
+/-! ## Helpers -/
+
+/-- The persoonsgebonden aftrek that box 1 and box 3 leave is never negative (art. 6.2 lid 1
+to 3). -/
+lemma restantPersoonsgebondenAftrek_nonneg : 0 ≤ restantPersoonsgebondenAftrek j a := by
+  unfold restantPersoonsgebondenAftrek persoonsgebondenAftrekSparenEnBeleggen
+    belastbaarInkomenSparenEnBeleggen Box3.belastbaarInkomenSparenEnBeleggen verminderdTotNihil
+  have := le_max_right 0
+    (Box3.inkomenVoorPersoonsgebondenAftrek (voordeelSparenEnBeleggen j a) a.werkelijkRendement
+      - (a.persoonsgebondenAftrek - persoonsgebondenAftrekBox1 j a))
+  linarith
+
+/-- Box 2 absorbs between nil and what box 1 and box 3 left (art. 6.2 lid 3). -/
+lemma persoonsgebondenAftrekAanmerkelijkBelang_bounds :
+    0 ≤ persoonsgebondenAftrekAanmerkelijkBelang j a ∧
+      persoonsgebondenAftrekAanmerkelijkBelang j a ≤ restantPersoonsgebondenAftrek j a :=
+  ⟨le_min (restantPersoonsgebondenAftrek_nonneg j a) (le_max_left _ _), min_le_left _ _⟩
+
+/-- Without box 2 income the box 2 part of the verzamelinkomen is nil, whatever the
+persoonsgebonden aftrek (art. 2.18, 6.2 lid 3). -/
+@[simp] lemma inkomenAanmerkelijkBelangNaAftrek_of_zero (h : a.inkomenAanmerkelijkBelang = 0) :
+    inkomenAanmerkelijkBelangNaAftrek j a = 0 := by
+  simp [inkomenAanmerkelijkBelangNaAftrek, persoonsgebondenAftrekAanmerkelijkBelang, h,
+    restantPersoonsgebondenAftrek_nonneg]
+
+/-- The verzamelinkomen is box 1 plus box 2 plus box 3 income minus the part of the
+persoonsgebonden aftrek that box 2 absorbs (art. 2.18, 6.2 lid 3). -/
+lemma verzamelinkomen_eq :
+    verzamelinkomen j a
+      = inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang
+        + belastbaarInkomenSparenEnBeleggen j a - persoonsgebondenAftrekAanmerkelijkBelang j a := by
+  unfold verzamelinkomen inkomenAanmerkelijkBelangNaAftrek
+  ring
+
+/-- The home debt that moves to box 3 is never negative (art. 2.14 lid 3 a). -/
+lemma schuldEigenWoningInBox3_nonneg : 0 ≤ schuldEigenWoningInBox3 a := by
+  unfold schuldEigenWoningInBox3
+  split
+  · exact le_refl 0
+  · exact le_max_left _ _
+
+/-- The home debt that is not eigenwoningschuld and the other box 3 debts share one threshold:
+the debts that count are the part of their sum above € 3.800 (€ 7.600 for partners) (art. 2.14
+lid 3 a, 5.3 lid 3 f). -/
+lemma schuldenInAanmerking_metSchuldEigenWoningInBox3 (s : Box3.Situatie) :
+    Box3.schuldenInAanmerking j.box3 s a.metSchuldEigenWoningInBox3.vermogen
+      = voorZoverMeerDan (a.vermogen.schulden + schuldEigenWoningInBox3 a)
+          (Box3.schuldendrempelVan j.box3 s) :=
+  rfl
+
+/-- Box 3 depends on the wealth only through the bank balances, the other assets and the debts
+that count. -/
+lemma voordeelUitSparenEnBeleggen_congr (p : Box3.Parameters) {v w : Box3.Vermogen}
+    (hb : v.banktegoeden = w.banktegoeden) (ho : v.overigeBezittingen = w.overigeBezittingen)
+    (hs : Box3.schuldenInAanmerking p .zonderPartner v
+      = Box3.schuldenInAanmerking p .zonderPartner w) :
+    Box3.voordeelUitSparenEnBeleggen p v = Box3.voordeelUitSparenEnBeleggen p w := by
+  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage,
+    Box3.rendement, Box3.grondslagSparenEnBeleggen, Box3.rendementsgrondslag, hb, ho, hs]
 
 /-! ## Consistency of the parameters that two modules both carry -/
 
@@ -376,32 +441,6 @@ theorem jaar2025_consistent :
 
 /-! ## Art. 6.2 lid 3: properties -/
 
-/-- The persoonsgebonden aftrek that box 1 and box 3 leave is never negative, whatever the
-inputs (art. 6.2 lid 1 to 3). -/
-theorem restantPersoonsgebondenAftrek_nonneg : 0 ≤ restantPersoonsgebondenAftrek j a := by
-  unfold restantPersoonsgebondenAftrek persoonsgebondenAftrekSparenEnBeleggen
-    belastbaarInkomenSparenEnBeleggen Box3.belastbaarInkomenSparenEnBeleggen verminderdTotNihil
-  have := le_max_right 0
-    (Box3.inkomenVoorPersoonsgebondenAftrek (voordeelSparenEnBeleggen j a) a.werkelijkRendement
-      - (a.persoonsgebondenAftrek - persoonsgebondenAftrekBox1 j a))
-  linarith
-
-/-- Box 2 absorbs a part of the persoonsgebonden aftrek between nil and what box 1 and box 3
-left (art. 6.2 lid 3). -/
-theorem persoonsgebondenAftrekAanmerkelijkBelang_bounds :
-    0 ≤ persoonsgebondenAftrekAanmerkelijkBelang j a ∧
-      persoonsgebondenAftrekAanmerkelijkBelang j a ≤ restantPersoonsgebondenAftrek j a :=
-  ⟨le_min (restantPersoonsgebondenAftrek_nonneg j a) (le_max_left _ _), min_le_left _ _⟩
-
-/-- The verzamelinkomen is the plain sum of box 1, box 2 and box 3 income minus the part of the
-persoonsgebonden aftrek that box 2 absorbs (art. 2.18, 6.2 lid 3). -/
-theorem verzamelinkomen_eq :
-    verzamelinkomen j a
-      = inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang + belastbaarInkomenSparenEnBeleggen j a
-        - persoonsgebondenAftrekAanmerkelijkBelang j a := by
-  unfold verzamelinkomen inkomenAanmerkelijkBelangNaAftrek
-  ring
-
 /-- Without box 2 income, or when box 1 and box 3 absorb the whole persoonsgebonden aftrek,
 art. 6.2 lid 3 takes nothing from box 2 (art. 6.2 lid 3, 4.12). -/
 theorem inkomenAanmerkelijkBelangNaAftrek_eq_of
@@ -410,25 +449,16 @@ theorem inkomenAanmerkelijkBelangNaAftrek_eq_of
   have hb := persoonsgebondenAftrekAanmerkelijkBelang_bounds j a
   have h0 : persoonsgebondenAftrekAanmerkelijkBelang j a = 0 := by
     rcases h with h | h
-    · have : persoonsgebondenAftrekAanmerkelijkBelang j a ≤ max 0 a.inkomenAanmerkelijkBelang :=
-        min_le_right _ _
-      rw [max_eq_left h] at this
-      linarith
+    · exact le_antisymm ((min_le_right _ _).trans (max_eq_left h).le) hb.1
     · linarith
-  unfold inkomenAanmerkelijkBelangNaAftrek
-  rw [h0, sub_zero]
-
-/-- Without box 2 income the box 2 part of the verzamelinkomen is nil, whatever the
-persoonsgebonden aftrek (art. 2.18, 6.2 lid 3). -/
-@[simp] theorem inkomenAanmerkelijkBelangNaAftrek_of_zero (h : a.inkomenAanmerkelijkBelang = 0) :
-    inkomenAanmerkelijkBelangNaAftrek j a = 0 := by
-  rw [inkomenAanmerkelijkBelangNaAftrek_eq_of j a (Or.inl h.le), h]
+  rw [inkomenAanmerkelijkBelangNaAftrek, h0, sub_zero]
 
 /-- Art. 6.2 lid 3 never raises the verzamelinkomen above the plain sum of the three boxes
 (art. 2.18, 6.2 lid 3). -/
 theorem verzamelinkomen_le :
     verzamelinkomen j a
-      ≤ inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang + belastbaarInkomenSparenEnBeleggen j a := by
+      ≤ inkomenWerkEnWoning j a + a.inkomenAanmerkelijkBelang
+        + belastbaarInkomenSparenEnBeleggen j a := by
   rw [verzamelinkomen_eq]
   linarith [(persoonsgebondenAftrekAanmerkelijkBelang_bounds j a).1]
 
@@ -447,11 +477,9 @@ theorem persoonsgebondenAftrek_volledig_benut
     (h : restantPersoonsgebondenAftrek j a ≤ a.inkomenAanmerkelijkBelang) :
     persoonsgebondenAftrekBox1 j a + persoonsgebondenAftrekSparenEnBeleggen j a
       + persoonsgebondenAftrekAanmerkelijkBelang j a = a.persoonsgebondenAftrek := by
-  have h1 : persoonsgebondenAftrekAanmerkelijkBelang j a = restantPersoonsgebondenAftrek j a := by
-    unfold persoonsgebondenAftrekAanmerkelijkBelang
-    exact min_eq_left (le_trans h (le_max_right _ _))
-  rw [h1]
-  unfold restantPersoonsgebondenAftrek
+  have h1 : persoonsgebondenAftrekAanmerkelijkBelang j a = restantPersoonsgebondenAftrek j a :=
+    min_eq_left (le_trans h (le_max_right _ _))
+  rw [h1, restantPersoonsgebondenAftrek]
   ring
 
 /-- A taxpayer with € 10.000 of box 1 income, € 100.000 of box 2 income and € 50.000 of
@@ -472,19 +500,6 @@ theorem verzamelinkomen_box2_voorbeeld :
 
 /-! ## Art. 2.14 lid 3 a: properties -/
 
-/-- The home debt that moves to box 3 is never negative (art. 2.14 lid 3 a). -/
-theorem schuldEigenWoningInBox3_nonneg : 0 ≤ schuldEigenWoningInBox3 a := by
-  unfold schuldEigenWoningInBox3
-  split
-  · exact le_refl 0
-  · exact le_max_left _ _
-
-/-- Without the home-debt input the box 3 wealth is unchanged (art. 2.14 lid 3 a). -/
-theorem metSchuldEigenWoningInBox3_zonder (h : a.schuldenEigenWoning = none) :
-    a.metSchuldEigenWoningInBox3.vermogen = a.vermogen := by
-  have h0 : schuldEigenWoningInBox3 a = 0 := by simp [schuldEigenWoningInBox3, h]
-  simp only [Aangifte.metSchuldEigenWoningInBox3, vermogenSparenEnBeleggen, h0, add_zero]
-
 /-- Applying art. 2.14 lid 3 a a second time changes nothing: the home debt is moved once. -/
 theorem metSchuldEigenWoningInBox3_idempotent :
     a.metSchuldEigenWoningInBox3.metSchuldEigenWoningInBox3 = a.metSchuldEigenWoningInBox3 := by
@@ -497,25 +512,6 @@ theorem metSchuldEigenWoningInBox3_box1 :
     inkomenWerkEnWoning j a.metSchuldEigenWoningInBox3 = inkomenWerkEnWoning j a ∧
       heffingBox1 j a.metSchuldEigenWoningInBox3 = heffingBox1 j a :=
   ⟨rfl, rfl⟩
-
-/-- The home debt that is not eigenwoningschuld and the other box 3 debts share one threshold:
-the debts that count are the part of their sum above € 3.800 (€ 7.600 for partners) (art. 2.14
-lid 3 a, 5.3 lid 3 f). -/
-theorem schuldenInAanmerking_metSchuldEigenWoningInBox3 (s : Box3.Situatie) :
-    Box3.schuldenInAanmerking j.box3 s a.metSchuldEigenWoningInBox3.vermogen
-      = voorZoverMeerDan (a.vermogen.schulden + schuldEigenWoningInBox3 a)
-          (Box3.schuldendrempelVan j.box3 s) :=
-  rfl
-
-/-- Box 3 depends on the wealth only through the bank balances, the other assets and the debts
-that count. -/
-theorem voordeelUitSparenEnBeleggen_congr (p : Box3.Parameters) {v w : Box3.Vermogen}
-    (hb : v.banktegoeden = w.banktegoeden) (ho : v.overigeBezittingen = w.overigeBezittingen)
-    (hs : Box3.schuldenInAanmerking p .zonderPartner v
-      = Box3.schuldenInAanmerking p .zonderPartner w) :
-    Box3.voordeelUitSparenEnBeleggen p v = Box3.voordeelUitSparenEnBeleggen p w := by
-  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage,
-    Box3.rendement, Box3.grondslagSparenEnBeleggen, Box3.rendementsgrondslag, hb, ho, hs]
 
 /-- Home debt that is not eigenwoningschuld changes nothing in box 3 as long as it and the other
 box 3 debts together stay within the threshold (€ 3.800 in 2026): the voordeel uit sparen en

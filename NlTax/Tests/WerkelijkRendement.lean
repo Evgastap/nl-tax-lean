@@ -8,23 +8,26 @@ Official worked examples, kernel-checked. Sources:
   3.7 and 8.1, examples 1–4 and 9–13, and the article notes (example 14). The MvT computes with
   the bill's flat 36% («Er is gerekend met [...] een vlak belastingtarief van 36%, een
   vastgoedbijtelling van 3,35%, een heffingsvrij resultaat van € 1.800 en een verliesdrempel van
-  € 500»), so those tests use `pMvT`. The tax tests of examples 10, 11 and 13 also give the
-  result under the adopted table (`pAangenomen`, Belastingplan 2027 art. LXIA); those figures are
-  hand computations (also in the research notes), not official numbers.
-* [Novelle] memorie van toelichting Novelle uitbreiding vermogenswinstbelasting box 3, Kamerstuk
-  37 053 nr. 3 (the "Henk" average-cost example).
+  € 500»), so those tests use `pMvT`. Examples 10, 11 and 13 also give the tax under the adopted
+  table (`pAangenomen`); those figures are hand computations, not official numbers.
+* [Novelle] MvT Novelle uitbreiding vermogenswinstbelasting box 3, Kamerstuk 37 053 nr. 3 (the
+  "Henk" average-cost example).
 * [Nota 37 022] nota naar aanleiding van het verslag, Belastingplan 2027, Kamerstuk 37 022, E, table
   «Overzicht van de verschuldigde belasting bij verscheidene huishoudtypen en
   vermogensverdelingen» (35,5% / 38,5% versus 36%).
 * [Nota 37 053 D] nota naar aanleiding van het verslag, novelle, Kamerstuk 37 053, D, question of
   the PRO group (crypto held directly).
+* Fiscale informatie 2026 and 2027 of the Belastingdienst (the cash exemption).
 
-The MvT's year labels are off in examples 11 and 12 (example 11 is about 2029 but says «Belasting
-box 3 over 2028»; example 12 is about 2030 but says 2029); the amounts are not affected.
+Left out: the novelle moved all financial instruments to realisation taxation, so MvT examples 1,
+4, 11 and 12, which apply yearly accrual to shares, check only the accrual arithmetic of 5.8.
 
-The novelle moved all financial instruments to realisation taxation. MvT examples 1, 4, 11 and 12
-apply yearly accrual to shares; those tests check the accrual arithmetic of 5.8 only, and the
-labels say so.
+Where the official figures differ:
+* The MvT's year labels are off in examples 11 and 12 (11 is about 2029 but says «Belasting box 3
+  over 2028»; 12 is about 2030 but says 2029); the amounts are not affected.
+* Example 12 prints a taxable income of € 0 where art. 5.1 gives −19.090 (`mvt12`).
+* Nota 37 022 prints 16.449 for partners with 51.000; the table gives 16.827
+  (`nota37022_partners_51000`).
 -/
 
 namespace NlTax.WerkelijkRendement.Tests
@@ -115,11 +118,11 @@ theorem mvt4 :
 
 /-! ## MvT example 9 (Alex, mixed use of a home) -/
 
-/-- [MvT] ex. 9: WOZ 300.000, let for half of 2028 (183 of 366 days) for 15.000. Half a year is not «nagenoeg
-geheel» (MvT 90% test). The vastgoedbijtelling is «€ 10.050 (3,35% x € 300.000)»; the rent is
-higher, so «vindt bij Alex een heffing plaats over € 15.000», less maintenance 2.000: 13.000. The
-improvement of 4.000 does not enter the year's result; it raises the acquisition price (5.25
-lid 2). -/
+/-- [MvT] ex. 9: WOZ 300.000, let for half of 2028 (183 of 366 days) for 15.000. Half a year is not
+«nagenoeg geheel» (MvT 90% test). The vastgoedbijtelling is «€ 10.050 (3,35% x € 300.000)»; the
+rent is higher, so «vindt bij Alex een heffing plaats over € 15.000», less maintenance 2.000:
+13.000. The improvement of 4.000 does not enter the year's result; it raises the acquisition price
+(5.25 lid 2). -/
 theorem mvt9 :
     nagenoegGeheelVerhuurd 183 366 366 = false ∧
       vastgoedbijtelling pAangenomen
@@ -149,9 +152,9 @@ theorem mvt10_inkomen :
       belastbaarInkomen 2180 0 = 2180 := by decide +kernel
 
 /-- [MvT] ex. 10, tax at the MvT's 36%: «€ 784 (= € 2.180 x 36%)». Exact 784,80; the MvT cuts it
-to whole euros (practice helper `belastingAfgerond`, not law). -/
+to whole euros (`heleEuroOmlaag`, practice, not law). -/
 theorem mvt10_belasting36 :
-    belasting pMvT 2180 = 784.8 ∧ belastingAfgerond pMvT 2180 = 784 := by decide +kernel
+    belasting pMvT 2180 = 784.8 ∧ heleEuroOmlaag (belasting pMvT 2180) = 784 := by decide +kernel
 
 /-- Example 10 under the adopted table (35,5%): 773,90 (own computation, not in the MvT). -/
 theorem mvt10_belastingAangenomen : belasting pAangenomen 2180 = 773.9 := by decide +kernel
@@ -173,7 +176,7 @@ theorem mvt11_inkomen :
 /-- [MvT] ex. 11, tax at 36%: «€ 8.704 (= 36% x € 24.180)», exact 8.704,80 cut to whole euros. The
 carried loss is used up. Under the adopted table: 8.583,90 (own computation). -/
 theorem mvt11_belasting :
-    belasting pMvT 24180 = 8704.8 ∧ belastingAfgerond pMvT 24180 = 8704 ∧
+    belasting pMvT 24180 = 8704.8 ∧ heleEuroOmlaag (belasting pMvT 24180) = 8704 ∧
       (jaar pMvT ⟨25000⟩ 50980).1 = 8704.8 ∧
       (jaar pMvT ⟨25000⟩ 50980).2.teVerrekenenVerliezen = 0 ∧
       belasting pAangenomen 24180 = 8583.9 := by decide +kernel
@@ -258,9 +261,9 @@ theorem henk_2029 :
         { reguliereVoordelen := 50, verschuldigdeRente := 0, vervreemdingsvoordelen := 0 } = 50 := by
   decide +kernel
 
-/-- [Novelle] In 2030 Henk sells 1 share for 1.700 and receives 40 dividend: gain 300 (the
-row of taxed realised gains in the MvT's table), benefit «in 2030 € 340», total 390; the remaining 2 shares keep «een
-gemiddelde verkrijgingsprijs van € 1.400» (5.26 lid 2). -/
+/-- [Novelle] In 2030 Henk sells 1 share for 1.700 and receives 40 dividend: gain 300 (the row of
+taxed realised gains in the MvT's table), benefit «in 2030 € 340», total 390; the remaining 2
+shares keep «een gemiddelde verkrijgingsprijs van € 1.400» (5.26 lid 2). -/
 theorem henk_2030 :
     (((Positie.bijAanvang 1 1000).verkrijg 2 (2 * verkrijgingsprijs 1600 0)).vervreemd 1
         (overdrachtsprijs 1700 0)).1 = 300 ∧
@@ -278,8 +281,8 @@ theorem henk_2030 :
 /-! ## Nota 37 022 (Belastingplan 2027): the adopted table 35,5% / 38,5% against 36%
 
 The table gives, per household, the box 3 profit, the taxable box 3 profit, the tax at 36% and the
-tax with the amendment that became the adopted table. Single persons get € 1.800, partners € 3.600 (5.2 lid 3); the table then taxes all of a
-partner household's income with one person. -/
+tax with the amendment that became the adopted table. Single persons get € 1.800, partners € 3.600
+(5.2 lid 3); the table then taxes all of a partner household's income with one person. -/
 
 /-- [Nota 37 022] single with € 100.000 savings, box 3 profit 1.500: taxable 0, tax 0 under both
 tables (a profit below the heffingsvrij resultaat costs nothing). -/
@@ -303,8 +306,7 @@ theorem nota37022_partners_21000 :
 reproduced. NOT reproduced: the table's new-rate figure 16.449, which the theorem refutes.
 35,5% × 47.400 = 16.827 exactly (hand computation, not an official figure); no split between the
 partners changes that (both halves stay below € 60.000). Diagnosis: an error in the official
-table (its own difference column, −615 = 16.449 − 17.064, carries the same wrong figure); the
-notes reached the same conclusion. -/
+table (its own difference column, −615 = 16.449 − 17.064, carries the same wrong figure). -/
 theorem nota37022_partners_51000 :
     gezamenlijkInkomenVoorAftrek pAangenomen 51000 0 = 47400 ∧
       belasting pMvT 47400 = 17064 ∧ belasting pAangenomen 47400 = 16827 ∧
@@ -342,9 +344,9 @@ theorem nota37022_omslagpunt :
 /-- [Nota 37 053 D] crypto held directly, 20.000 on 1 January 2029, doubles in 2029 and halves in
 2030. The PRO group says the holder pays «ruim € 6.400» over 2029; the government does not dispute
 the amount, and confirms there is no carry-back. Exact: 35,5% × 18.200 = 6.461 in 2029, nil in
-2030, with a loss of 19.500 carried forward although the two-year return is nil. The 2030 figures follow
-the adopted text; the government's answer assumes a further law for 2030 (step-up and realisation
-taxation), under which that loss would count only on sale. -/
+2030, with a loss of 19.500 carried forward although the two-year return is nil. The 2030 figures
+follow the adopted text; the government's answer assumes a further law for 2030 (step-up and
+realisation taxation), under which that loss would count only on sale. -/
 theorem nota37053D_crypto :
     resultaatBezittingenEnSchulden
         { saldoBegin := 20000, saldoEinde := 40000, stortingen := 0, onttrekkingen := 0,
@@ -397,32 +399,14 @@ taxable income of −1.000 gives a tax of −355; this model's `belasting` gives
 theorem tabel_letterlijk_negatief :
     tabel tariefAangenomen (-1000) = -355 ∧ belasting pAangenomen (-1000) = 0 := by decide +kernel
 
-/-- Notes example (research notes section 6.1, own computation, not official): a home with WOZ
-400.000, business-like rent 6.000, no costs, adopted rates. Let for at least 90% of the year: tax
-1.491; let just under 90% with the same rent: the vastgoedbijtelling of 13.400 applies, tax 4.118.
-One day of letting changes the tax by 2.627. -/
-theorem notities_negentigProcentKlif :
-    belasting pAangenomen (inkomen pAangenomen (resultaat 0
-        (resultaatOnroerendeZaak pAangenomen
-          { waarde := 400000, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
-            reguliereVoordelen := 6000, verhuurdNagenoegGeheel := nagenoegGeheelVerhuurd 328 365 365,
-            vervreemdingsvoordeel := 0 }) 0 0) 0) = 1491 ∧
-      belasting pAangenomen (inkomen pAangenomen (resultaat 0
-        (resultaatOnroerendeZaak pAangenomen
-          { waarde := 400000, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
-            reguliereVoordelen := 6000, verhuurdNagenoegGeheel := nagenoegGeheelVerhuurd 327 365 365,
-            vervreemdingsvoordeel := 0 }) 0 0) 0) = 4118 := by decide +kernel
-
 /-! ## Added rules: small cash, deemed disposals, options, deceased partner, verzamelinkomen
 
-For the cash exemption the Belastingdienst prints a worked example under the identically worded art.
-5.10 d of the law in force (Fiscale informatie 2026 and 2027); it is checked below. For the other
-rules no official worked example with figures was found in the MvT (36 748 nr. 3), the nota's (36 748
-nr. 6, F, H; 37 053 D, G) or the MvT of the novelle (37 053 nr. 3). (The example in nota nr. 6 of a
-taxpayer who dies, Joep, is about the end of a usufruct, 5.27, which is not modelled.) Those tests
-check the rules as the MvT and the nota state them, for all inputs. The one figure that combines an
-official example with an official rule (verzamelinkomen of example 11) is labelled as such: the MvT
-does not print it. -/
+The cash exemption has an official worked example under the identically worded art. 5.10 d of the
+law in force (Fiscale informatie 2026 and 2027). For the other rules no official example with
+figures was found (MvT 36 748 nr. 3; nota's 36 748 nr. 6, F, H and 37 053 D, G; MvT 37 053 nr. 3;
+the Joep example of nota nr. 6 is about usufruct, 5.27, not modelled), so those tests check the
+rules as the MvT and the nota state them, for all inputs. The 90% letting cliff with figures is
+`Theorems.WerkelijkRendementExtra.klif_woning_400000`. -/
 
 /-- [36 748 A, art. I onderdeel R, art. 5.56 d] prints «€ 661» and, for partners, «€ 1.322»;
 [nota 36 748 nr. 6]: «De vrijstelling geldt tot een bedrag van € 661 (bedrag 2025).», which is the
@@ -479,13 +463,7 @@ theorem mvt_529_optie_waardeloos {n : ℚ} (hn : n ≠ 0) (c : Euro) :
       (Positie.fictiefVervreemd ⟨n, c⟩ n 0).2 = ⟨0, 0⟩ := by
   simp only [Positie.fictiefVervreemd, Positie.vervreemd, Positie.gemiddeldeVerkrijgingsprijs,
     vervreemdingsvoordeel, overdrachtsprijs, sub_zero, Positie.mk.injEq]
-  constructor
-  · field_simp
-    ring
-  · constructor
-    · ring
-    · field_simp
-      ring
+  refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> ring
 
 /-- [MvT 36 748 nr. 3, on art. 5.29 lid 2]: the writer's gain is «vastgesteld op het bedrag van de
 overdrachtsprijs van de koopoptie» and «De verkrijgingsprijs van de onderliggende aandelen of
@@ -529,9 +507,9 @@ theorem mvt_218_voorbeeld11 :
     inkomen pMvT 50980 0 = 49180 ∧ belastbaarInkomen 49180 25000 = 24180 ∧
       verzamelinkomen 0 0 (inkomen pMvT 50980 0) 0 = 49180 := by decide +kernel
 
-/-- [Nota 36 748 nr. 6]: «Bij het bepalen van het verzamelinkomen wordt het negatieve box 3-inkomen uit
-het betreffende kalenderjaar meegerekend en in voorkomend geval gesaldeerd met eventuele positieve
-inkomens uit box 1 of box 2.» For every result `r ≤ 0`, box 1 income `w` and box 2 income `ab`, the
+/-- [Nota 36 748 nr. 6]: «Bij het bepalen van het verzamelinkomen wordt het negatieve box 3-inkomen
+uit het betreffende kalenderjaar meegerekend en in voorkomend geval gesaldeerd met eventuele
+positieve inkomens uit box 1 of box 2.» For every result `r ≤ 0`, box 1 income `w` and box 2 income `ab`, the
 verzamelinkomen is `w + ab + r`: the whole negative amount counts, without the € 500 of 5.65. -/
 theorem nota6_negatief_inkomen_telt_mee {r : Euro} (hr : r ≤ 0) (w ab : Euro) :
     verzamelinkomen w ab (inkomen pAangenomen r 0) 0 = w + ab + r := by

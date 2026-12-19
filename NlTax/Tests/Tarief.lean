@@ -8,10 +8,12 @@ and error ids `E..` are those of `(working notes, not published)`; the tariff no
 `(working notes, not published)`.
 
 Exact values come from the statute functions. When the official figure is a rounded number, the
-test applies a practice helper (`heleEuroNaarBeneden`, `heleEuroNaarBoven`, `…Afgerond`), which
-is Belastingdienst practice and not law. Official figures that the statute does not give are kept
-as comments with the exact gap and a diagnosis, next to a kernel-checked statement of what the
-statute gives.
+test applies a practice helper of `NlTax.Basic` (`heleEuroOmlaag`, `heleEuroOmhoog`). That is
+Belastingdienst practice and not law: «Rond alle bedragen af op hele euro's. U mag afronden in uw
+voordeel.» (toelichting C-biljet 2025 [S20]). Tax plus premium is rounded once, at the end; the
+Belastingdienst's own chain is not documented (its 2025 worksheet rounds each line, which can
+differ by a euro). Official figures that the statute does not give are kept as comments with the
+exact gap and a diagnosis, next to a kernel-checked statement of what the statute gives.
 
 Groups:
 1. Kolom III as printed (observation about Belastingplan 2026 art. XLVI)
@@ -88,42 +90,40 @@ Observation (testcases.md 1.1, tarief.md 2.2): each printed kolom III amount is 
 tax at the boundary below it, rounded down to whole euros. Belastingplan 2026 art. XLVI does not
 mention rounding, so the module uses the printed amounts and these checks only confirm them. -/
 
--- Art. 2.10 (2026): 3.149 = ⌊8,10% × 38.883⌋ and 18.001 = ⌊3.149 + 37,56% × 39.543⌋.
-example : belastingWerkEnWoning tarief2026 38883 = 3149.523 := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2026 38883)
+-- Art. 2.10 (2026): 3.149 = ⌊3.149,523⌋ and 18.001 = ⌊18.001,3508⌋. The exact amounts are
+-- `tax_2026_at_38883` and `tax_2026_at_78426` in `NlTax.Theorems.Tarief`.
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2026 38883)
     = tarief2026.bedragTweedeSchijf := by decide +kernel
-example : belastingWerkEnWoning tarief2026 78426 = 18001.3508 := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2026 78426)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2026 78426)
     = tarief2026.bedragDerdeSchijf := by decide +kernel
--- Art. 2.10a (2026): 3.330 and 17.341.
+-- Art. 2.10a (2026): 3.330 = ⌊3.330,963⌋ and 17.341 = ⌊17.341,0068⌋.
 example : belastingWerkEnWoning tarief2026Voor1946 41123 = 3330.963 := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2026Voor1946 41123)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2026Voor1946 41123)
     = tarief2026Voor1946.bedragTweedeSchijf := by decide +kernel
 example : belastingWerkEnWoning tarief2026Voor1946 78426 = 17341.0068 := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2026Voor1946 78426)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2026Voor1946 78426)
     = tarief2026Voor1946.bedragDerdeSchijf := by decide +kernel
 -- Art. 2.10 and 2.10a (2025): 3.140, 17.523, 3.309, 16.919.
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025 38441)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2025 38441)
     = tarief2025.bedragTweedeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025 76817)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2025 76817)
     = tarief2025.bedragDerdeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025Voor1946 40502)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2025Voor1946 40502)
     = tarief2025Voor1946.bedragTweedeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025Voor1946 76817)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2025Voor1946 76817)
     = tarief2025Voor1946.bedragDerdeSchijf := by decide +kernel
 -- The same holds for the adopted 2027 tables (testcases.md 1.1, 2027 status).
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2027Aangenomen 39337)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Aangenomen 39337)
     = tarief2027Aangenomen.bedragTweedeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2027Aangenomen 80819)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Aangenomen 80819)
     = tarief2027Aangenomen.bedragDerdeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2027Voor1946Aangenomen 41763)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946Aangenomen 41763)
     = tarief2027Voor1946Aangenomen.bedragTweedeSchijf := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2027Voor1946Aangenomen 80819)
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946Aangenomen 80819)
     = tarief2027Voor1946Aangenomen.bedragDerdeSchijf := by decide +kernel
--- So the table drops by 0,523 just above 38.883 (tarief.md 2.2): T(38.884) < T(38.883).
+-- So the table drops by 0,523 just above 38.883 (tarief.md 2.2): T(38.884) < T(38.883) = 3.149,523
+-- (`tax_table_2026_not_monotone`).
 example : belastingWerkEnWoning tarief2026 38884 = 3149.3756 := by decide +kernel
-example : belastingWerkEnWoning tarief2026 38884 < belastingWerkEnWoning tarief2026 38883 := by
-  decide +kernel
 -- Art. 10.2a: the lid 2 percentage is the third minus the second percentage of kolom IV.
 example : tarief2026.percentageTariefsaanpassing
     = tarief2026.percentageDerdeSchijf - tarief2026.percentageTweedeSchijf := by decide +kernel
@@ -177,57 +177,17 @@ age; all twelve values follow (8,10% plus the rounded premium percentage). `bere
 counts from `m = 0` for January. -/
 
 -- [S2] 2026: 17,85 19,34 20,83 22,32 23,81 25,30 26,80 28,29 29,78 31,27 32,76 34,25.
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 0)
-    = pct 17.85 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 1)
-    = pct 19.34 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 2)
-    = pct 20.83 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 3)
-    = pct 22.32 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 4)
-    = pct 23.81 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 5)
-    = pct 25.30 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 6)
-    = pct 26.80 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 7)
-    = pct 28.29 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 8)
-    = pct 29.78 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 9)
-    = pct 31.27 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 10)
-    = pct 32.76 := by decide +kernel
-example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 11)
-    = pct 34.25 := by decide +kernel
+example : (List.finRange 12).map (fun m =>
+      tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand m))
+    = [17.85, 19.34, 20.83, 22.32, 23.81, 25.30,
+       26.80, 28.29, 29.78, 31.27, 32.76, 34.25].map pct := by decide +kernel
 
--- [S1] 2025 row, all twelve: 17,92 19,41 20,90 22,39 23,88 25,37 26,87 28,36 29,85 31,34 32,83
--- 34,32 (this page rounded down in 2025).
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 0)
-    = pct 17.92 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 1)
-    = pct 19.41 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 2)
-    = pct 20.90 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 3)
-    = pct 22.39 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 4)
-    = pct 23.88 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 5)
-    = pct 25.37 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 6)
-    = pct 26.87 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 7)
-    = pct 28.36 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 8)
-    = pct 29.85 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 9)
-    = pct 31.34 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 10)
-    = pct 32.83 := by decide +kernel
-example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand 11)
-    = pct 34.32 := by decide +kernel
+-- [S1] 2025 row: 17,92 19,41 20,90 22,39 23,88 25,37 26,87 28,36 29,85 31,34 32,83 34,32 (this
+-- page rounded down in 2025).
+example : (List.finRange 12).map (fun m =>
+      tarief2025.percentageEersteSchijf + premiepercentage premies2025 (.bereiktInMaand m))
+    = [17.92, 19.41, 20.90, 22.39, 23.88, 25.37,
+       26.87, 28.36, 29.85, 31.34, 32.83, 34.32].map pct := by decide +kernel
 
 /-! Not reproduced (E2): the [S1] page prints for 2026 April 22,33, May 23,82, June 25,31,
 October 31,28, November 32,77 and December 34,26. The law (Regeling Wfsv art. 2.6, «afgerond op
@@ -237,24 +197,9 @@ the blended premium half up. The examples below show both: the statute value dif
 and half-up rounding of the exact blend gives the [S1] figure. -/
 example : tarief2026.percentageEersteSchijf + premiepercentage premies2026 (.bereiktInMaand 3)
     ≠ pct 22.33 := by decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 3 / 12) = pct 22.33 := by
-  decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 4 / 12) = pct 23.82 := by
-  decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 5 / 12) = pct 25.31 := by
-  decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 9 / 12) = pct 31.28 := by
-  decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 10 / 12) = pct 32.77 := by
-  decide +kernel
-example : tarief2026.percentageEersteSchijf
-    + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 11 / 12) = pct 34.26 := by
-  decide +kernel
+example : [3, 4, 5, 9, 10, 11].map (fun k : ℚ => tarief2026.percentageEersteSchijf
+      + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * k / 12))
+    = [22.33, 23.82, 25.31, 31.28, 32.77, 34.26].map pct := by decide +kernel
 
 /-! 2027, with the adopted table (8,19%) and the 2027 premium percentages, which are law.
 [S53] (Fiscale informatie 2027) prints 17,94 19,43 20,92 22,41 23,90 25,78 26,89 28,77 29,87 31,36
@@ -264,30 +209,10 @@ rounding would give 25,40 and 28,38, so no rounding rule explains them.
 The [S1] page prints the half-up row for 2027 as well (E2): 22,42 23,91 25,40 31,37 32,86 34,35
 where the law gives 22,41 23,90 25,39 31,36 32,85 34,34. Its June figure 25,40 is the rate that
 T02 (section 8) uses; the last example below shows that half-up rounding gives it. -/
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 0) = pct 17.94 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 1) = pct 19.43 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 2) = pct 20.92 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 3) = pct 22.41 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 4) = pct 23.90 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 5) = pct 25.39 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 6) = pct 26.89 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 7) = pct 28.38 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 8) = pct 29.87 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 9) = pct 31.36 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 10) = pct 32.85 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
-    + premiepercentage premies2027 (.bereiktInMaand 11) = pct 34.34 := by decide +kernel
+example : (List.finRange 12).map (fun m => tarief2027Aangenomen.percentageEersteSchijf
+      + premiepercentage premies2027 (.bereiktInMaand m))
+    = [17.94, 19.43, 20.92, 22.41, 23.90, 25.39,
+       26.89, 28.38, 29.87, 31.36, 32.85, 34.34].map pct := by decide +kernel
 example : tarief2027Aangenomen.percentageEersteSchijf
     + premiepercentage premies2027 (.bereiktInMaand 5) ≠ pct 25.40 := by decide +kernel
 example : tarief2027Aangenomen.percentageEersteSchijf
@@ -301,25 +226,25 @@ example : tarief2027Aangenomen.percentageEersteSchijf
 The exact amounts are 10.628,9365, 10.751,1495 and 10.876,6805: published rounded down. -/
 
 example : premieVolksverzekeringen jaar2026 .onder false 38883 = 10751.1495 := by decide +kernel
-example : premieVolksverzekeringenAfgerond jaar2026 .onder false 38883 = 10751 := by
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2026 .onder false 38883) = 10751 := by
   decide +kernel
 -- Any higher income gives the same maximum.
-example : premieVolksverzekeringenAfgerond jaar2026 .onder false 150000 = 10751 := by
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2026 .onder false 150000) = 10751 := by
   decide +kernel
 example : premieVolksverzekeringen jaar2025 .onder false 38441 = 10628.9365 := by decide +kernel
-example : premieVolksverzekeringenAfgerond jaar2025 .onder false 38441 = 10628 := by
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2025 .onder false 38441) = 10628 := by
   decide +kernel
 example : premieVolksverzekeringen jaar2027Aangenomen .onder false 39337 = 10876.6805 := by
   decide +kernel
-example : premieVolksverzekeringenAfgerond jaar2027Aangenomen .onder false 39337 = 10876 := by
-  decide +kernel
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2027Aangenomen .onder false 39337)
+    = 10876 := by decide +kernel
 -- [S20] (toelichting C-biljet 2025, rekenvoorbeeld box 1): «Vul maximaal € 10.628 in (of
 -- € 3.747 als u vóór 2025 de AOW-leeftijd hebt bereikt)» and «Bent u geboren vóór 1 januari
 -- 1946? Bereken dan 9,75% van B, maar vul maximaal € 3.948 in.»
-example : premieVolksverzekeringenAfgerond jaar2025 .erboven false 38441 = 3747 := by
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2025 .erboven false 38441) = 3747 := by
   decide +kernel
 example : premieVolksverzekeringen jaar2025 .erboven true 40502 = 3948.945 := by decide +kernel
-example : premieVolksverzekeringenAfgerond jaar2025 .erboven true 40502 = 3948 := by
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2025 .erboven true 40502) = 3948 := by
   decide +kernel
 
 /-! ## 5. The 2025 worksheet's bracket caps [S20]
@@ -328,19 +253,17 @@ The 2025 worksheet computes the tax bracket by bracket with caps: «Bereken 8,17
 maximaal € 3.140 in» «(of € 3.309 als u geboren bent vóór 1 januari 1946)», «Neem over van E, maar
 vul maximaal € 38.376 in (of € 36.315 [...])», «Bereken 37,48% van F, maar vul maximaal € 14.383 in
 (of € 13.610 [...])». The caps are the printed kolom III amounts and their differences, so the
-worksheet follows the table and not a plain sum of brackets. -/
+worksheet follows the table and not a plain sum of brackets. The caps 3.140 and 3.309 are
+kolom III, checked in section 1. -/
 
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025 38441) = 3140 := by decide +kernel
-example : heleEuroNaarBeneden (belastingWerkEnWoning tarief2025Voor1946 40502) = 3309 := by
-  decide +kernel
 example : tarief2025.grensTweedeSchijf - tarief2025.grensEersteSchijf = 38376 := by decide +kernel
 example : tarief2025Voor1946.grensTweedeSchijf - tarief2025Voor1946.grensEersteSchijf = 36315 := by
   decide +kernel
 example : tarief2025.bedragDerdeSchijf - tarief2025.bedragTweedeSchijf = 14383 := by decide +kernel
-example : heleEuroNaarBeneden (pct 37.48 * 38376) = 14383 := by decide +kernel
+example : heleEuroOmlaag (pct 37.48 * 38376) = 14383 := by decide +kernel
 example : tarief2025Voor1946.bedragDerdeSchijf - tarief2025Voor1946.bedragTweedeSchijf = 13610 := by
   decide +kernel
-example : heleEuroNaarBeneden (pct 37.48 * 36315) = 13610 := by decide +kernel
+example : heleEuroOmlaag (pct 37.48 * 36315) = 13610 := by decide +kernel
 
 /-! ## 6. Tariefsaanpassing (art. 2.10 lid 2) -/
 
@@ -361,7 +284,7 @@ example : gecombineerdeHeffingBox1 jaar2026 .onder false 85000 0
     - gecombineerdeHeffingBox1 jaar2026 .onder false 80000 5000 = 1878 := by decide +kernel
 example : gecombineerdeHeffingBox1 jaar2026 .onder false 14000 0
     - gecombineerdeHeffingBox1 jaar2026 .onder false 9000 5000 = 1787.5 := by decide +kernel
-example : heleEuroNaarBoven (gecombineerdeHeffingBox1 jaar2026 .onder false 14000 0
+example : heleEuroOmhoog (gecombineerdeHeffingBox1 jaar2026 .onder false 14000 0
     - gecombineerdeHeffingBox1 jaar2026 .onder false 9000 5000) = 1788 := by decide +kernel
 
 /-! T21 [S16] (2027, adopted table): income from work and home 80.164 after 3.500 of own-home
@@ -371,14 +294,14 @@ tariefsaanpassing is € 326.» Exact 326,606, published rounded down. -/
 example : voorZoverMeerDan (80164 + 3500) tarief2027Aangenomen.grensTweedeSchijf = 2845 := by
   decide +kernel
 example : tariefsaanpassing tarief2027Aangenomen 80164 3500 = 326.606 := by decide +kernel
-example : heleEuroNaarBeneden (tariefsaanpassing tarief2027Aangenomen 80164 3500) = 326 := by
+example : heleEuroOmlaag (tariefsaanpassing tarief2027Aangenomen 80164 3500) = 326 := by
   decide +kernel
 
 /-! T21b (2026), UNVERIFIED: two search-engine excerpts of an older version of [S16]; not on an
 official page today. Income 80.140, costs 3.500: 80.140 + 3.500 − 78.426 = 5.214 > 3.500, so the
 correction is 11,94% of 3.500 = 417,90, shown as 417. A derived test, not an official one. -/
 example : tariefsaanpassing tarief2026 80140 3500 = 417.9 := by decide +kernel
-example : heleEuroNaarBeneden (tariefsaanpassing tarief2026 80140 3500) = 417 := by decide +kernel
+example : heleEuroOmlaag (tariefsaanpassing tarief2026 80140 3500) = 417 := by decide +kernel
 
 /-! The sum of lid 3 (no official figure): a negative own-home amount and the MKB-winstvrijstelling
 with a negative profit count as nil; the TBS-vrijstelling with a positive result counts. -/
@@ -397,7 +320,7 @@ stellen het premie-inkomen daarom vast op € 15.000.» The prorated cap is 22.6
 page shows it rounded down. -/
 example : premieInkomenDeeljaar jaar2026 false 40000 25000 210 = 15000 := by decide +kernel
 example : maximumPremieInkomen jaar2026 false * 210 / 360 = 22681.75 := by decide +kernel
-example : heleEuroNaarBeneden (maximumPremieInkomen jaar2026 false * 210 / 360) = 22681 := by
+example : heleEuroOmlaag (maximumPremieInkomen jaar2026 false * 210 / 360) = 22681 := by
   decide +kernel
 -- Not official: the premium that follows, 27,65% of 15.000, and method 2 alone (no foreign part).
 example : premieVolksverzekeringenDeeljaar jaar2026 .onder false 40000 25000 210 = 4147.5 := by
@@ -416,13 +339,13 @@ total. Each published part is also a rounded-down statutory amount: the tax plus
 of bracket 1, the step between the two kolom III amounts, and the top-rate part. -/
 example : gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 85000 0 = 31938.2755 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2027Aangenomen .onder false 85000 0 = 31938 := by
-  decide +kernel
-example : heleEuroNaarBeneden (gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 39337 0)
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 85000 0)
+    = 31938 := by decide +kernel
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 39337 0)
     = 14098 := by decide +kernel
 example : tarief2027Aangenomen.bedragDerdeSchijf - tarief2027Aangenomen.bedragTweedeSchijf
     = 15771 := by decide +kernel
-example : heleEuroNaarBeneden
+example : heleEuroOmlaag
     (belastingWerkEnWoning tarief2027Aangenomen 85000 - tarief2027Aangenomen.bedragDerdeSchijf)
     = 2069 := by decide +kernel
 
@@ -436,8 +359,9 @@ the page's own arithmetic, 12.144,6706: 4,634). Diagnosis, two departures on the
 printed kolom III amount 3.221 (0,7003). The page is a simplified illustration, not the statute. -/
 example : gecombineerdeHeffingBox1 jaar2027Aangenomen (.bereiktInMaand 5) false 45000 0
     = 12140.0366 := by decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2027Aangenomen (.bereiktInMaand 5) false 45000 0
-    = 12140 := by decide +kernel
+example : heleEuroOmlaag
+    (gecombineerdeHeffingBox1 jaar2027Aangenomen (.bereiktInMaand 5) false 45000 0) = 12140 := by
+  decide +kernel
 example : 39337 * pct 25.40 + 5663 * pct 38.02 = (12144.6706 : ℚ) := by decide +kernel
 
 /-! T03 [S14], NOT REPRODUCED. AOW age reached before 2027, income 45.000: «Over de eerste
@@ -450,8 +374,8 @@ the end of bracket 1) where the statute adds the printed kolom III amount 3.221;
 page against a sum of brackets, not against the table as printed. -/
 example : gecombineerdeHeffingBox1 jaar2027Aangenomen .erboven false 45000 0 = 9209.4301 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2027Aangenomen .erboven false 45000 0 = 9209 := by
-  decide +kernel
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .erboven false 45000 0)
+    = 9209 := by decide +kernel
 example : 39337 * pct 17.94 + 5663 * pct 38.02 = (9210.1304 : ℚ) := by decide +kernel
 
 /-! ## 9. Cross-check against the 2026 wage-tax table [S10] (Rekenvoorschriften, tabel 2)
@@ -460,15 +384,15 @@ The wage-tax table belongs to another law (Wet LB 1964 art. 20a and 20b), with i
 for the combined rates. Where its amounts equal the income-tax statute rounded down, they are
 checked here: c2.1 13.900 and c3.1 28.752 (below AOW age), c2.3 6.940 and c3.3 21.792 (AOW age,
 born on or after 1946), c2.2 7.340 (born before 1946). -/
-example : gecombineerdeHeffingBox1Afgerond jaar2026 .onder false 38883 0 = 13900 := by
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2026 .onder false 38883 0) = 13900 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2026 .onder false 78426 0 = 28752 := by
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2026 .onder false 78426 0) = 28752 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2026 .erboven false 38883 0 = 6940 := by
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2026 .erboven false 38883 0) = 6940 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2026 .erboven false 78426 0 = 21792 := by
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2026 .erboven false 78426 0) = 21792 := by
   decide +kernel
-example : gecombineerdeHeffingBox1Afgerond jaar2026 .erboven true 41123 0 = 7340 := by
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2026 .erboven true 41123 0) = 7340 := by
   decide +kernel
 
 /-! Not reproduced: c3.2 21.351 (born before 1946, end of bracket 2). The income-tax statute
@@ -479,7 +403,7 @@ amount, ⌊7.340 + 37,56% × 37.303⌋ = 21.351, while art. 2.10a builds 17.341 
 art. 2.10a. -/
 example : gecombineerdeHeffingBox1 jaar2026 .erboven true 78426 0 = 21350.4993 := by
   decide +kernel
-example : heleEuroNaarBeneden (7340 + pct 37.56 * 37303) = 21351 := by decide +kernel
+example : heleEuroOmlaag (7340 + pct 37.56 * 37303) = 21351 := by decide +kernel
 
 /-! ## 10. Exact values from the verified notes (not official figures)
 

@@ -3,36 +3,41 @@ import NlTax.Basic
 /-!
 # Heffingskortingen (tax credits): Wet IB 2001 hoofdstuk 8, Wfsv art. 9 and 12
 
-Order of the computation, as in the statute:
+What is in it, in the order of the statute:
+1. Each credit on its full amount, with its own phase-in and phase-out (art. 8.10 to 8.19). The
+   algemene heffingskorting and the ouderenkorting depend on the verzamelinkomen (art. 2.18), the
+   arbeidskorting and the IACK on the arbeidsinkomen (art. 8.1 lid 1 e). Both incomes are inputs.
+2. Their sum, the standaardheffingskorting (art. 8.2).
+3. The split over the income tax and the three premiums in the ratio of the first-bracket rate
+   and the premium percentages (art. 8.3 to 8.6). The ouderenkorting, the alleenstaande
+   ouderenkorting and the korting voor groene beleggingen leave the AOW percentage out of the
+   denominator and have no AOW part (art. 8.7).
+4. A premium part counts only while the person is premieplichtig, scaled by time for part of the
+   year (Wfsv art. 12 lid 1 and 3, Regeling Wfsv art. 2.6a and 2.7).
+5. The cap at the gecombineerde inkomensheffing (art. 8.8) and the cross-offsets between tax and
+   premium (art. 2.7 lid 3, Wfsv art. 9 lid 2).
+6. The increase for the lower-earning partner born before 1963 (art. 8.9).
 
-1. Each credit on its full statutory amount, with its own phase-in and phase-out
-   (art. 8.10 to 8.19). The algemene heffingskorting and the ouderenkorting depend on the
-   verzamelinkomen (art. 2.18), the arbeidskorting and the inkomensafhankelijke
-   combinatiekorting on the arbeidsinkomen (art. 8.1 lid 1 onderdeel e). Both incomes are inputs.
-2. The sum is the standaardheffingskorting (art. 8.2).
-3. It is split over the income tax and the three premiums in the ratio of the first-bracket rate
-   and the three premium percentages to their sum (art. 8.3 to 8.6). For the ouderenkorting, the
-   alleenstaande ouderenkorting and the korting voor groene beleggingen the AOW percentage is left
-   out of the denominator and their AOW part is nil (art. 8.7).
-4. A premium part counts only while the person is liable for that premium (Wfsv art. 12 lid 1),
-   scaled by time for part of the year (Wfsv art. 12 lid 3, Regeling Wfsv art. 2.6a and 2.7).
-5. The total is capped at the gecombineerde inkomensheffing (art. 8.8). Unused income-tax credit
-   is set against the premium and unused premium credit against the income tax (art. 2.7 lid 3,
-   Wfsv art. 9 lid 2), so for the total due only the sum of the parts matters.
-6. The lower-earning partner born before 1963 can have the capped credit raised to the
-   algemene heffingskorting, paid from the partner's room (art. 8.9).
+Left out:
+* Part-year and non-resident taxpayers (art. 2.7 lid 1 derde volzin and lid 2, art. 8.9a).
+* Double-tax relief; the art. 8.9 lid 2 reduction is an input.
+* The minimum of art. 8.11 lid 2, second sentence (the arbeidskorting granted in the wage tax):
+  it needs the payroll tables.
+* Rounding. The law has none for credits in an assessment, so every function here is exact. The
+  Belastingdienst's whole-euro practice is used only in the tests.
 
-Scope (model simplifications, all repeated where they apply):
-* A taxpayer who is a resident taxpayer for the whole calendar year. The time scaling of the
-  income-tax part for part-year taxpayers (art. 2.7 lid 2) and the rules for non-residents
-  (art. 2.7 lid 1 derde volzin, art. 8.9a) are not modelled.
-* No double-tax relief, so "na toepassing van regelingen ter voorkoming van dubbele belasting"
-  changes nothing; the 8.9 lid 2 reduction is an input.
-* The minimum of art. 8.11 lid 2, second sentence (the arbeidskorting granted in the wage tax)
-  is not modelled: it needs the payroll tables.
-* The law has no rounding rule for credits in an assessment. Every function here is exact.
-  The whole-euro rounding of the Belastingdienst is in the separate section `Uitvoeringspraktijk`
-  at the end, marked as practice, and used only to reproduce official rounded figures in tests.
+Open legal questions (the model's choice first):
+* The AOW year: premieplicht ends on the day the AOW age is reached (`premieplichtAowFractie`),
+  or at the start of that month like the premium (`premieplichtAowFractieMaandlezing`).
+* Art. 8.11 lid 2 c: the € 5.685 cap applies to c plus the sum of a and b after its own € 5.300
+  cap, or before it (`arbeidskortingABC`).
+* Art. 8.14a (IACK): with several partners in one year the taxpayer must earn less than each of
+  them (`iackRecht`). Partners with equal incomes born on the same day: an input, read as neither.
+* Art. 2.7 lid 3 and Wfsv art. 9 lid 2: each offset stops at nil.
+* Art. 8.9 at AOW age: the toetsniveau is the full art. 8.10 amount (`toetsniveau`), or that
+  amount without its AOW part (`toetsniveauZonderAowDeel`).
+* Art. 8.9 lid 2: the double-tax reduction comes after the lid 1 maximum, or before it. The law
+  does not say whose reduction it is (`verhogingMinstverdienendePartner`).
 -/
 
 namespace NlTax.Heffingskortingen
@@ -201,13 +206,12 @@ def p2025 : Parameters where
 
 /-! ## AOW age and premium liability -/
 
-/-- Where the taxpayer stands with respect to the pensioengerechtigde leeftijd (AOW age) in the
-calendar year. `bereiktIn maand dag` means the AOW age is reached during the year on that date
-(month 1 to 12, day 1 to 31). The AOW age itself is set by art. 7a lid 1 AOW, which for 2026
-does not print the number («in 2026 en de kalenderjaren daarna: de pensioengerechtigde leeftijd
-... die jaarlijks ... worden vastgesteld»); the model takes the status as input.
-Model simplification: reaching the AOW age on 1 January (`bereiktIn 1 1`) and reaching it in an
-earlier year (`bereiktVoorHetJaar`) give the same credits. -/
+/-- «in 2026 en de kalenderjaren daarna: de pensioengerechtigde leeftijd ... die jaarlijks ...
+worden vastgesteld» (AOW art. 7a lid 1). The law does not print the 2026 AOW age, so the model
+takes the taxpayer's status as input: not reached in the year, reached on a date in the year
+(month 1 to 12, day 1 to 31), or reached before the year.
+Model choice: reaching the AOW age on 1 January (`bereiktIn 1 1`) and in an earlier year
+(`bereiktVoorHetJaar`) give the same credits. -/
 @[artikel "AOW" "7a lid 1"]
 inductive AowStatus where
   /-- The AOW age is not reached by the end of the year. -/
@@ -221,45 +225,39 @@ inductive AowStatus where
 of indien de belastingplicht in de loop van het jaar is geëindigd, bij het einde van de
 belastingplicht, de pensioengerechtigde leeftijd, bedoeld in artikel 7a, eerste lid, van de
 Algemene Ouderdomswet, heeft bereikt.» True when the AOW age is reached by 31 December.
-Model simplification: tax liability is assumed to last the whole year. -/
+Model choice: tax liability lasts the whole year. -/
 @[artikel "Wet IB 2001" "8.17 lid 1"]
 def ouderenkortingGeldt : AowStatus → Bool
   | .nietBereikt => false
   | .bereiktIn _ _ => true
   | .bereiktVoorHetJaar => true
 
-/-- The part of the year in which the taxpayer is liable for the AOW premium, counted the way
-the Regeling Wfsv counts time. «Premieplichtig voor de volksverzekeringen is de verzekerde in de
-zin van de volksverzekeringen.» (Wfsv art. 6 lid 1); «Verzekerd overeenkomstig de bepalingen van
-deze wet is degene, die nog niet de pensioengerechtigde leeftijd heeft bereikt, en a. ingezetene
-is» (AOW art. 6 lid 1); «wordt de heffingskorting, bedoeld in artikel 12, eerste lid, onderdelen
-a, b en c, van de Wfsv, tijdsevenredig verminderd naar rato van de periode van premieplicht in het
+/-- «Premieplichtig voor de volksverzekeringen is de verzekerde in de zin van de
+volksverzekeringen.» (Wfsv art. 6 lid 1); «Verzekerd overeenkomstig de bepalingen van deze wet is
+degene, die nog niet de pensioengerechtigde leeftijd heeft bereikt, en a. ingezetene is» (AOW
+art. 6 lid 1); «wordt de heffingskorting, bedoeld in artikel 12, eerste lid, onderdelen a, b en c,
+van de Wfsv, tijdsevenredig verminderd naar rato van de periode van premieplicht in het
 kalenderjaar» (Regeling Wfsv art. 2.6a); «a. een kalenderjaar op 360 dagen gesteld; b. een
 kalendermaand op 30 dagen gesteld; c. de dag waarop het tijdvak aanvangt als een gehele dag in
 aanmerking genomen; d. de dag waarop het tijdvak eindigt niet in aanmerking genomen» (Regeling
 Wfsv art. 2.7).
-
-For the AOW age reached on day `d` of month `m` this gives `(30 (m − 1) + min (d − 1) 30) / 360`:
-the period of premieplicht runs from 1 January up to the day the AOW age is reached, which does
-not count. This is reading (a) of the research notes, the one closer to the text: AOW insurance
-ends on the day the AOW age is reached.
-
-The other reading, (b), follows the premium, which stops «met ingang van de eerste dag van de
-maand waarin de verzekerde de pensioengerechtigde leeftijd ... zal bereiken» (Wfsv art. 10 lid 2)
-and gives `(m − 1) / 12`. That sentence is about the premium, not about premieplicht, so it is not
-used here; it is kept as `premieplichtAowFractieMaandlezing`. For 15 June the two give 164/360
-and 150/360. No official worked example settles it.
-Model simplification: month numbers above 12 count as 12, day numbers above 31 as 31, and a month
-or day number 0 as 1, so the result always lies between 0 and 1. -/
+The part of the year with AOW premieplicht. For the AOW age reached on day `d` of month `m` it is
+`(30 (m − 1) + min (d − 1) 30) / 360`: from 1 January up to the day the AOW age is reached, which
+does not count, because AOW insurance ends on that day. The other reading, by whole months like
+the premium, is `premieplichtAowFractieMaandlezing`; no official example settles it.
+Model choice: month numbers above 12 count as 12, day numbers above 31 as 31, and 0 as 1, so the
+result lies between 0 and 1. -/
 @[artikel "Regeling Wfsv" "2.6a en 2.7; Wfsv 6 lid 1; AOW 6 lid 1"]
 def premieplichtAowFractie : AowStatus → ℚ
   | .nietBereikt => 1
   | .bereiktIn maand dag => ((30 * (min maand 12 - 1) + min (dag - 1) 30 : ℕ) : ℚ) / 360
   | .bereiktVoorHetJaar => 0
 
-/-- Reading (b) of the AOW-year fraction, by whole months like the premium of Wfsv art. 10 lid 2:
-AOW premieplicht for the `m − 1` months before the month of reaching the AOW age. Not used by
-`premieplichtIngezetene`; kept so that the difference with reading (a) can be stated. -/
+/-- The other reading of the AOW year, which follows the premium: it stops «met ingang van de
+eerste dag van de maand waarin de verzekerde de pensioengerechtigde leeftijd ... zal bereiken»
+(Wfsv art. 10 lid 2), giving `(m − 1) / 12`. That sentence is about the premium, not about
+premieplicht, so the model does not use it; it is kept for comparison (15 June: 150/360 here,
+164/360 in `premieplichtAowFractie`). -/
 @[modelkeuze "alternatieve lezing (b) van de AOW-jaarfractie, per hele maand; niet de standaard"]
 def premieplichtAowFractieMaandlezing : AowStatus → ℚ
   | .nietBereikt => 1
@@ -327,18 +325,16 @@ def arbeidskortingABC (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
 «De arbeidskorting bedraagt: a. ... vermeerderd met: b. ... alsmede vermeerderd met: c. ... en
 verminderd, doch niet verder dan tot nihil, met: d. 6,51% van het arbeidsinkomen voor zover dat
 meer bedraagt dan € 45.592.» (lid 2, eerste volzin)
-Model simplifications: (1) the second sentence of lid 2, by which the arbeidskorting is at least
-the arbeidskorting granted in the wage tax when the arbeidsinkomen is at most € 45.592, is not
-modelled: it needs the payroll tables. (2) The law does not say what happens with a negative
-arbeidsinkomen; then nothing is "genoten" (lid 1) and the floor at nil of onderdeel d gives 0,
-which is the result here. -/
+Model choices: the second sentence of lid 2 (at least the arbeidskorting granted in the wage tax,
+up to an arbeidsinkomen of € 45.592) is left out, as it needs the payroll tables. A negative
+arbeidsinkomen gives 0: nothing is "genoten" (lid 1), and onderdeel d stops at nil. -/
 @[artikel "Wet IB 2001" "8.11 lid 1 en lid 2 eerste volzin"]
 def arbeidskorting (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
   verminderdTotNihil (arbeidskortingABC p arbeidsinkomen)
     (p.akAfbouwpercentage * voorZoverMeerDan arbeidsinkomen p.akAfbouwgrens)
 
-/-- A partner (or a person treated as partner by lid 5) of the taxpayer in the calendar year, as
-far as it matters for the IACK. -/
+/-- A partner of the taxpayer in the calendar year (or a person treated as partner by art. 8.14a
+lid 5), as far as it matters for the IACK. -/
 @[modelkeuze "invoer voor art. 8.14a lid 1 c en lid 3: gegevens van een partner in het jaar"]
 structure IackPartner where
   /-- The partner's arbeidsinkomen for the calendar year. -/
@@ -373,11 +369,11 @@ bereikt tot hetzelfde huishouden als de belastingplichtige behoort; en c. hij in
 geen partner heeft, dan wel indien hij wel een partner heeft, hij in het kalenderjaar een lager
 arbeidsinkomen heeft dan zijn partner.» (lid 1, with lid 3 for equal incomes)
 `kind` is condition b, decided outside the model (with the co-parenting rule of lid 1 and the
-death rule of lid 4). `partners` lists everyone who was the taxpayer's partner at some time in
-the year, including those equated by lid 5.
+death rule of lid 4). `partners` lists everyone who was a partner at some time in the year,
+including those equated by lid 5.
 Model choice: with more than one partner in a year the text does not say which one counts; the
-taxpayer must be lower than each of them (the reading the Belastingdienst applies in its example
-with two partners, Fiscale informatie 2026 §21.6.3). -/
+taxpayer must be lower than each of them, as in the Belastingdienst's two-partner example
+(Fiscale informatie 2026 §21.6.3). -/
 @[artikel "Wet IB 2001" "8.14a lid 1 en lid 3"]
 def iackRecht (p : Parameters) (arbeidsinkomen : Euro) (kind : Bool)
     (partners : List IackPartner) : Bool :=
@@ -448,11 +444,8 @@ def kortingGroeneBeleggingen (p : Parameters) (vrijgesteld : Euro) : Euro :=
 /-! ## One taxpayer -/
 
 /-- What chapter 8 needs to know about one taxpayer for one calendar year. Everything decided by
-other parts of the law is an input: the verzamelinkomen (art. 2.18, all boxes), the
-arbeidsinkomen (art. 8.1 lid 1 e and lid 2), the AOW status, the IACK entitlement (`iackRecht`),
-the Wajong entitlement, the single-person AOW entitlement (art. 8.18 lid 1), the exempt green
-investments (art. 5.13) and the premium liability. The premium liability defaults to that of a
-resident (`premieplichtIngezetene`); override it for partial insurance. -/
+other parts of the law is an input. The premium liability defaults to that of a resident
+(`premieplichtIngezetene`); override it for partial insurance. -/
 @[modelkeuze "invoer per belastingplichtige; wat buiten hoofdstuk 8 wordt bepaald is invoer"]
 structure Persoon where
   /-- Verzamelinkomen, art. 2.18. -/
@@ -509,11 +502,10 @@ attribute [artikel "Wet IB 2001" "8.2 k"] Kortingen.alleenstaandeOuderen
 attribute [artikel "Wet IB 2001" "8.2 l"] Kortingen.groeneBeleggingen
 
 /-- Each credit of art. 8.10 to 8.19 for this taxpayer, on its full statutory amount, before
-any split, AOW reduction or cap. The alleenstaande ouderenkorting also requires the AOW age to be
-reached in the year: art. 8.18 lid 1 needs a right to the AOW pension of art. 9 lid 1 a AOW, and
-art. 7 lid 1 a AOW («de pensioengerechtigde leeftijd heeft bereikt») is not waived by the fiction
-of art. 8.18 lid 1, which waives only art. 7 lid 1 b. So the input
-`alleenstaandeOuderenkortingRecht` counts only when `ouderenkortingGeldt` holds. -/
+the split and the cap. The alleenstaande ouderenkorting also needs the AOW age reached by the end
+of the year: art. 8.18 lid 1 needs a right to the pension of art. 9 lid 1 a AOW, and its fiction
+waives only art. 7 lid 1 b AOW, not art. 7 lid 1 a («de pensioengerechtigde leeftijd heeft
+bereikt»). -/
 @[artikel "Wet IB 2001" "8.10, 8.11, 8.14a, 8.16a, 8.17, 8.18, 8.19"]
 def kortingen (p : Parameters) (q : Persoon) : Kortingen where
   algemene := algemeneHeffingskorting p q.verzamelinkomen
@@ -654,12 +646,11 @@ inkomstenbelasting (artikel 8.3)» (2.7 lid 1 tweede volzin) and «Indien de bel
 premieplichtig is voor de volksverzekeringen en de ... heffingskorting voor de volksverzekeringen
 niet volledig kan worden verrekend met de ... premie voor de volksverzekeringen, wordt het bedrag
 van de verschuldigde inkomstenbelasting ... ook met dat niet verrekende deel verminderd.» (lid 3)
-`belasting` = tax on the three boxes, `hkIB` = income-tax credit, `premie` = premium,
-`hkVV` = premium credit.
-Model choice: an offset ("verrekenen") cannot go below nil, so each subtraction stops at nil.
-The text does not say "niet verder dan tot nihil" here; art. 8.8 caps the total credit at the
-total levy, and with this choice the income tax plus the premium due is exactly
-`max 0 (belasting + premie − (hkIB + hkVV))` (lemma `verschuldigd_som`). -/
+`belasting` is the tax on the three boxes, `hkIB` the income-tax credit, `premie` the premium and
+`hkVV` the premium credit.
+Model choice: an offset ("verrekenen") stops at nil, though the text does not say "niet verder dan
+tot nihil" here. Then tax plus premium due is `max 0 (belasting + premie − (hkIB + hkVV))`
+(`verschuldigd_som`). -/
 @[artikel "Wet IB 2001" "2.7 lid 1 tweede volzin en lid 3"]
 def verschuldigdeInkomstenbelasting (belasting hkIB premie hkVV : Euro) : Euro :=
   verminderdTotNihil (verminderdTotNihil belasting hkIB) (verminderdTotNihil hkVV premie)
@@ -677,23 +668,21 @@ def verschuldigdePremie (premie hkVV belasting hkIB : Euro) : Euro :=
 
 /-! ## Art. 8.9: the lower-earning partner born before 1963 -/
 
-/-- The toetsniveau of art. 8.9 lid 1: «het bedrag van de voor de belastingplichtige geldende
-algemene heffingskorting (toetsniveau)». Model choice: the amount of art. 8.10 on the taxpayer's
-own verzamelinkomen (reading (i) of the research notes). For a taxpayer at AOW age the text could
-also mean the algemene heffingskorting without its AOW part (reading (ii), at most 1.555,32 in
-2026, see `toetsniveauZonderAowDeel`). The text names the algemene heffingskorting, which art. 8.10
-fixes for everyone, and the split of art. 8.3 to 8.7 and Wfsv art. 12 produces other credits
-(the heffingskorting voor de inkomstenbelasting and voor de volksverzekeringen); hence (i). No
-official source settles it. A consequence of (i) worth knowing: an AOW-age taxpayer whose credit
-before the cap is below the art. 8.10 amount (no ouderenkorting left) and whose levy is lower
-still can be raised by art. 8.9 above his own uncapped credit; under (ii) that cannot happen. -/
+/-- «het bedrag van de voor de belastingplichtige geldende algemene heffingskorting
+(toetsniveau)» (art. 8.9 lid 1).
+Model choice (reading (i)): the art. 8.10 amount on the taxpayer's own verzamelinkomen. The text
+names the algemene heffingskorting, which art. 8.10 fixes for everyone; the split of art. 8.3 to
+8.7 and Wfsv art. 12 produces other credits. At AOW age the text could also mean that amount
+without its AOW part (reading (ii), `toetsniveauZonderAowDeel`). No official source settles it.
+Under (i) an AOW-age taxpayer with no ouderenkorting left and a levy below his credit can be
+raised above his own uncapped credit; under (ii) he cannot. -/
 @[modelkeuze "toetsniveau art. 8.9: het volle bedrag van art. 8.10 (lezing i); open vraag"]
 def toetsniveau (p : Parameters) (q : Persoon) : Euro :=
   algemeneHeffingskorting p q.verzamelinkomen
 
 /-- Reading (ii) of the toetsniveau of art. 8.9: the part of the algemene heffingskorting that
-counts in this taxpayer's gecombineerde heffingskorting (without the AOW part when no AOW premium
-is due). Not the default; kept so both readings can be compared. -/
+counts in this taxpayer's gecombineerde heffingskorting. Without AOW premieplicht all year that is
+at most 1.555,32 in 2026. Not the default; kept so both readings can be compared. -/
 @[modelkeuze "alternatieve lezing (ii) van het toetsniveau van art. 8.9; niet de standaard"]
 def toetsniveauZonderAowDeel (p : Parameters) (q : Persoon) : Euro :=
   let k : Kortingen := ⟨algemeneHeffingskorting p q.verzamelinkomen, 0, 0, 0, 0, 0, 0⟩
@@ -709,17 +698,15 @@ met zijn gecombineerde heffingskorting.» (lid 1) «De verhoging van de gecombin
 heffingskorting wordt verlaagd met het bedrag van de belastingvermindering volgens regelingen ter
 voorkoming van dubbele belasting.» (lid 2)
 
-Inputs: `geborenVoor1963`; `zelfdePartnerMeerDanZesMaanden` (with the death rule of lid 3);
-`toetsniveau` (see `toetsniveau`); the taxpayer's own credit before the cap and own levy
-(`korting`, `heffing`); the partner's levy and credit before the cap (`heffingPartner`,
-`kortingPartner`); `vermindering` = the double-tax reduction of lid 2.
-The increase is paid only if art. 8.8 actually cuts the credit (`heffing < korting`) to below the
-toetsniveau. It is `toetsniveau − min korting heffing`, at most the partner's levy minus the
-partner's capped credit, then reduced by `vermindering`.
-Model choices: the lid 2 reduction is applied after the maximum of lid 1, in the order of the
-text (reducing first and capping afterwards would give a larger increase whenever the partner's
-room binds and there is a reduction); the increase does not go below nil after the lid 2 reduction (an increase cannot be
-negative). Lid 2 does not say whose double-tax reduction is meant; it is an input. -/
+`korting` and `heffing` are the taxpayer's own credit before the cap and levy, `heffingPartner`
+and `kortingPartner` the partner's, `vermindering` the double-tax reduction of lid 2, and
+`zelfdePartnerMeerDanZesMaanden` includes the death rule of lid 3. The increase is paid only if
+art. 8.8 cuts the credit (`heffing < korting`) to below the toetsniveau. It is
+`toetsniveau − min korting heffing`, at most the partner's levy minus his capped credit, then
+reduced by `vermindering`, not below nil.
+Model choices: the lid 2 reduction comes after the lid 1 maximum, in the order of the text; the
+other order gives a larger increase when the partner's room is the limit. Lid 2 does not say whose
+double-tax reduction is meant, so it is an input. -/
 @[artikel "Wet IB 2001" "8.9 lid 1 en 2"]
 def verhogingMinstverdienendePartner (geborenVoor1963 zelfdePartnerMeerDanZesMaanden : Bool)
     (toetsniveau korting heffing heffingPartner kortingPartner vermindering : Euro) : Euro :=
@@ -730,11 +717,11 @@ def verhogingMinstverdienendePartner (geborenVoor1963 zelfdePartnerMeerDanZesMaa
       vermindering
   else 0
 
-/-! ## Lemmas that the rest of the model relies on -/
+/-! ## Helpers: lemmas the rest of the model uses -/
 
 /-- The four parts of the split add up to the standaardheffingskorting: splitting the credits
 over tax and premiums neither creates nor loses money. -/
-theorem som_delen (p : Parameters) (k : Kortingen) (hG : gecombineerdHeffingspercentage p ≠ 0)
+lemma som_delen (p : Parameters) (k : Kortingen) (hG : gecombineerdHeffingspercentage p ≠ 0)
     (hG' : gecombineerdHeffingspercentage p - p.premieAow ≠ 0) :
     heffingskortingInkomstenbelasting p k + heffingskortingAow p k + heffingskortingAnw p k
       + heffingskortingWlz p k = som k := by
@@ -752,7 +739,7 @@ theorem som_delen (p : Parameters) (k : Kortingen) (hG : gecombineerdHeffingsper
 
 /-- For someone liable for all three premiums the whole year, the gecombineerde heffingskorting
 before the cap equals the standaardheffingskorting, so the split does not change the total. -/
-theorem voorMaximum_volledigPremieplichtig (p : Parameters) (q : Persoon)
+lemma voorMaximum_volledigPremieplichtig (p : Parameters) (q : Persoon)
     (hG : gecombineerdHeffingspercentage p ≠ 0)
     (hG' : gecombineerdHeffingspercentage p - p.premieAow ≠ 0)
     (h : q.premieplicht = ⟨1, 1, 1⟩) :
@@ -763,7 +750,7 @@ theorem voorMaximum_volledigPremieplichtig (p : Parameters) (q : Persoon)
 
 /-- Income tax due plus premium due is the total levy minus the total credit, never below nil:
 how the credit is divided between tax and premium does not change what the taxpayer pays. -/
-theorem verschuldigd_som (belasting hkIB premie hkVV : Euro) :
+lemma verschuldigd_som (belasting hkIB premie hkVV : Euro) :
     verschuldigdeInkomstenbelasting belasting hkIB premie hkVV
       + verschuldigdePremie premie hkVV belasting hkIB
       = max 0 ((belasting + premie) - (hkIB + hkVV)) := by
@@ -772,44 +759,10 @@ theorem verschuldigd_som (belasting hkIB premie hkVV : Euro) :
   split_ifs <;> linarith
 
 /-- What is due after art. 8.8 is the levy minus the credit, or nil if the credit is larger. -/
-theorem verschuldigd_eq (p : Parameters) (q : Persoon) (heffing : Euro) :
+lemma verschuldigd_eq (p : Parameters) (q : Persoon) (heffing : Euro) :
     verschuldigd p q heffing = max 0 (heffing - gecombineerdeHeffingskortingVoorMaximum p q) := by
   unfold verschuldigd gecombineerdeHeffingskorting
   simp only [min_def, max_def]
   split_ifs <;> linarith
-
-/-! ## Uitvoeringspraktijk: Belastingdienst rounding (not law)
-
-The law has no rounding rule for credits, their split, the cap or the tax due in an assessment.
-The Belastingdienst rounds to whole euros in the taxpayer's favour («Rond alle bedragen af op hele
-euro's. U mag afronden in uw voordeel.», toelichting C-biljet 2025), and the wage-tax
-Rekenvoorschriften 2026 §9.2 round the split factors to five decimals and each part up to whole
-euros. These helpers reproduce official rounded figures in tests and are used nowhere else. -/
-
-/-- Up to whole euros (credits, in the taxpayer's favour). -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def naarBovenAfgerond (x : Euro) : Euro := ⌈x⌉
-
-/-- Down to whole euros (tax and premium, in the taxpayer's favour). -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def naarBenedenAfgerond (x : Euro) : Euro := ⌊x⌋
-
-/-- Rounded half up ("rekenkundig") to `n` decimals. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def rekenkundigAfgerond (n : ℕ) (x : ℚ) : ℚ := (⌊x * 10 ^ n + 1 / 2⌋ : ℚ) / 10 ^ n
-
-/-- One part of a credit as the Rekenvoorschriften 2026 §9.2 compute it: the factor rounded half
-up to five decimals, times the yearly amount, rounded up to whole euros («rond elk deel naar boven
-af op hele euro's»). -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def deelAfgerond (factor bedrag : ℚ) : Euro :=
-  naarBovenAfgerond (bedrag * rekenkundigAfgerond 5 factor)
-
-/-- A credit percentage split the same way: each part rounded half up to three decimals of a
-percent (five decimals of the fraction), then added. This is how the published AOW-age rates
-(3,195%, 4,156%, ...) arise. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def percentageDeelAfgerond (factor percentage : ℚ) : ℚ :=
-  rekenkundigAfgerond 5 (percentage * rekenkundigAfgerond 5 factor)
 
 end NlTax.Heffingskortingen

@@ -1,6 +1,9 @@
 """Build docs/index.html, the web walkthrough of the theorems, from the Lean sources.
 
-Usage: python3 scripts/walkthrough.py            (from the repo root; needs `lake` on PATH)
+Usage: python3 scripts/walkthrough.py [--standalone]   (needs `lake` on PATH)
+
+--standalone writes walkthrough-standalone.html without links to the source files,
+for hosting the page on its own.
 
 Everything on the page comes from the repo: theorem statements and docstrings are parsed from
 NlTax/Theorems/*.lean, the marginal-rate chart is computed by the Lean model itself
@@ -36,16 +39,28 @@ SECTIONS = [
     ("EigenWoning", "The own home",
      "Afdeling 3.6 and 3.6a: the eigenwoningforfait, the Hillen deduction, the rate cap on "
      "deductions and the annuity test."),
+    ("Eigenwoningschuld", "Home debt over the years",
+     "Art. 3.119a to 3.119e: the repayment curve across refinancing, the aflossingsstand, the "
+     "eigenwoningreserve and what happens when a debt falls behind its curve."),
     ("Box3", "Box 3 in 2026",
      "Hoofdstuk 5 as it applies to 2026: the deemed return and the tegenbewijsregeling of "
      "art. 5.25."),
+    ("Box3Vrijstellingen", "Box 3 exemptions, arbitrage and valuation",
+     "Art. 5.10, 5.13 and 5.24, and the valuation of let homes in the Uitvoeringsbesluit "
+     "art. 17a and 17b."),
     ("WerkelijkRendement", "Box 3 under the Wet werkelijk rendement",
      "Adopted by the Eerste Kamer on 15 December 2026, not yet in the Staatsblad and not in "
      "force. The start year is set by royal decree; the government intends 2029."),
+    ("WerkelijkRendementExtra", "Werkelijk rendement: partners, letting and smaller rules",
+     "The partner split and loss carry-forward, the 90% letting rule of art. 5.15 and the cash "
+     "exemption, under the adopted text."),
+    ("Indexatie", "Do the printed 2026 figures follow from the indexation rules?",
+     "Hoofdstuk 10 fixes how many amounts are derived and rounded each year. These theorems check "
+     "the printed 2026 figures against those rules, so a typo in a parameter set fails the build."),
 ]
 
 THEOREM_RE = re.compile(
-    r"/--(?P<doc>.*?)-/\s*(?:@\[[^\]]*\]\s*)*(?P<kind>theorem|lemma)\s+(?P<name>[^\s(:{\[]+)"
+    r"/--(?P<doc>(?:(?!/--).)*?)-/\s*(?:@\[[^\]]*\]\s*)*(?P<kind>theorem)\s+(?P<name>[^\s(:{\[]+)"
     r"(?P<stmt>.*?):=",
     re.S,
 )
@@ -163,6 +178,9 @@ def chart_svg(rows: list[dict]) -> str:
     return "".join(parts)
 
 
+STANDALONE = "--standalone" in sys.argv
+
+
 def main() -> None:
     rows = list(csv.DictReader(io.StringIO(run_lean("scripts/MarginalRates.lean"))))
     audit = run_lean("scripts/AuditReport.lean")
@@ -183,13 +201,15 @@ def main() -> None:
         toc.append(f'<li><a href="#{anchor}">{esc(title)}</a> <span class="count">{len(thms)}</span></li>')
         entries = []
         for t in thms:
+            loc = f"NlTax/Theorems/{esc(files[key].name)}, line {t['line']}"
+            src = loc if STANDALONE else f'<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t["line"]}">{loc}</a>'
             arts = ", ".join(f"art. {esc(a)}" for a in t["articles"])
             rests = f"Rests on {arts}. " if arts else ""
             entries.append(f"""
 <article class="thm" id="{esc(t['name'])}">
   <h3>{inline(t['head'])}</h3>
   {paragraphs(t['rest'])}
-  <p class="meta">{rests}<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t['line']}">NlTax/Theorems/{esc(files[key].name)}, line {t['line']}</a></p>
+  <p class="meta">{rests}{src}</p>
   <details><summary>Lean statement <code>{esc(t['name'])}</code></summary><pre><code>{esc(t['stmt'])}</code></pre></details>
 </article>""")
         sections_html.append(f"""
@@ -211,9 +231,10 @@ def main() -> None:
         sections="".join(sections_html), toc="".join(toc),
         n_defs=n_defs, n_thms=n_thms, n_tests=n_tests, n_listed=n_listed,
     )
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(page, encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)}: {n_listed} theorems, {len(rows)} chart points")
+    out = ROOT / "scratchpad" / "walkthrough-standalone.html" if STANDALONE else OUT
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(page, encoding="utf-8")
+    print(f"wrote {out.relative_to(ROOT)}: {n_listed} theorems, {len(rows)} chart points")
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -222,6 +243,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nl-tax-lean: Dutch box 1 and box 3 in Lean 4</title>
+<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax box 1 and box 3 for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
 <style>
 :root {{
   color-scheme: light;
@@ -231,9 +253,11 @@ TEMPLATE = """<!DOCTYPE html>
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }}
 @media (prefers-color-scheme: dark) {{
-  :root {{ color-scheme: dark; --paper: #131823; --ink: #e7eaf0; --ink-2: #a2aabb; --rule: #2b3345;
-    --code-bg: #1b2130; --s1: #338ced; --s2: #e76624; --mark: #5fc28f; }}
+  :root:where(:not([data-theme="light"])) {{ color-scheme: dark; --paper: #131823; --ink: #e7eaf0;
+    --ink-2: #a2aabb; --rule: #2b3345; --code-bg: #1b2130; --s1: #338ced; --s2: #e76624; --mark: #5fc28f; }}
 }}
+:root[data-theme="dark"] {{ color-scheme: dark; --paper: #131823; --ink: #e7eaf0; --ink-2: #a2aabb;
+  --rule: #2b3345; --code-bg: #1b2130; --s1: #338ced; --s2: #e76624; --mark: #5fc28f; }}
 * {{ box-sizing: border-box; }}
 html {{ background: var(--paper); color: var(--ink); }}
 body {{ margin: 0; font: 18px/1.6 var(--serif); font-variant-numeric: tabular-nums lining-nums; }}

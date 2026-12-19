@@ -3,43 +3,45 @@ import NlTax.Basic
 /-!
 # Box 1: the tariff and the national-insurance premiums
 
-Wet IB 2001 art. 2.10 and 2.10a (the tax on the belastbaar inkomen uit werk en woning, with the
-correction for grondslagverminderende posten in lid 2 and 3), and the premie voor de
-volksverzekeringen of the Wfsv (art. 8, 10 and 11) with the Regeling Wfsv (art. 2.4 to 2.7).
-Parameter sets: 2026 (model year) and 2025 (all figures are law). For 2027 only the premium
-percentages are law (`premies2027`); the 2027 tables are adopted but not yet in the Staatsblad,
-so they are not here.
+In this file
+* The tables of Wet IB 2001 art. 2.10 and 2.10a, as printed, kolom III included, with the
+  correction for grondslagverminderende posten of lid 2 and 3. Tables for 2026 and 2025.
+* The premie voor de volksverzekeringen: Wfsv art. 8, 10 and 11 and Regeling Wfsv art. 2.4 to
+  2.7. Premium percentages for 2025, 2026 and 2027.
+* Tax plus premium before credits, the box 1 part of art. 8.1 lid 1 b.
 
-What the model does
-* Each table is encoded as printed, kolom III included. Kolom III holds whole euros that lie
-  below the exact tax at each boundary, so the tax drops a little at 38.883 and 78.426 (and at
-  41.123 under art. 2.10a). A sum of brackets is not the statute.
-* Every amount is exact. The only rounding is the one the law orders: Regeling Wfsv art. 2.6
-  rounds the blended premium percentage of the year in which the AOW age is reached down to
-  hundredths of a percent.
-* Belastingdienst practice (whole euros in the taxpayer's favour) sits in separate helpers marked
-  as practice (`heleEuroNaarBeneden`, `heleEuroNaarBoven`, `…Afgerond`). They are used only in
-  tests that reproduce rounded official figures.
+Every amount is exact. The only rounding is the one the law orders: Regeling Wfsv art. 2.6
+rounds the blended premium percentage down to hundredths of a percent. Kolom III holds whole
+euros below the exact tax at each boundary, so the tax drops a little at 38.883 and 78.426 (and
+at 41.123 under art. 2.10a): a sum of brackets is not the statute. Tests that reproduce rounded
+official figures use the practice helpers of `NlTax.Basic`.
 
-Modelling choices (each also stated in the docstring where it applies)
-1. A belastbaar inkomen of nil or less gives nil tax under the table; the table is silent.
-2. The premie-inkomen is floored at nil; the Wfsv has no floor.
+Model choices (each repeated in the docstring where it applies)
+1. A belastbaar inkomen of nil or less gives nil tax under the table.
+2. The premie-inkomen is floored at nil.
 3. A negative art. 3.120 own-home amount counts as nil in the art. 2.10 lid 3 sum.
 4. Art. 2.10 lid 2 uses the signed belastbaar inkomen, as its text says.
-5. Facts about age are inputs: born before 1 January 1946 (`Bool`) and the position towards the
-   AOW age in the year (`AowPositie`).
-6. Part-year insurance (Regeling Wfsv art. 2.4 and 2.5): all bounds are read as caps on the same
-   premie-inkomen; the insured days are an input counted per art. 2.7; the prorated cap is not
-   rounded; combined with reaching the AOW age the blend stays over the whole year.
+5. Age facts are inputs: born before 1 January 1946 (`Bool`) and the position towards the AOW
+   age in the year (`AowPositie`).
+6. Part-year insurance (Regeling Wfsv art. 2.4, 2.5): all bounds are caps on one premie-inkomen;
+   the insured days are an input counted per art. 2.7; the prorated cap is not rounded; when the
+   AOW age is reached in the same year, the art. 2.6 blend runs over the whole calendar year.
 
 Left out
+* The 2027 tables: adopted, but not in the Staatsblad on 19 December 2026 (the tests carry them).
 * The exceptions to premie-inkomen of Regeling Wfsv art. 2.3 and the Besluit uitbreiding en
   beperking kring verzekerden volksverzekeringen 1999; gemoedsbezwaarden (Wfsv art. 64).
-* A premium percentage that changes during the year (Wfsv art. 11 lid 4): none found for 2025
-  or 2026.
-* Withholding (Wfsv art. 8 lid 2): a prepayment, not the liability.
-* Te conserveren inkomen (art. 2.8, 2.9), non-residents' income (afdeling 7.2; the table is the
-  same), double-tax relief, credits (hoofdstuk 8, another module).
+* A premium percentage that changes during the year (Wfsv art. 11 lid 4): none for 2025 or 2026.
+* Withholding (Wfsv art. 8 lid 2), te conserveren inkomen (art. 2.8, 2.9), non-residents
+  (afdeling 7.2; same table), double-tax relief, credits (hoofdstuk 8, another module).
+
+Open legal questions
+* What the table gives for a belastbaar inkomen of nil or less (model choice 1).
+* Whether a negative art. 3.120 amount is «in aftrek gebracht» under art. 2.10 lid 3 d, which has
+  no «mits [...] positief is» (model choice 3).
+* Whether the prorated cap of Regeling Wfsv art. 2.5 is rounded (model choice 6).
+* Whether art. 2.6 blends over the calendar year or over the insured period when the AOW age is
+  reached in a year of part-year insurance; no source found (model choice 6).
 -/
 
 namespace NlTax.Box1
@@ -53,9 +55,8 @@ belasting het in kolom III vermelde bedrag, vermeerderd met het bedrag dat wordt
 in kolom IV vermelde percentage te nemen van het gedeelte van het belastbare inkomen uit werk en
 woning dat het in kolom I vermelde bedrag te boven gaat»
 
-The printed table has three rows. Kolom II of a row equals kolom I of the next row, so two
-boundaries hold all of kolom I and II. Kolom III of the first row is «–» (nil) and has no field.
-Percentages are fractions (`pct 37.56` is 37,56%). -/
+The printed table has three rows. Kolom II of a row equals kolom I of the next, so two
+boundaries hold kolom I and II. Kolom III of the first row is «–» (nil) and has no field. -/
 @[artikel "Wet IB 2001" "2.10 lid 1-2; 2.10a lid 1-2"]
 structure Tariefparameters where
   /-- Kolom II of the first row, which is also kolom I of the second row (2026: 38.883). -/
@@ -171,12 +172,10 @@ belasting het in kolom III vermelde bedrag, vermeerderd met het bedrag dat wordt
 in kolom IV vermelde percentage te nemen van het gedeelte van het belastbare inkomen uit werk en
 woning dat het in kolom I vermelde bedrag te boven gaat»
 
-Each row is kolom III plus kolom IV of the part above kolom I. The upper bounds are inclusive
-(«maar niet meer dan»), so `grensEersteSchijf` itself falls in the first row. Kolom III is the
-printed amount, not the exact tax at the boundary.
-Model choice: for `x ≤ 0` the tax is nil. The first row has no amount in kolom I and the law
-does not say what a negative income gives; a negative amount is a loss (art. 3.148) that is set
-off in other years (art. 3.150), not a negative tax. -/
+Each row is kolom III plus kolom IV of the part above kolom I. Upper bounds are inclusive
+(«maar niet meer dan»). Kolom III is the printed amount, not the exact tax at the boundary.
+Model choice: for `x ≤ 0` the tax is nil. The table is silent; a negative amount is a loss
+(art. 3.148) set off in other years (art. 3.150), not a negative tax. -/
 @[artikel "Wet IB 2001" "2.10 lid 1; 2.10a lid 1",
   modelkeuze "belastbaar inkomen van nihil of minder geeft nihil belasting; de tabel zwijgt"]
 def belastingWerkEnWoning (p : Tariefparameters) (x : Euro) : Euro :=
@@ -335,10 +334,8 @@ def premies2025 : Premieparameters where
   anw := pct 0.10
   wlz := pct 9.65
 
-/-- Premium percentages for 2027. These are law: the regulation of 23 November 2026 is published
-(Stcrt. 2026, 42053). The 2027 tax tables are not (Belastingplan 2027 was adopted on
-15 December 2026 but no Staatsblad publication was found on 19 December 2026), so there is no
-`tarief2027` here.
+/-- Premium percentages for 2027. These are law (Stcrt. 2026, 42053); the 2027 tax tables are not
+yet, so there is no `tarief2027`.
 
 Stcrt. 2026, 42053, art. I, onderdeel A: «1. Het premiepercentage voor de algemene
 ouderdomsverzekering, bedoeld in artikel 11, eerste lid, van de Wet financiering sociale
@@ -514,13 +511,11 @@ premie-inkomen leidt.»
 
 The result is the lowest of: the premie-inkomen of Wfsv art. 8 (`premieInkomen`), the
 belastbaar inkomen less the foreign part (art. 2.4, floored at nil), and the maximum premie-inkomen
-times `dagen / 360` (art. 2.5).
-Model choices: (1) art. 2.4 and 8 lid 3 are both read as caps on the same premie-inkomen, so the
-foreign part comes off the uncapped income; the Belastingdienst's example (Fiscale informatie
-2026, 27.4.1) does the same. (2) `dagen` is an input; the model does not count days from dates.
-(3) The prorated cap is not rounded; the regulation is silent (the official example shows 22.681
-for 22.681,75). (4) After death during the year art. 2.5 does not apply and the cap is not
-reduced: use `premieInkomen` for that case. -/
+times `dagen / 360` (art. 2.5). After death during the year art. 2.5 does not apply: use
+`premieInkomen`.
+Model choices: art. 2.4 and 8 lid 3 are caps on the same premie-inkomen, so the foreign part comes
+off the uncapped income, as in Fiscale informatie 2026, 27.4.1; `dagen` is an input; the prorated
+cap is not rounded (the regulation is silent; the official example shows 22.681 for 22.681,75). -/
 @[artikel "Regeling Wfsv" "2.4, 2.5, 2.7",
   modelkeuze "art. 2.4 en 8 lid 3 als maxima op hetzelfde premie-inkomen; dagen als invoer"]
 def premieInkomenDeeljaar (j : Jaarparameters) (geborenVoor1946 : Bool)
@@ -535,8 +530,7 @@ Wfsv art. 10 lid 1: «De premie voor de volksverzekeringen wordt vastgesteld op 
 percentages bedoeld in artikel 11 van het premie-inkomen.»
 
 Model choice: the percentage is `premiepercentage`, blended over the whole calendar year when the
-AOW age is reached in the year. Whether art. 2.6 blends over 360 days or over the insured period
-when both happen in one year was not found in any source. -/
+AOW age is reached in the year (open question, see the header). -/
 @[artikel "Wfsv" "10 lid 1; Regeling Wfsv 2.4-2.5",
   modelkeuze "AOW-leeftijd bereikt en deeljaar verzekerd: weging over het hele kalenderjaar"]
 def premieVolksverzekeringenDeeljaar (j : Jaarparameters) (a : AowPositie)
@@ -562,33 +556,5 @@ lid 2 does not touch the premium. -/
 def gecombineerdeHeffingBox1 (j : Jaarparameters) (a : AowPositie) (geborenVoor1946 : Bool)
     (x g : Euro) : Euro :=
   belastingBox1 (tabel j geborenVoor1946) x g + premieVolksverzekeringen j a geborenVoor1946 x
-
-/-! ## Belastingdienst practice: whole euros (not law)
-
-The law has no rounding rule for income, tax or premium in an assessment. The Belastingdienst's
-forms say «Rond alle bedragen af op hele euro's. U mag afronden in uw voordeel.» (toelichting
-C-biljet 2025). These helpers reproduce that practice for tests against rounded official figures.
-Theorems are about the exact functions above. -/
-
-/-- An amount owed, rounded down to whole euros (in the taxpayer's favour). -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def heleEuroNaarBeneden (b : Euro) : Euro := (⌊b⌋ : ℚ)
-
-/-- An amount in the taxpayer's favour (a deduction, a saving), rounded up to whole euros. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def heleEuroNaarBoven (b : Euro) : Euro := (⌈b⌉ : ℚ)
-
-/-- The premium rounded down to whole euros, as the Belastingdienst publishes maximum premiums. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def premieVolksverzekeringenAfgerond (j : Jaarparameters) (a : AowPositie)
-    (geborenVoor1946 : Bool) (x : Euro) : Euro :=
-  heleEuroNaarBeneden (premieVolksverzekeringen j a geborenVoor1946 x)
-
-/-- Tax plus premium rounded down to whole euros once, at the end. The Belastingdienst's own
-chain is not documented: its 2025 worksheet rounds each line, which can differ by a euro. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def gecombineerdeHeffingBox1Afgerond (j : Jaarparameters) (a : AowPositie)
-    (geborenVoor1946 : Bool) (x g : Euro) : Euro :=
-  heleEuroNaarBeneden (gecombineerdeHeffingBox1 j a geborenVoor1946 x g)
 
 end NlTax.Box1

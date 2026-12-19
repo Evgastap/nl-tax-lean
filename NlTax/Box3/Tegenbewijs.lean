@@ -10,42 +10,54 @@ dividend, own use of real estate) minus interest paid, plus the change in net we
 money put in and taken out (art. 5.26 to 5.30). There is no heffingvrij vermogen and no debt
 threshold on this side (art. 5.26 lid 3; HR 6 June 2024, ECLI:NL:HR:2024:704).
 
-## What is left out (the caller passes values that already reflect them)
+## In this file
+* `werkelijkRendement` (art. 5.26 to 5.28) on the yearly totals `WerkelijkRendementInvoer`;
+* the comparison with the forfait and the persoonsgebonden aftrek
+  (`inkomenVoorPersoonsgebondenAftrek`, `belastbaarInkomenSparenEnBeleggen`, art. 5.1 and 5.25);
+* the partner split (art. 5.25 lid 4 and 5), own use of real estate (art. 5.27a) and the value of
+  a dwelling during the year (art. 5.31 lid 2);
+* the exemptions with an amount on this side (art. 5.31a to 5.32a,
+  `werkelijkRendementMetVrijstellingen`).
+
+## Left out (the caller passes values that already reflect them)
 * which items are regular benefits, stortingen and onttrekkingen, and their values (art. 5.27 lid
   3, 5.29, 5.30, 5.31 lid 1, 3 to 5, 5.34): these are facts; the inputs are the totals;
-* the penalties of art. 5.35 and 5.36 (the exemptions with an amount, art. 5.31a, 5.31b, 5.32 and
-  5.32a, are in `werkelijkRendementMetVrijstellingen`);
+* the penalties of art. 5.35 and 5.36;
 * minor children (art. 5.25 lid 3): the child's actual return is added to the parent's inputs;
 * part-year residence (art. 5.33): it changes only which begin and end dates the inputs use;
 * the procedure of art. 5.25 lid 6 to 8.
+
+## Open legal questions (the docstring named gives the choice made)
+* Art. 5.31a onder b: whether the sum covers all rights of the holder, read as for art. 5.10 a
+  (`werkelijkRendementUitvaartverzekering`).
+* Art. 5.31b, 5.32, 5.32a: a loss is left out pro rata too, as the text has no sign condition
+  (`werkelijkRendementNaarRato`).
+* Art. 5.31a to 5.32a test the value at the start of the calendar year, art. 5.33 uses the start of
+  residence; the model uses one `saldoBegin` (section "Exemptions with an amount" below).
+* The economische huurwaarde of 5,06% of the WOZ value is a Belastingdienst approval, not law
+  (`economischeHuurwaardeForfaitair`).
 -/
 
 namespace NlTax.Box3
 
 /-- The totals needed for the actual return of one person (or of both partners together) over
-the calendar year.
-
-* `reguliereVoordelen`: regular benefits received in the year (art. 5.27 lid 1, timing 5.34 lid 1),
-  including own use of real estate (art. 5.27 lid 1 i, `voordeelEigenGebruik`).
-* `negatieveReguliereVoordelen`: interest owed and paid in the year (art. 5.27 lid 2, timing 5.34
-  lid 2), as a positive amount. Costs are not deductible.
-* `saldoBegin`, `saldoEinde`: bezittingen minus schulden at the start and end of the year
-  (art. 5.28 lid 1), valued under art. 5.31, without the debt threshold (art. 5.26 lid 3). For a
-  part-year resident, the start and end of residence (art. 5.33).
-* `stortingen`, `onttrekkingen`: totals of art. 5.29 and 5.30 at their value at that moment. -/
+the calendar year. Values are under art. 5.31 and without the debt threshold (art. 5.26 lid 3);
+for a part-year resident the start and end are those of residence (art. 5.33). -/
 @[artikel "Wet IB 2001" "5.26, 5.27, 5.28"]
 structure WerkelijkRendementInvoer where
-  /-- Regular benefits received (art. 5.27 lid 1). -/
+  /-- Regular benefits received in the year (art. 5.27 lid 1, timing 5.34 lid 1), including own use
+  of real estate (art. 5.27 lid 1 i, `voordeelEigenGebruik`). -/
   reguliereVoordelen : Euro
-  /-- Interest paid, as a positive amount (art. 5.27 lid 2). -/
+  /-- Interest owed and paid in the year, as a positive amount (art. 5.27 lid 2, timing 5.34 lid 2).
+  Costs are not deductible. -/
   negatieveReguliereVoordelen : Euro
   /-- Value of bezittingen minus schulden at the start of the year (art. 5.28 lid 1). -/
   saldoBegin : Euro
   /-- Value of bezittingen minus schulden at the end of the year (art. 5.28 lid 1). -/
   saldoEinde : Euro
-  /-- Total stortingen (art. 5.29). -/
+  /-- Total stortingen at their value at that moment (art. 5.29). -/
   stortingen : Euro
-  /-- Total onttrekkingen (art. 5.30). -/
+  /-- Total onttrekkingen at their value at that moment (art. 5.30). -/
   onttrekkingen : Euro
 
 attribute [artikel "Wet IB 2001" "5.27 lid 1, 5.34 lid 1"] WerkelijkRendementInvoer.reguliereVoordelen
@@ -316,11 +328,11 @@ def werkelijkRendementMetVrijstellingen (q : Vrijstellingen) (s : Situatie)
     + werkelijkRendementKapitaalverzekering q s x.kapitaalverzekeringen
     + (x.uitvaartverzekeringen.map (werkelijkRendementUitvaartverzekering q)).sum
 
-/-! ## Small facts -/
+/-! ## Facts -/
 
 /-- With the tegenbewijsregeling your box 3 income is the lower of the deemed benefit and your
 actual return floored at nil. -/
-theorem inkomenVoorPersoonsgebondenAftrek_some (voordeel w : Euro) :
+lemma inkomenVoorPersoonsgebondenAftrek_some (voordeel w : Euro) :
     inkomenVoorPersoonsgebondenAftrek voordeel (some w) = min voordeel (max 0 w) := by
   simp only [inkomenVoorPersoonsgebondenAftrek]
   split_ifs with h <;> simp only [werkelijkRendementTenMinsteNihil] at h ⊢

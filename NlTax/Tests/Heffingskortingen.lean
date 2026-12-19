@@ -16,12 +16,37 @@ Every check is proved by the kernel (`decide +kernel`). Sources, as keyed in the
 * [S20] Toelichting C-biljet 2025; [S21] Hoe werken heffingskortingen?
 * [S52] Besluit heffingskortingen, Stcrt. 2024, 38558
 
-Exact values are the statute. A rounded official figure is reproduced only through the helpers
-`naarBovenAfgerond`, `naarBenedenAfgerond`, `deelAfgerond` and `percentageDeelAfgerond`, which
-are Belastingdienst practice and not law.
+Exact values are the statute. A rounded official figure is reproduced only through practice
+helpers, never in the module: `heleEuroOmhoog` and `heleEuroOmlaag` from `NlTax.Basic`, and the
+split rounding of the Rekenvoorschriften below.
 -/
 
 namespace NlTax.Heffingskortingen.Tests
+
+/-! ## Practice rounding (not law)
+
+The law has no rounding rule for credits, their split, the cap or the tax due. The Belastingdienst
+rounds whole euros in the taxpayer's favour («Rond alle bedragen af op hele euro's. U mag afronden
+in uw voordeel.», toelichting C-biljet 2025), and the wage-tax Rekenvoorschriften 2026 §9.2 round
+the split factors to five decimals and each part up to whole euros. -/
+
+/-- Rounded half up ("rekenkundig") to `n` decimals. -/
+@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
+def rekenkundigAfgerond (n : ℕ) (x : ℚ) : ℚ := (heleEuroRekenkundig (x * 10 ^ n) : ℚ) / 10 ^ n
+
+/-- One part of a credit as the Rekenvoorschriften 2026 §9.2 compute it: the factor rounded half
+up to five decimals, times the yearly amount, rounded up to whole euros («rond elk deel naar boven
+af op hele euro's»). -/
+@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
+def deelAfgerond (factor bedrag : ℚ) : Euro :=
+  heleEuroOmhoog (bedrag * rekenkundigAfgerond 5 factor)
+
+/-- A credit percentage split the same way: each part rounded half up to three decimals of a
+percent (five decimals of the fraction), then added. This is how the published AOW-age rates
+(3,195%, 4,156%, ...) arise. -/
+@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
+def percentageDeelAfgerond (factor percentage : ℚ) : ℚ :=
+  rekenkundigAfgerond 5 (percentage * rekenkundigAfgerond 5 factor)
 
 /-! ## Algemene heffingskorting 2026, below AOW age [S3] [S6]
 
@@ -94,7 +119,7 @@ example : inkomensafhankelijkeCombinatiekorting p2026 40000 false = 0 := by deci
 both 3.031,044 there, which rounds up to 3.032) and prints 3.032 above it; from 32.712 to 32.719
 the table is up to € 0,84 higher than the statute, which reaches 3.032 only at 32.719,35. -/
 example : inkomensafhankelijkeCombinatiekorting p2026 32711 true = 3031.044
-    ∧ naarBovenAfgerond (inkomensafhankelijkeCombinatiekorting p2026 32711 true) = 3032
+    ∧ heleEuroOmhoog (inkomensafhankelijkeCombinatiekorting p2026 32711 true) = 3032
     ∧ inkomensafhankelijkeCombinatiekorting p2026 32719 true = 3031.96
     ∧ inkomensafhankelijkeCombinatiekorting p2026 32720 true = 3032 := by decide +kernel
 
@@ -236,8 +261,8 @@ example :
     let ib := heffingskortingInkomstenbelasting p2026 k
     let vv := heffingskortingVolksverzekeringen p2026 k ⟨120 / 360, 120 / 360, 120 / 360⟩
     ib = 29808 / 715 ∧ vv = 101752 / 2145
-    ∧ naarBovenAfgerond ib = 42 ∧ naarBovenAfgerond vv = 48
-    ∧ naarBovenAfgerond ib + naarBovenAfgerond vv = 90 := by decide +kernel
+    ∧ heleEuroOmhoog ib = 42 ∧ heleEuroOmhoog vv = 48
+    ∧ heleEuroOmhoog ib + heleEuroOmhoog vv = 90 := by decide +kernel
 
 /-! ## Year of reaching the AOW age (no official example found)
 
@@ -344,25 +369,21 @@ example :
 
 /-! ## Wage-tax table 2026 as an extra check [S10] [S12]
 
-The wage-tax table is not the statute: it applies whole-euro rounding and a separate formula for
-the levy. For people below AOW age, the table's two outputs per row (credited arbeidskorting and
-levy after credits) are reproduced exactly when the statutory algemene heffingskorting and
-arbeidskorting are rounded up to whole euros: checked for all 2.465 rows with exact rational
-arithmetic outside Lean (`(working notes, not published)`), and by the kernel for the
-rows below. The table does not print the credits themselves, so rows where both outputs are 0 do
-not pin them down. The AOW-age groups use rounded parameters (1.556, 3,195%, ...) that are not
-statutory and are left out.
-
-Per row: annual wage `L`, the table's levy before credits `x1` (taken as given), the arbeidskorting
-the table credits and the levy after credits. -/
+The wage-tax table is not the statute: it rounds to whole euros and has its own levy formula.
+Below AOW age, its two outputs per row (credited arbeidskorting, levy after credits) come out
+exactly when the statutory algemene heffingskorting and arbeidskorting are rounded up to whole
+euros. Checked for all 2.465 rows outside Lean (`(working notes, not published)`) and
+by the kernel for the rows below; `x1` is the table's levy before credits, taken as given. Rows
+where both outputs are 0 do not pin the credits down. The AOW-age groups use rounded, non-statutory
+parameters (1.556, 3,195%, ...) and are left out. -/
 
 /-- The table's credits for one row, from the statutory credits rounded up (practice): the
 credited arbeidskorting is at most what is left of the levy after the algemene heffingskorting,
 and the levy after credits is `x1 − min x1 (⌈AHK⌉ + ⌈AK⌉)`. -/
 @[modelkeuze "uitvoeringspraktijk Belastingdienst (Rekenvoorschriften 2026), alleen voor tests"]
 def loonbelastingtabelRij (L x1 : ℚ) : ℚ × ℚ :=
-  let ahk := naarBovenAfgerond (algemeneHeffingskorting p2026 L)
-  let ak := naarBovenAfgerond (arbeidskorting p2026 L)
+  let ahk : ℚ := heleEuroOmhoog (algemeneHeffingskorting p2026 L)
+  let ak : ℚ := heleEuroOmhoog (arbeidskorting p2026 L)
   (min ak (max 0 (x1 - ahk)), x1 - min x1 (ahk + ak))
 
 example : loonbelastingtabelRij 8694 3108 = (0, 0) := by decide +kernel
@@ -417,19 +438,17 @@ example :
 arbeidskorting has an «inkomensgrens» of «€ 32.167» (read here as: the income from which he owes
 the 3.115 that can be paid out). Both are read for a wage earner below AOW age with no other
 credits. Statute (derived, not official): nothing is due up to 11.357,84, and 3.115 is due from
-32.162,13.
-The published numbers are not reproduced by a stated rule. With the levy (35,75%) rounded down and
-each credit rounded up (practice), 11.365 and 32.167 are the last whole-euro incomes at which at
-most 0, respectively at most 3.115, is due (scan up to 38.883 in
-`(working notes, not published)`), but the same chain
-already gives € 1 of tax at 11.363 and 11.364 and the full 3.115 at 32.166, so it is at best
-consistent with the published figures, not an explanation of them. -/
+32.162,13. No stated rule gives the published numbers. With the levy rounded down and each
+credit rounded up (practice), 11.365 and 32.167 are the last whole-euro incomes with at most 0,
+respectively 3.115, due (scan in `(working notes, not published)`), but the
+same rounding already gives € 1 of tax at 11.363 and the full 3.115 at 32.166: consistent with
+the figures, not an explanation of them. -/
 example :
     let exact := fun y : ℚ => verschuldigd p2026 { verzamelinkomen := y, arbeidsinkomen := y }
       (gecombineerdHeffingspercentage p2026 * y)
-    let praktijk := fun y : ℚ => naarBenedenAfgerond (gecombineerdHeffingspercentage p2026 * y)
-      - naarBovenAfgerond (algemeneHeffingskorting p2026 y)
-      - naarBovenAfgerond (arbeidskorting p2026 y)
+    let praktijk := fun y : ℚ => heleEuroOmlaag (gecombineerdHeffingspercentage p2026 * y)
+      - heleEuroOmhoog (algemeneHeffingskorting p2026 y)
+      - heleEuroOmhoog (arbeidskorting p2026 y)
     exact 11357 = 0 ∧ 0 < exact 11358 ∧ praktijk 11365 = 0 ∧ praktijk 11366 = 1
     ∧ praktijk 11363 = 1 ∧ praktijk 11364 = 1
     ∧ exact 32162 < 3115 ∧ 3115 < exact 32163 ∧ praktijk 32167 = 3115 ∧ praktijk 32168 = 3116

@@ -1,55 +1,52 @@
 import NlTax.Basic
 
 /-!
-# Box 3 in 2026: the deemed return (hoofdstuk 5, afdeling 5.1, Wet IB 2001)
+# Box 3 in 2026: the deemed return (afdeling 5.1 Wet IB 2001)
 
-The voordeel uit sparen en beleggen is a deemed return: three fixed percentages applied to the
-bank balances, the other assets and the debts on 1 January, scaled down by the share of wealth
-above the heffingvrij vermogen (art. 5.2). The tax is 36% of it (art. 2.13).
+The voordeel uit sparen en beleggen is a deemed return: fixed percentages of the bank balances,
+the other assets and the debts on 1 January, scaled down to the share of wealth above the
+heffingvrij vermogen (art. 5.2). The tax is 36% of it (art. 2.13).
 
-## Which 2026 percentages
+## In this file
+* `Parameters` and four parameter sets. Only the 6% for overige bezittingen is a settled 2026
+  figure, so every 2026 result depends on the set used:
+  - `p2026Wettekst`: the statute text that applies to 2026 today, 1,37% / 6% / 2,70%;
+  - `p2026WettekstPer20260101`: the same article as published on 2026-01-01, 1,44% / 6% / 2,61%;
+  - `p2026Voorlopig`: the Belastingdienst's provisional 2026 percentages, 1,28% / 6% / 2,70%
+    (not law);
+  - `p2025`: the final 2025 figures, 1,37% / 5,88% / 2,70%, € 57.684.
+* The forfait on wealth after exemptions and valuation (`Vermogen`): `rendement`,
+  `rendementsgrondslag`, `grondslagSparenEnBeleggen`, `voordeelUitSparenEnBeleggen`, the partner
+  version, `naarTijdsgelang` and `belastingBox3`.
+* The steps that produce that `Vermogen` from raw values, in this order: value each item (a let
+  dwelling with `waardeVerhuurdeWoningUB`, UB IB 2001 art. 17a and 17b), then `naVrijstellingen`
+  (art. 5.10 a and d, 5.13, Invoeringswet IB 2001 onderdeel AN), then `naPeildatumarbitrage`
+  (art. 5.24), e.g. `voordeelUitSparenEnBeleggen p (naPeildatumarbitrage (naVrijstellingen q s w) a)`.
+  `vrijgesteldeGroeneBeleggingen` and `toegerekendeGroeneVrijstelling` give the amount the korting
+  of art. 8.19 needs.
+* `voordeelAfgerond` and `belastingAfgerond`: the Belastingdienst's rounding chain in its worked
+  examples. Practice, not law: no box 3 amount is rounded by law, and every other function is exact.
 
-Three parameter sets exist for 2026:
-* `p2026Wettekst`: the statute text that applies to 2026 today, 1,37% / 6% / 2,70%. Stcrt. 2026,
-  3708 set the final percentages «voor 2025» and replaced 1,44% and 2,61% in art. 5.2 lid 2 «met
-  terugwerkende kracht tot en met 1 januari 2025»; the consolidation in force since 2026-02-21
-  reads 1,37% / 6% / 2,70%. The 1,37% and 2,70% are 2025 figures that stay in the text until
-  art. 10.6ter lid 2 and 4 replace them with the final 2026 percentages (expected early 2027).
-* `p2026WettekstPer20260101`: the same article as published on 2026-01-01, 1,44% / 6% / 2,61%
-  (final 2024 percentages left in the text). Kept for history and for official examples that used it.
-* `p2026Voorlopig`: what the Belastingdienst uses for the provisional 2026 assessment,
-  1,28% / 6% / 2,70%. Not law; the final 2026 percentages were not yet set on 2026-12-19.
-`p2025` has the final 2025 figures (1,37% / 5,88% / 2,70%, € 57.684), all law.
-Only the 6% for overige bezittingen is a settled 2026 figure; the bank and debt percentages for
-2026 are not known yet, so every 2026 box 3 result here depends on which set is used.
-
-## Exemptions, valuation and arbitrage
-The main functions take a `Vermogen`: values AFTER exemptions, valuation and the peildatum
-arbitrage correction. Three steps produce it from raw values:
-* `naVrijstellingen` applies the exemptions with an amount: art. 5.10 a (death-cover life
-  insurance, all or nothing at € 8.904 per holder), 5.10 d (cash, € 672 / € 1.344), 5.13 (green investments,
-  € 26.715 / € 53.430, first off the overige bezittingen) and Invoeringswet IB 2001 onderdeel AN
-  (old capital insurance, € 123.428 / € 246.856); `vrijgesteldeGroeneBeleggingen` and
-  `toegerekendeGroeneVrijstelling` give the amount the korting of art. 8.19 needs (split by
-  art. 2.17 lid 2);
-* `waardeVerhuurdeWoningUB` values a let dwelling under UB IB 2001 art. 17a lid 1, 2, 4 and 6, with
-  `waardeErfpachtcanonNietZelfstandig` for the 20-fold canon of art. 17b;
-* `naPeildatumarbitrage` undoes temporary moves around 1 January (art. 5.24 lid 1 and 2).
-In order: value each item, then `naVrijstellingen q s w`, then `naPeildatumarbitrage v a`, then the
-main functions, e.g. `voordeelUitSparenEnBeleggen p (naPeildatumarbitrage (naVrijstellingen q s w) a)`.
-
-## What is left out (the caller passes values that already reflect them)
-* exemptions by kind (art. 5.7 to 5.9, 5.10 b, c and e, 5.16 to 5.17f) and the defiscalisations of
-  art. 5.4 and 5.4a;
-* valuation (afdeling 5.4) other than the WOZ rules of art. 5.20 and UB IB 2001 art. 17a and 17b;
+## Left out (the caller passes values that already reflect them)
+* exemptions by kind (art. 5.7 to 5.9, 5.10 b, c and e, 5.16 to 5.17f), art. 5.4 and 5.4a;
+* valuation (afdeling 5.4) other than art. 5.20 and UB IB 2001 art. 17a and 17b;
 * peildatum arbitrage between boxes (art. 2.14 lid 3);
-* minor children (art. 2.15) and transparent entities (2.14a, 2.14bis): attributed values are input;
+* minor children (art. 2.15) and transparent entities (2.14a, 2.14bis);
 * non-residents (afdeling 7.4).
 
-## Rounding
-The law orders no rounding of any box 3 amount. All main functions are exact. The
-Belastingdienst's rounding chain used in its worked examples is modelled separately
-(`voordeelAfgerond`, `belastingAfgerond`) and marked as practice, not law.
+## Open legal questions (the docstring named gives the choice made)
+* The final 2026 bank and debt percentages (art. 10.6ter lid 2 and 4) were not set on 2026-12-19.
+* Art. 5.10 a, 2°: whether the sum covers all rights of the holder or only those failing 1°
+  (`uitvaartverzekeringInAanmerking`).
+* Art. 5.10 d: whether chip-card money and vouchers count with cash (`VermogenVoorVrijstellingen`).
+* Art. 5.13 lid 2 for partners who each hold one kind of green investment (`groenVrijgesteldOverig`).
+* Art. 2.17 lid 2: who gets the green korting when partners have the same income and age
+  (`aandeelKortingGroeneBeleggingen`).
+* Art. 5.24: the cap by the amount moved, whether borrowed money leaves the bank, and partners
+  tested as one (`arbitrageCorrectieOverigeBezittingen`, `naPeildatumarbitrage`).
+* UB IB 2001 art. 17a lid 2: a rent of nil is in no row of the table (`leegwaarderatioZonderHuur`).
+* UB IB 2001 art. 17a lid 6: the Belastingdienst words the 10% test more strictly than the text
+  (`marktwaardeplafond`).
 -/
 
 namespace NlTax.Box3
@@ -87,17 +84,16 @@ attribute [artikel "Wet IB 2001" "2.13"] Parameters.tarief
 
 /-- The 2026 figures in the statute text as it applies to 2026 today.
 
-Art. 5.2 lid 2 (consolidated text in force since 2026-02-21, Stcrt. 2026, 3708, retroactive to
-2025-01-01): «Het rendement is de som van 1,37% van de waarde van de banktegoeden op de peildatum
-en 6% van de waarde van de overige bezittingen op de peildatum, verminderd met 2,70% van de waarde
-van de schulden op de peildatum.» Art. 5.3 lid 3 f: «... alleen in aanmerking worden genomen
-voorzover de gezamenlijke waarde daarvan meer bedraagt dan € 3.800. ... voor de
-belastingplichtige en zijn partner gezamenlijk op € 7.600 gesteld.» Art. 5.5: «Het heffingvrije
-vermogen bedraagt € 59.357.» Art. 2.13: «... bedraagt 36%.»
+Art. 5.2 lid 2 (consolidated text in force since 2026-02-21): «Het rendement is de som van 1,37%
+van de waarde van de banktegoeden op de peildatum en 6% van de waarde van de overige bezittingen
+op de peildatum, verminderd met 2,70% van de waarde van de schulden op de peildatum.» Art. 5.3
+lid 3 f: «... alleen in aanmerking worden genomen voorzover de gezamenlijke waarde daarvan meer
+bedraagt dan € 3.800. ... voor de belastingplichtige en zijn partner gezamenlijk op € 7.600
+gesteld.» Art. 5.5: «Het heffingvrije vermogen bedraagt € 59.357.» Art. 2.13: «... bedraagt 36%.»
 
-Status: 1,37% and 2,70% are the final 2025 percentages. They stay in the text until the
-regulation under art. 10.6ter lid 2 and 4 sets the final 2026 bank and debt percentages, with
-retroactive effect, which had not happened on 2026-12-19. -/
+Stcrt. 2026, 3708 set the final percentages «voor 2025» and put 1,37% and 2,70% in art. 5.2 lid 2
+«met terugwerkende kracht tot en met 1 januari 2025». They stay there until a regulation under
+art. 10.6ter lid 2 and 4 sets the final 2026 percentages, which had not happened on 2026-12-19. -/
 @[artikel "Wet IB 2001" "5.2 lid 2 (Stcrt. 2026, 3708), 5.3 lid 3 f, 5.5, 2.13"]
 def p2026Wettekst : Parameters where
   rendementBanktegoeden := pct 1.37
@@ -111,9 +107,9 @@ def p2026Wettekst : Parameters where
 /-- The 2026 figures as printed in the statute text on 2026-01-01, before Stcrt. 2026, 3708.
 
 Art. 5.2 lid 2 then read «1,44% van de waarde van de banktegoeden» and «verminderd met 2,61% van
-de waarde van de schulden». These were the final 2024 percentages left in the text (Stcrt. 2025,
-8295); Stcrt. 2025, 40487 only replaced 5,88% by 6%. Superseded with retroactive effect; kept so
-the history is visible. -/
+de waarde van de schulden»: the final 2024 percentages left in the text (Stcrt. 2025, 8295);
+Stcrt. 2025, 40487 only replaced 5,88% by 6%. Superseded with retroactive effect; kept for history
+and for examples that used it. -/
 @[artikel "Wet IB 2001" "5.2 lid 2 (tekst per 2026-01-01, vervangen door Stcrt. 2026, 3708)"]
 def p2026WettekstPer20260101 : Parameters :=
   { p2026Wettekst with
@@ -252,10 +248,9 @@ def rendement (p : Parameters) (s : Situatie) (v : Vermogen) : Euro :=
 
 Art. 5.2 lid 2, first sentence: «Het effectieve rendementspercentage wordt gesteld op het
 rendement gedeeld door de rendementsgrondslag.»
-Model choice: the law does not say what this is when the rendementsgrondslag is nil or negative.
-For a nil grondslag Lean's `x / 0 = 0` gives 0; for a negative grondslag the quotient is 0 or
-negative. Neither matters, because then the grondslag sparen en beleggen is nil (the heffingvrij
-vermogen is not negative) and so is the voordeel (`voordeelUitSparenEnBeleggen_eq_zero`). -/
+Model choice: the law is silent for a nil or negative rendementsgrondslag; Lean's `x / 0 = 0`
+gives 0 for nil. It does not matter, because then the grondslag sparen en beleggen and the
+voordeel are nil (`voordeelUitSparenEnBeleggen_eq_zero`). -/
 @[artikel "Wet IB 2001" "5.2 lid 2"]
 def effectiefRendementspercentage (p : Parameters) (s : Situatie) (v : Vermogen) : ℚ :=
   rendement p s v / rendementsgrondslag p s v
@@ -318,12 +313,11 @@ binnenlands belastingplichtig is, of indien de binnenlandse belastingplicht gedu
 kalenderjaar anders dan door overlijden eindigt, wordt eveneens uitgegaan van de
 rendementsgrondslag aan het begin van het kalenderjaar maar wordt het voordeel uit sparen en
 beleggen naar tijdsgelang herleid, waarbij gedeelten van kalendermaanden worden verwaarloosd.»
-Model choice: the caller counts `heleMaanden`, the whole calendar months of tax liability; the
-type `Fin 13` keeps it between 0 and 12, so the result never exceeds the full-year voordeel.
-No official example for art. 5.2 lid 6 itself was found; the 2025 paper form reads the same words in
-art. 7.7 lid 4 (non-residents) this way: a home sold on 23 September loses September to December,
-so 8 whole months (January to August) count. Not for death: the text excludes it, so the voordeel
-then counts in full. -/
+Model choice: the caller counts `heleMaanden`, the whole calendar months of tax liability
+(`Fin 13` keeps it between 0 and 12). No official example for lid 6 itself was found; the 2025
+paper form reads the same words in art. 7.7 lid 4 this way: a home sold on 23 September counts for
+the 8 whole months January to August. After a death the text does not prorate: the full voordeel
+counts. -/
 @[artikel "Wet IB 2001" "5.2 lid 6"]
 def naarTijdsgelang (voordeel : Euro) (heleMaanden : Fin 13) : Euro :=
   voordeel * (heleMaanden : ℕ) / 12
@@ -339,9 +333,8 @@ def belastingBox3 (p : Parameters) (belastbaarInkomen : Euro) : Euro :=
 
 /-! ## Exemptions with an amount (afdelingen 5.2 and 5.3)
 
-The functions above take wealth after exemptions. `naVrijstellingen` turns wealth before the
-exemptions with an amount into that `Vermogen`; with no exempt items it changes
-nothing, so the old way of calling stays valid. -/
+`naVrijstellingen` turns wealth before these exemptions into the `Vermogen` the functions above
+take. -/
 
 /-- The amounts of the box 3 exemptions that have a threshold.
 
@@ -354,11 +347,11 @@ lid 1: «Tot de bezittingen behoren niet groene beleggingen voor een bedrag van 
 ... wordt het in de eerste volzin genoemde bedrag voor de belastingplichtige en zijn partner
 gezamenlijk op € 53.430 gesteld.» Art. 5.32a lid 1 and 2: «hoger is dan € 123.428» and «met dien
 verstande dat daarbij een bedrag van € 246.856 wordt toegepast».
-Model choice: a structure of its own next to `Parameters`, so the existing parameter sets and
-everything built on them stay as they are. The partner amounts are fields because the statute
-prints them. Invoeringswet IB 2001 (hoofdstuk 2, art. I, onderdeel AN) prints the same old capital
-insurance amounts for the forfait: «tot een gezamenlijk bedrag van maximaal € 123 428» (lid 1) and
-«gezamenlijk op € 246 856» for partners (lid 2). Neither is indexed. -/
+Invoeringswet IB 2001 (hoofdstuk 2, art. I, onderdeel AN) prints the same old capital insurance
+amounts for the forfait: «tot een gezamenlijk bedrag van maximaal € 123 428» (lid 1) and
+«gezamenlijk op € 246 856» for partners (lid 2). Neither is indexed.
+Model choice: a structure of its own next to `Parameters`; the partner amounts are fields because
+the statute prints them. -/
 @[artikel "Wet IB 2001" "5.10 a en d, 5.13 lid 1, 5.32a"]
 structure Vrijstellingen where
   /-- Art. 5.10 a: the amount for death-cover life insurance and funeral benefits in kind. -/
@@ -477,14 +470,12 @@ Art. 5.10 a: «Tot de bezittingen behoren niet: a. rechten op kapitaalsuitkering
 som van het verzekerde kapitaal uit dergelijke levensverzekeringen per verzekerde niet meer
 bedraagt dan € 8.904; dan wel indien de som van het verzekerde kapitaal meer bedraagt dan € 8.904:
 2°. de som van de waarde van die rechten per persoon niet meer bedraagt dan € 8.904».
-Test 2° first: if all rights of the holder together are worth at most the amount, nothing counts.
-Otherwise the rights on each insured person whose insured capital is above the amount count for
-their whole value; those that meet 1° stay exempt. There is no exempt first slice, so the counted
-value jumps from nil to the whole value when the total passes the amount.
-Model reading: the sum of 2° covers ALL rights of the holder, also those exempt under 1°. The text
-says «die rechten», and the Belastingdienst looks at the value «van al uw polissen samen» (Fiscale
-informatie 2026, 13.3.5.1). Whoever reads 2° as covering only the rights that fail 1° leaves the
-others out of `houder`. -/
+If all rights of the holder together are worth at most the amount (2°), nothing counts. Otherwise
+the rights on each insured person whose insured capital is above the amount (fail 1°) count for
+their whole value. There is no exempt first slice: the counted value jumps from nil to the whole.
+Model reading: the sum of 2° covers ALL rights of the holder, also those exempt under 1° («die
+rechten»; the Belastingdienst looks at the value «van al uw polissen samen», Fiscale informatie
+2026, 13.3.5.1). For the other reading, leave the rights that meet 1° out of `houder`. -/
 @[artikel "Wet IB 2001" "5.10 a"]
 def uitvaartverzekeringInAanmerking (q : Vrijstellingen) (houder : List Uitvaartverzekering) :
     Euro :=
@@ -519,15 +510,13 @@ def kapitaalverzekeringInAanmerking (q : Vrijstellingen) (s : Situatie) (waarde 
 /-- Wealth on the peildatum BEFORE the exemptions of art. 5.10 a and d, 5.13 and Invoeringswet IB
 2001 onderdeel AN, after valuation.
 
-`banktegoeden`, `overigeBezittingen` and `schulden` are as in `Vermogen`, but without the items
-listed in the other fields. For partners pass the joint wealth
-(`VermogenVoorVrijstellingen.tezamen`).
-Model choice for cash (art. 5.10 d): `contantGeld` holds cash, chip-card money and vouchers
-together, and the part that counts is added to the banktegoeden. Art. 5.2 lid 3 c names only
-«contant geld» as a banktegoed, so chip-card money and vouchers would be overige bezittingen; the
-Belastingdienst counts them with cash («Ook het saldo op een chipkaart, de waarde van cadeaubonnen,
-vouchers en dergelijke horen bij contant geld», Fiscale informatie 2026, 13.3.8), and the law does
-not say which items the € 672 comes off first. We follow the Belastingdienst. -/
+`banktegoeden`, `overigeBezittingen` and `schulden` are as in `Vermogen`, without the items in the
+other fields. For partners pass the joint wealth (`VermogenVoorVrijstellingen.tezamen`).
+Model choice for cash (art. 5.10 d): `contantGeld` holds cash, chip-card money and vouchers, and
+the part that counts goes to the banktegoeden. Art. 5.2 lid 3 c names only «contant geld» as a
+banktegoed, and the law does not say which items the € 672 comes off first; we follow the
+Belastingdienst («Ook het saldo op een chipkaart, de waarde van cadeaubonnen, vouchers en
+dergelijke horen bij contant geld», Fiscale informatie 2026, 13.3.8). -/
 @[artikel "Wet IB 2001" "5.2 lid 2 en 3, 5.3, 5.10 a en d, 5.13"]
 structure VermogenVoorVrijstellingen where
   /-- Banktegoeden (art. 5.2 lid 3) other than cash and green deposits. -/
@@ -728,10 +717,9 @@ peildatum als de waarde van zijn banktegoeden op enig na die peildatum gelegen m
 periode lager is dan de waarde van zijn banktegoeden op die peildatum. De eerste zin is niet van
 toepassing voor zover de belastingplichtige aannemelijk maakt dat aan zijn handelingen zakelijke
 overwegingen ten grondslag lagen.»
-The correction is the smallest of: what the acts moved, the rise of the overige bezittingen after
-the peildatum, and the fall of the banktegoeden after the peildatum; never negative. `v` is the
-wealth on the peildatum. Model reading: the cap by what the acts moved («worden die handelingen
-... geacht niet te hebben plaatsgevonden») is not spelled out as a number in the text; the
+The correction is the smallest of what the acts moved, the rise of the overige bezittingen after
+the peildatum and the fall of the banktegoeden after it; never negative. `v` is the wealth on the
+peildatum. Model reading: the text gives no number for the cap by what the acts moved; the
 Belastingdienst applies it («Verkocht u op 12 december geen € 100.000 maar € 80.000? Dan
 corrigeert u beide bedragen met € 80.000», Fiscale informatie 2025, 32). The «voor zover» cap
 follows the MvT example (Kamerstuk 36204 nr. 3: correction limited to € 700.000). -/
@@ -763,17 +751,16 @@ def arbitrageCorrectieSchulden (v : Vermogen) (a : Peildatumarbitrage) : Euro :=
 Art. 5.24 lid 1 and 2: the acts «worden ... voor de toepassing van artikel 5.2 geacht niet te
 hebben plaatsgevonden». Lid 1 moves its correction from the banktegoeden back to the overige
 bezittingen; lid 2 takes its correction off the schulden and off the banktegoeden.
-Model reading for lid 2: the text does not say that the borrowed money leaves the banktegoeden
-too. We take it out, because the act that is undone is the borrowing that put the money there: the
-MvT (Kamerstuk 36204 nr. 3: «meer schulden worden aangegaan waardoor de waarde van de banktegoeden
-navenant wordt verhoogd») and the Belastingdienst («vult u uw bezittingen en schulden in alsof de
-transacties van vlak voor en vlak na 1 januari niet hebben plaatsgevonden», Fiscale informatie
-2025, 32) describe this case. If the money went elsewhere, the caller adjusts.
-Model simplification for partners: the text compares the values «van de belastingplichtige», each
-partner's own. With joint wealth in `v` and `a` the couple is tested as one, which can differ when
-one partner's own moves are hidden by the other's.
-`v` is the wealth after exemptions (art. 5.24 speaks of the values «bedoeld in artikel 5.2, tweede lid»), and the
-period values in `a` must be on the same basis. -/
+`v` is the wealth after exemptions (art. 5.24 speaks of the values «bedoeld in artikel 5.2, tweede
+lid»), and the period values in `a` must be on the same basis.
+Model reading for lid 2: the text does not say that the borrowed money leaves the banktegoeden. We
+take it out, because the undone act is the borrowing that put it there, as the MvT (Kamerstuk
+36204 nr. 3: «meer schulden worden aangegaan waardoor de waarde van de banktegoeden navenant wordt
+verhoogd») and the Belastingdienst («vult u uw bezittingen en schulden in alsof de transacties van
+vlak voor en vlak na 1 januari niet hebben plaatsgevonden», Fiscale informatie 2025, 32) describe.
+If the money went elsewhere, the caller adjusts.
+Model simplification for partners: the text compares each partner's own values («van de
+belastingplichtige»); with joint values in `v` and `a` the couple is tested as one. -/
 @[artikel "Wet IB 2001" "5.24 lid 1 en 2"]
 def naPeildatumarbitrage (v : Vermogen) (a : Peildatumarbitrage) : Vermogen where
   banktegoeden := v.banktegoeden - arbitrageCorrectieOverigeBezittingen v a
@@ -915,11 +902,10 @@ van het eerste lid, voor de toepassing van artikel 5.20, derde lid, van de wet u
 waarde in het economische verkeer.»
 `waarde` is the value of lid 1 (WOZ value times the leegwaarderatio). `waardeInVerhuurdeStaat` is
 `some m` when the taxpayer shows the market value `m` in let state on the waardepeildatum, `none`
-otherwise. «ten minste 10% hoger» is `waarde ≥ m + 10% · m`. The rule is a cliff: just above the
-boundary the table value counts in full, at the boundary the market value, which is 10/11 of it.
-The Belastingdienst words the test differently («10% of meer lager is dan de berekening volgens
-bovenstaande tabel», Fiscale informatie 2026, 13.3.2.5), which is `m ≤ 90% · waarde`; that is
-stricter than the statute for `90% · waarde < m ≤ waarde / 1,1`. We follow the statute. -/
+otherwise. «ten minste 10% hoger» is `waarde ≥ m + 10% · m`.
+Model choice: we follow the statute. The Belastingdienst words the test as «10% of meer lager is
+dan de berekening volgens bovenstaande tabel» (Fiscale informatie 2026, 13.3.2.5), that is
+`m ≤ 90% · waarde`, which is stricter for `90% · waarde < m ≤ waarde / 1,1`. -/
 @[artikel "UB IB 2001" "17a lid 6"]
 def marktwaardeplafond (waarde : Euro) (waardeInVerhuurdeStaat : Option Euro) : Euro :=
   match waardeInVerhuurdeStaat with
@@ -959,20 +945,10 @@ from the WOZ value as art. 5.20 lid 4 says. -/
 def waardeErfpachtcanonNietZelfstandig (jaarlijkseCanon wozWoning wozOnderdelen : Euro) : Euro :=
   20 * (jaarlijkseCanon * wozWoning / wozOnderdelen)
 
-/-! ## Belastingdienst practice: the rounding chain of the worked examples (not law) -/
+/-! ## Belastingdienst practice: the rounding chain of the worked examples (not law)
 
-/-- Whole euros, rounded down: the Belastingdienst's rounding of income and tax «in uw voordeel».
-
-Practice, not law: «Rond alle bedragen af op hele euro's. U mag afronden in uw voordeel.»
-(toelichting C-biljet 2025). No statute orders rounding of box 3 amounts. -/
-@[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
-def euroOmlaag (x : ℚ) : ℤ := ⌊x⌋
-
-/-- Whole euros, rounded half up («rekenkundig»), as the memoranda (MvT, MvA) print amounts.
-
-Practice in the parliamentary examples, not law. -/
-@[modelkeuze "afronding in de voorbeelden van MvT en MvA, geen wettelijke regel"]
-def euroRekenkundig (x : ℚ) : ℤ := round x
+The whole-euro steps use the practice helpers of `NlTax.Basic` («Rond alle bedragen af op hele
+euro's. U mag afronden in uw voordeel.», toelichting C-biljet 2025). -/
 
 /-- Cut a number off (towards minus infinity) at `decimalen` decimals.
 
@@ -986,58 +962,52 @@ def afgekapt (decimalen : ℕ) (x : ℚ) : ℚ :=
 /-- The rendement as the Belastingdienst examples compute it: the bank and other-asset returns
 each rounded down to whole euros, the debt return rounded with `schuldAfronding`.
 
-Practice, not law. The pages are not consistent about the debt return: 2.597,40 becomes 2.598 on
-the Dutch 2026 page (`Int.ceil`), 2.597 on its English version and on the 2025 page, 2.327,40
-becomes 2.327 in Fiscale informatie 2026 (`Int.floor` or `round`), 2.494,80 becomes 2.495
-(`Int.ceil` or `round`). So the rounding is a parameter. -/
+Practice, not law. The pages differ on the debt return: 2.597,40 becomes 2.598 on the Dutch 2026
+page (up), 2.597 on its English version and on the 2025 page; 2.327,40 becomes 2.327 in Fiscale
+informatie 2026 (down or nearest); 2.494,80 becomes 2.495 (up or nearest). So the rounding is a
+parameter. -/
 @[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
 def rendementAfgerond (p : Parameters) (s : Situatie) (v : Vermogen) (schuldAfronding : ℚ → ℤ) :
     ℤ :=
-  max 0 (⌊p.rendementBanktegoeden * v.banktegoeden⌋
-      + ⌊p.rendementOverigeBezittingen * v.overigeBezittingen⌋
+  max 0 (heleEuroOmlaag (p.rendementBanktegoeden * v.banktegoeden)
+      + heleEuroOmlaag (p.rendementOverigeBezittingen * v.overigeBezittingen)
       - schuldAfronding (p.rendementSchulden * schuldenInAanmerking p s v))
 
 /-- The voordeel uit sparen en beleggen as the Belastingdienst examples compute it:
 rounded rendement × (share of the grondslag / rendementsgrondslag × 100, cut off at `decimalen`
 decimals) / 100, rounded down to whole euros.
 
-Practice, not law. Algebraically the same as `voordeelUitSparenEnBeleggen` (and the partner
-version) before rounding. In the official examples the rounding makes it up to € 3,40 lower; in
-general the cut of the share alone can cost up to 0,01% (2 decimals) of the rendement, on top of
-a few euros from the whole-euro steps. `aandeel` is 1 without a partner. -/
+Practice, not law. Before rounding it equals `voordeelUitSparenEnBeleggen` (and the partner
+version); in the official examples the rounding makes it up to € 3,40 lower. `aandeel` is 1
+without a partner. -/
 @[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
 def voordeelAfgerond (p : Parameters) (s : Situatie) (v : Vermogen) (aandeel : ℚ)
     (decimalen : ℕ) (schuldAfronding : ℚ → ℤ) : ℤ :=
-  ⌊(rendementAfgerond p s v schuldAfronding : ℚ)
+  heleEuroOmlaag ((rendementAfgerond p s v schuldAfronding : ℚ)
       * afgekapt decimalen (aandeel * grondslagSparenEnBeleggen p s v / rendementsgrondslag p s v * 100)
-      / 100⌋
+      / 100)
 
-/-- Box 3 tax on a rounded voordeel, rounded down to whole euros.
-
-Practice, not law: the Belastingdienst rounds amounts to whole euros in the taxpayer's favour
-(«Rond alle bedragen af op hele euro's. U mag afronden in uw voordeel.», toelichting C-biljet
-2025). -/
+/-- Box 3 tax on a rounded voordeel, rounded down to whole euros. Practice, not law. -/
 @[modelkeuze "uitvoeringspraktijk Belastingdienst, geen wettelijke regel"]
 def belastingAfgerond (p : Parameters) (voordeel : ℤ) : ℤ :=
-  ⌊p.tarief * voordeel⌋
+  heleEuroOmlaag (p.tarief * voordeel)
 
-/-! ## Small facts -/
+/-! ## Facts -/
+
+/-- How partners split the joint grondslag does not change their total deemed benefit. -/
+lemma voordeelPartner_som (p : Parameters) (v : Vermogen) (a : ℚ) :
+    voordeelUitSparenEnBeleggenPartner p v a + voordeelUitSparenEnBeleggenPartner p v (1 - a) =
+      effectiefRendementspercentage p .metPartner v * grondslagSparenEnBeleggen p .metPartner v := by
+  simp only [voordeelUitSparenEnBeleggenPartner, toegerekendeGrondslag]
+  ring
 
 /-- If your wealth on 1 January does not exceed the heffingvrij vermogen, your deemed box 3
 benefit is nil. -/
 theorem voordeelUitSparenEnBeleggen_eq_zero (p : Parameters) (v : Vermogen)
     (h : rendementsgrondslag p .zonderPartner v ≤ p.heffingvrijVermogen) :
     voordeelUitSparenEnBeleggen p v = 0 := by
-  have hg : grondslagSparenEnBeleggen p .zonderPartner v = 0 := by
-    simp only [grondslagSparenEnBeleggen, voorZoverMeerDan, heffingvrijVermogenVan]
-    exact max_eq_left (by linarith)
+  have hg : grondslagSparenEnBeleggen p .zonderPartner v = 0 := max_eq_left (by
+    simp only [heffingvrijVermogenVan]; linarith)
   simp [voordeelUitSparenEnBeleggen, hg]
-
-/-- How partners split the joint grondslag does not change their total deemed benefit. -/
-theorem voordeelPartner_som (p : Parameters) (v : Vermogen) (a : ℚ) :
-    voordeelUitSparenEnBeleggenPartner p v a + voordeelUitSparenEnBeleggenPartner p v (1 - a) =
-      effectiefRendementspercentage p .metPartner v * grondslagSparenEnBeleggen p .metPartner v := by
-  simp only [voordeelUitSparenEnBeleggenPartner, toegerekendeGrondslag]
-  ring
 
 end NlTax.Box3

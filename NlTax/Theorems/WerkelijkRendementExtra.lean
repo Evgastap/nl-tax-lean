@@ -1,104 +1,102 @@
-import NlTax.Box3.WerkelijkRendement
+import NlTax.Theorems.WerkelijkRendement
 
 /-!
 # Theorems: partners, the 90% letting cliff, small cash and the added rules of the future box 3
 
-**Not law in force.** The Wet werkelijk rendement box 3 (Kamerstuk 36 748), its novelle (37 053)
-and the rate table of Belastingplan 2027 art. LXIA (37 022) were adopted by the Eerste Kamer on
-15 December 2026 and are not in the Staatsblad; the intended start is 1 January 2029. Article
-numbers are those of the Wet IB 2001 as these texts renumber them.
+Not law in force: adopted by the Eerste Kamer on 15 December 2026, not in the Staatsblad, intended
+start 1 January 2029 (see the header of `NlTax.Box3.WerkelijkRendement`). Every result uses the
+adopted parameters `pAangenomen`: heffingsvrij resultaat € 1.800 per person (5.40) and € 3.600 for
+partners together (5.2 lid 3), loss threshold € 500 (5.65), the table of 2.13 (35,5% up to
+€ 60.000, 38,5% above). The tax formulas come from `NlTax.Theorems.WerkelijkRendement`.
 
-Facts about `NlTax.WerkelijkRendement` with the adopted parameters `pAangenomen`: heffingsvrij
-resultaat € 1.800 per person (art. 5.40), € 3.600 for partners together (5.2 lid 3), loss
-threshold € 500 (5.65), the table of art. 2.13: 35,5% up to € 60.000 and 38,5% above. The tax uses
-the module's reading that a negative taxable income costs nil (`belasting`). No personal deduction
-(6.2) is taken into account anywhere in this file.
-
-Sections
-1. Partners (`jaarPartners`, art. 5.2 lid 2-3, 2.17 lid 2). The joint allowance is € 3.600 and
-   the two shares add up to the joint income. For one year without carried losses, the tax of two
-   singles minus the tax of the couple is, exactly,
-   `35,5% · (x + y − G) + 3% · (f x + f y − f (a·G) − f ((1 − a)·G))`, with `x`, `y` the singles'
-   taxable amounts `max 0 (r − 1.800)`, `G = max 0 (rB + rP − 3.600)` the couple's,
-   `f z = max 0 (z − 60.000)` and `a` the share chosen. So:
+What is in it:
+1. Partners (`jaarPartners`, 5.2 lid 2-3, 2.17 lid 2), one year without carried losses.
+   `alleenstaanden_min_partners` gives the exact difference between the tax of two singles and the
+   tax of the couple, for any split. So:
    * with the 50/50 default the couple never pays more than two singles;
-   * the couple pays less exactly when the allowance and offsets it pools (`x + y − G`, taxed at
-     35,5%) plus the singles' excess over € 60.000 outweigh the excess over € 60.000 its split
-     creates (taxed at 3%), and more exactly in the reverse case;
    * with both results between € 1.800 and € 61.800 the couple pays more exactly when one share
-     goes above € 60.000, by 3% of the excess (€ 1.692 more when two results of € 60.000 are put on
-     one partner);
-   * with both results above € 1.800 and a 50/50 split, the couple saves only when the two
-     taxable amounts lie on different sides of € 60.000, by 3% of the smaller distance;
-   * a partner with a result below € 1.800 passes the unused allowance: in the first bracket the
-     couple saves 35,5% of (1.800 − that result), whatever the split.
+     goes above € 60.000 (€ 1.692 when two results of € 60.000 go to one partner);
+   * with both results above € 1.800 and 50/50, the couple saves only when the two taxable
+     amounts lie on different sides of € 60.000, by 3% of the smaller distance;
+   * with everything in the first bracket, a partner below € 1.800 passes the unused allowance:
+     the couple saves 35,5% of (1.800 − that result), whatever the split.
 2. The 90% letting cliff (5.15 lid 2 a with the MvT's 90%): 328 let days of 365 count as let, 327
-   do not. One day less at the same rent switches the property from that rent to the 3,35%
-   vastgoedbijtelling: the result jumps by `max 0 (3,35% · W − rent)`, universally; € 7.400 and
-   € 2.627 of tax for a home of € 400.000 let for € 6.000.
-3. Small cash (5.56 d): no asset up to the exempt amount, euro for euro above it, no cliff; partners
-   have exactly twice the amount. In the yearly accrual the exemption only counts when the cash is
-   below the amount at the start or end of the year.
-4. Added rules: the loss of a deceased partner (5.67 lid 3), the verzamelinkomen (2.18 as amended)
-   that counts box 3 income before losses, deemed disposals (5.31, 5.37 lid 1) and exercised
-   options (5.29 lid 1).
+   do not; one day less raises the result by `max 0 (3,35% · W − rent)`.
+3. Small cash (5.56 d): no asset up to the exempt amount, euro for euro above it, no cliff;
+   partners get twice the amount.
+4. Added rules: a deceased partner's loss (5.67 lid 3), the verzamelinkomen before losses (2.18),
+   deemed disposals (5.31, 5.37 lid 1) and exercised options (5.29 lid 1).
 
-Findings
-* The partner comparison is for the tax of one year without carried losses. A partner with a
-  negative result loses, as a couple, the loss a single would carry forward (the offset is part of
-  `x + y − G`); over several years the comparison can turn. With personal carried losses the 50/50
-  default can cost tax that two singles would not pay, because half of the joint income goes to the
-  partner without losses (`met_verliezen_kan_helft_meer_kosten`).
-* The start-year cash amounts are not the 2026 amounts: art. VI lid 2 takes the 5.10 d amounts of
-  the day before the start and art. 10.1 then indexes them, so `contantGeldBedragenArtVI2026`
-  (€ 672 / € 1.344) is the statute text in force in 2026, not the start-year law. The
-  Belastingdienst already prints € 683 / € 1.366 for 2027 (Fiscale informatie 2027).
+Left out: the persoonsgebonden aftrek (6.2), and carried losses in the partner formulas.
+
+Open legal questions the results rest on (model choices of the module):
+* The nil floor of 2.13 (`belasting`).
+* The MvT's 90% for «nagenoeg gehele periode» (`nagenoegGeheelVerhuurd`).
+* The start-year cash amounts: `contantGeldBedragenArtVI2026` holds the € 672 / € 1.344 of the 2026
+  statute text, while art. VI lid 2 and 10.1 give indexed later amounts (the Belastingdienst prints
+  € 683 / € 1.366 for 2027).
+
+Findings:
+* The partner comparison holds for one year without carried losses. A partner with a negative
+  result loses, as a couple, the loss a single would carry forward, so over several years it can
+  turn. With personal carried losses the 50/50 default can cost tax that two singles would not
+  pay (`met_verliezen_kan_helft_meer_kosten`).
 -/
 
 namespace NlTax.Theorems.WerkelijkRendementExtra
 
-open NlTax NlTax.WerkelijkRendement
+open NlTax NlTax.WerkelijkRendement NlTax.Theorems.WerkelijkRendement
 
-/-! ## 0. Helpers -/
+/-! ## Helpers -/
 
-/-- Your box 3 tax under the adopted table is 35,5% of your positive taxable income plus another
-3% of the part above € 60.000.
-`belasting pAangenomen x = 35,5% · max 0 x + 3% · max 0 (x − 60.000)` (art. 2.13, BP 2027
-art. LXIA; nil floor of the module). -/
-theorem belasting_eq (x : Euro) :
-    belasting pAangenomen x = pct 35.5 * max 0 x + pct 3 * max 0 (x - 60000) := by
-  simp only [belasting, tabel, pAangenomen, tariefAangenomen, pct]
+/-- Taking the positive part first changes nothing above a non-negative bound. -/
+lemma max_zero_max_zero_sub {u k : Euro} (hk : 0 ≤ k) : max 0 (max 0 u - k) = max 0 (u - k) := by
   simp only [max_def]
-  split_ifs <;> linarith
-
-/-- Taking the positive part first changes nothing above a non-negative bound.
-`0 ≤ k → max 0 (max 0 u − k) = max 0 (u − k)`. -/
-theorem max_zero_max_zero_sub {u k : Euro} (hk : 0 ≤ k) : max 0 (max 0 u - k) = max 0 (u - k) := by
-  simp only [max_def]
-  split_ifs <;> linarith
-
-/-- A single person's tax of a year with result `r` and carried losses `c ≥ 0` is the table on
-`r − 1.800 − c`.
-`0 ≤ c → (jaar pAangenomen ⟨c⟩ r).1 = belasting pAangenomen (r − 1.800 − c)` (art. 5.2 lid 1, 5.1,
-5.67 lid 1, 2.13). -/
-theorem jaar_belasting {c : Euro} (hc : 0 ≤ c) (r : Euro) :
-    (jaar pAangenomen ⟨c⟩ r).1 = belasting pAangenomen (r - 1800 - c) := by
-  simp only [jaar, jaarInkomen, belasting, belastbaarInkomen, verrekendVerlies, inkomen,
-    verminderdTotNihil, sub_zero]
-  have h : pAangenomen.heffingsvrijResultaat = 1800 := rfl
-  rw [h]
-  congr 1
-  simp only [max_def, min_def]
   split_ifs <;> linarith
 
 /-- A single person without carried losses pays 35,5% of the result above € 1.800 plus 3% of the
-result above € 61.800.
-`(jaar pAangenomen ⟨0⟩ r).1 = 35,5% · max 0 (r − 1.800) + 3% · max 0 (r − 61.800)` (art. 5.2
-lid 1, 5.40, 2.13). -/
-theorem jaar_alleen (r : Euro) :
+result above € 61.800 (art. 5.2 lid 1, 5.40, 2.13). -/
+lemma jaar_alleen (r : Euro) :
     (jaar pAangenomen ⟨0⟩ r).1 = pct 35.5 * max 0 (r - 1800) + pct 3 * max 0 (r - 61800) := by
-  rw [jaar_belasting le_rfl, belasting_eq]
-  congr 2 <;> ring_nf
+  simp only [jaar_aangenomen le_rfl, belasting_aangenomen_eq, sub_zero]
+  rw [show r - 1800 - 60000 = r - 61800 by ring]
+
+/-- The positive part of the joint income is the joint result above € 3.600 (art. 5.2 lid 3). -/
+lemma max_zero_gezamenlijk (rB rP : Euro) :
+    max 0 (gezamenlijkInkomenVoorAftrek pAangenomen rB rP) = max 0 (rB + rP - 3600) := by
+  simp only [gezamenlijkInkomenVoorAftrek, verminderdTotNihil, pAangenomen]
+  split_ifs with h
+  · rw [show (2 : ℚ) * 1800 = 3600 by norm_num]
+    exact max_eq_right (le_max_left _ _)
+  · rw [max_eq_left (not_lt.mp h), max_eq_left (by linarith [not_lt.mp h])]
+
+/-- Each partner's tax: the table on his share of the joint income less his own carried losses
+(art. 5.2 lid 2, 2.17 lid 2, 5.1, 5.67 lid 1, 2.13). -/
+lemma jaarPartners_belasting {cB cP : Euro} (hB : 0 ≤ cB) (hP : 0 ≤ cP) (rB rP a : Euro) :
+    (jaarPartners pAangenomen ⟨cB⟩ ⟨cP⟩ rB rP a).1.1 =
+        belasting pAangenomen (a * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - cB) ∧
+      (jaarPartners pAangenomen ⟨cB⟩ ⟨cP⟩ rB rP a).2.1 =
+        belasting pAangenomen ((1 - a) * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - cP) := by
+  simp only [jaarPartners, jaarInkomen, belasting, belastbaarInkomen, verrekendVerlies,
+    inkomenPartner, sub_zero]
+  constructor <;> congr 1 <;> simp only [max_def, min_def] <;> split_ifs <;> linarith
+
+/-- A partner's tax on a share `s ≥ 0` of the joint income, without carried losses. -/
+lemma belasting_aandeel {s : Euro} (hs : 0 ≤ s) (rB rP : Euro) :
+    belasting pAangenomen (s * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - 0) =
+      pct 35.5 * (s * max 0 (rB + rP - 3600)) +
+        pct 3 * max 0 (s * max 0 (rB + rP - 3600) - 60000) := by
+  have hm : max 0 (s * gezamenlijkInkomenVoorAftrek pAangenomen rB rP) =
+      s * max 0 (rB + rP - 3600) := by
+    rw [← max_zero_gezamenlijk, mul_max_of_nonneg _ _ hs, mul_zero]
+  rw [sub_zero, belasting_aangenomen_eq, hm,
+    ← max_zero_max_zero_sub (by norm_num : (0 : Euro) ≤ 60000), hm]
+
+/-- Pooling never uses more than the two separate allowances (art. 5.2 lid 1 and 3). -/
+lemma gezamenlijk_le_som (rB rP : Euro) :
+    max 0 (rB + rP - 3600) ≤ max 0 (rB - 1800) + max 0 (rP - 1800) :=
+  max_le (add_nonneg (le_max_left _ _) (le_max_left _ _))
+    (by linarith [le_max_right 0 (rB - 1800), le_max_right 0 (rP - 1800)])
 
 /-! ## 1. Partners -/
 
@@ -119,49 +117,13 @@ theorem split_telt_op (g a : Euro) : inkomenPartner g a 0 + inkomenPartner g (1 
   simp only [inkomenPartner]
   ring
 
-/-- Only the positive part of the joint income matters for tax, and it is the joint result above
-€ 3.600.
-`max 0 (gezamenlijkInkomenVoorAftrek pAangenomen rB rP) = max 0 (rB + rP − 3.600)` (art. 5.2
-lid 3). -/
-theorem max_zero_gezamenlijk (rB rP : Euro) :
-    max 0 (gezamenlijkInkomenVoorAftrek pAangenomen rB rP) = max 0 (rB + rP - 3600) := by
-  rw [gezamenlijk_heffingsvrij_3600]
-  split_ifs with h
-  · exact max_eq_right (le_max_left _ _)
-  · rw [max_eq_left (not_lt.mp h), max_eq_left (by linarith [not_lt.mp h])]
-
-/-- Each partner's tax is the table on his share of the joint income less his own carried losses.
-For carried losses `cB, cP ≥ 0`: the taxpayer pays `belasting pAangenomen (a · g − cB)` and the
-partner `belasting pAangenomen ((1 − a) · g − cP)`, with `g` the joint income of 5.2 lid 3 (art. 5.2
-lid 2, 2.17 lid 2, 5.1, 5.67 lid 1, 2.13). -/
-theorem jaarPartners_belasting {cB cP : Euro} (hB : 0 ≤ cB) (hP : 0 ≤ cP) (rB rP a : Euro) :
-    (jaarPartners pAangenomen ⟨cB⟩ ⟨cP⟩ rB rP a).1.1 =
-        belasting pAangenomen (a * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - cB) ∧
-      (jaarPartners pAangenomen ⟨cB⟩ ⟨cP⟩ rB rP a).2.1 =
-        belasting pAangenomen ((1 - a) * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - cP) := by
-  simp only [jaarPartners, jaarInkomen, belasting, belastbaarInkomen, verrekendVerlies,
-    inkomenPartner, sub_zero]
-  constructor <;> congr 1 <;> simp only [max_def, min_def] <;> split_ifs <;> linarith
-
-/-- A partner's tax on a share `s ≥ 0` of the joint income, without carried losses: 35,5% of the
-share of the positive joint income plus 3% of that share above € 60.000. -/
-theorem belasting_aandeel {s : Euro} (hs : 0 ≤ s) (rB rP : Euro) :
-    belasting pAangenomen (s * gezamenlijkInkomenVoorAftrek pAangenomen rB rP - 0) =
-      pct 35.5 * (s * max 0 (rB + rP - 3600)) +
-        pct 3 * max 0 (s * max 0 (rB + rP - 3600) - 60000) := by
-  have hm : max 0 (s * gezamenlijkInkomenVoorAftrek pAangenomen rB rP) =
-      s * max 0 (rB + rP - 3600) := by
-    rw [← max_zero_gezamenlijk, mul_max_of_nonneg _ _ hs, mul_zero]
-  rw [sub_zero, belasting_eq, hm, ← max_zero_max_zero_sub (by norm_num : (0 : Euro) ≤ 60000), hm]
-
 /-- What two singles pay minus what the same two people pay as partners, in one year without
 carried losses, is exactly 35,5% of the allowance and offsets that pooling uses plus 3% of the
 difference between the singles' and the couple's income above € 60.000.
 For every `rB`, `rP` and share `0 ≤ a ≤ 1`, with `x = max 0 (rB − 1.800)`, `y = max 0 (rP − 1.800)`
-and `G = max 0 (rB + rP − 3.600)`:
-`(jaar ⟨0⟩ rB).1 + (jaar ⟨0⟩ rP).1 − (couple's two taxes) =
-35,5% · (x + y − G) + 3% · (max 0 (rB − 61.800) + max 0 (rP − 61.800) − max 0 (a·G − 60.000)
-− max 0 ((1 − a)·G − 60.000))` (art. 5.2 lid 1-3, 2.17 lid 2, 5.40, 2.13). -/
+and `G = max 0 (rB + rP − 3.600)`: singles − couple `= 35,5% · (x + y − G) + 3% · (max 0 (rB −
+61.800) + max 0 (rP − 61.800) − max 0 (a·G − 60.000) − max 0 ((1 − a)·G − 60.000))` (art. 5.2
+lid 1-3, 2.17 lid 2, 5.40, 2.13). -/
 theorem alleenstaanden_min_partners (rB rP : Euro) {a : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
     (jaar pAangenomen ⟨0⟩ rB).1 + (jaar pAangenomen ⟨0⟩ rP).1 -
         ((jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ rB rP a).1.1 +
@@ -174,19 +136,11 @@ theorem alleenstaanden_min_partners (rB rP : Euro) {a : Euro} (ha0 : 0 ≤ a) (h
   rw [hB, hP, belasting_aandeel ha0, belasting_aandeel (by linarith), jaar_alleen, jaar_alleen]
   ring
 
-/-- Pooling never uses more than the two separate allowances: the couple's taxable amount is at
-most the sum of the singles' taxable amounts.
-`max 0 (rB + rP − 3.600) ≤ max 0 (rB − 1.800) + max 0 (rP − 1.800)` (art. 5.2 lid 1 and 3). -/
-theorem gezamenlijk_le_som (rB rP : Euro) :
-    max 0 (rB + rP - 3600) ≤ max 0 (rB - 1800) + max 0 (rP - 1800) :=
-  max_le (add_nonneg (le_max_left _ _) (le_max_left _ _))
-    (by linarith [le_max_right 0 (rB - 1800), le_max_right 0 (rP - 1800)])
-
 /-- With the default 50/50 split, partners never pay more box 3 tax in a year than the same two
 people would as singles.
 For every `rB`, `rP`, without carried losses: couple's tax with `a = 1/2` ≤
-`(jaar ⟨0⟩ rB).1 + (jaar ⟨0⟩ rP).1` (art. 5.2 lid 1-3, 2.17 lid 3, 2.13). With carried losses this can fail:
-`met_verliezen_kan_helft_meer_kosten`. -/
+`(jaar ⟨0⟩ rB).1 + (jaar ⟨0⟩ rP).1` (art. 5.2 lid 1-3, 2.17 lid 3, 2.13). With carried losses this
+can fail: `met_verliezen_kan_helft_meer_kosten`. -/
 theorem helft_nooit_meer (rB rP : Euro) :
     (jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ rB rP standaardAandeel).1.1 +
         (jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ rB rP standaardAandeel).2.1 ≤
@@ -194,28 +148,23 @@ theorem helft_nooit_meer (rB rP : Euro) :
   have h := alleenstaanden_min_partners rB rP (a := standaardAandeel)
     (by norm_num [standaardAandeel]) (by norm_num [standaardAandeel])
   have hs := gezamenlijk_le_som rB rP
-  have h2 : max 0 (standaardAandeel * max 0 (rB + rP - 3600) - 60000) +
-      max 0 ((1 - standaardAandeel) * max 0 (rB + rP - 3600) - 60000) ≤
-        max 0 (rB - 61800) + max 0 (rP - 61800) := by
-    have hm : max 0 (standaardAandeel * max 0 (rB + rP - 3600) - 60000) ≤
-        (max 0 (rB - 61800) + max 0 (rP - 61800)) / 2 := by
-      apply max_le
-      · linarith [le_max_left 0 (rB - 61800), le_max_left 0 (rP - 61800)]
-      · simp only [standaardAandeel]
-        rcases max_cases 0 (rB + rP - 3600) with ⟨hg, _⟩ | ⟨hg, _⟩ <;> rw [hg] <;>
-          linarith [le_max_left 0 (rB - 61800), le_max_left 0 (rP - 61800),
-            le_max_right 0 (rB - 61800), le_max_right 0 (rP - 61800)]
-    have h12 : (1 : Euro) - standaardAandeel = standaardAandeel := by norm_num [standaardAandeel]
-    rw [h12]
-    linarith
+  have h12 : (1 : Euro) - standaardAandeel = standaardAandeel := by norm_num [standaardAandeel]
+  have hm : max 0 (standaardAandeel * max 0 (rB + rP - 3600) - 60000) ≤
+      (max 0 (rB - 61800) + max 0 (rP - 61800)) / 2 := by
+    apply max_le
+    · linarith [le_max_left 0 (rB - 61800), le_max_left 0 (rP - 61800)]
+    · simp only [standaardAandeel]
+      rcases max_cases 0 (rB + rP - 3600) with ⟨hg, _⟩ | ⟨hg, _⟩ <;> rw [hg] <;>
+        linarith [le_max_left 0 (rB - 61800), le_max_left 0 (rP - 61800),
+          le_max_right 0 (rB - 61800), le_max_right 0 (rP - 61800)]
+  rw [h12] at h
   simp only [pct] at h
-  linarith [h, hs, h2]
+  linarith
 
 /-- A couple pays less box 3 tax in a year than two singles exactly when 35,5% of the allowance and
 offsets it pools, plus 3% of the singles' income above € 60.000, exceeds 3% of what its split puts
 above € 60.000.
-For every `rB`, `rP`, `0 ≤ a ≤ 1`, no carried losses, with `x`, `y`, `G` as in
-`alleenstaanden_min_partners` (art. 5.2 lid 1-3, 2.17 lid 2, 2.13). -/
+For every `rB`, `rP`, `0 ≤ a ≤ 1`, no carried losses (art. 5.2 lid 1-3, 2.17 lid 2, 2.13). -/
 theorem partners_minder_iff (rB rP : Euro) {a : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
     (jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ rB rP a).1.1 +
           (jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ rB rP a).2.1 <
@@ -273,24 +222,16 @@ theorem partners_meer_iff_aandeel_boven_schijf {rB rP a : Euro} (hB : 1800 ≤ r
   refine ⟨he, ?_⟩
   have h1 := le_max_left 0 (a * (rB + rP - 3600) - 60000)
   have h2 := le_max_left 0 ((1 - a) * (rB + rP - 3600) - 60000)
+  have h3 := le_max_right 0 (a * (rB + rP - 3600) - 60000)
+  have h4 := le_max_right 0 ((1 - a) * (rB + rP - 3600) - 60000)
+  simp only [pct] at he
   constructor
   · intro hlt
-    have hpos : 0 < max 0 (a * (rB + rP - 3600) - 60000) +
-        max 0 ((1 - a) * (rB + rP - 3600) - 60000) := by
-      simp only [pct] at he
-      linarith
     by_contra hn
     rw [not_or, not_lt, not_lt] at hn
-    rw [max_eq_left (by linarith [hn.1]), max_eq_left (by linarith [hn.2])] at hpos
+    rw [max_eq_left (by linarith [hn.1]), max_eq_left (by linarith [hn.2])] at he
     linarith
-  · intro hor
-    have hpos : 0 < max 0 (a * (rB + rP - 3600) - 60000) +
-        max 0 ((1 - a) * (rB + rP - 3600) - 60000) := by
-      rcases hor with h3 | h3
-      · linarith [le_max_right 0 (a * (rB + rP - 3600) - 60000)]
-      · linarith [le_max_right 0 ((1 - a) * (rB + rP - 3600) - 60000)]
-    simp only [pct] at he
-    linarith
+  · rintro (h5 | h5) <;> linarith
 
 /-- With both results above € 1.800 and the 50/50 split, partners pay the same as two singles when
 both taxable amounts are at most € 60.000 or both at least € 60.000.
@@ -344,8 +285,7 @@ with everything in the first bracket the couple pays exactly 35,5% of `1.800 −
 singles, whatever the split.
 For `rP ≤ 1.800`, `3.600 ≤ rB + rP`, `rB ≤ 61.800` and `0 ≤ a ≤ 1`: singles' tax − couple's tax
 `= 35,5% · (1.800 − rP)` (art. 5.2 lid 1-3, 2.17 lid 2, 2.13). For a negative `rP` the saving
-includes the offset of that loss, which the single would instead carry forward above € 500
-(5.65). -/
+includes the offset of that loss, which a single would instead carry forward above € 500 (5.65). -/
 theorem ongebruikte_vrijstelling_gaat_over {rB rP a : Euro} (hP : rP ≤ 1800)
     (hs : 3600 ≤ rB + rP) (hB : rB ≤ 61800) (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
     (jaar pAangenomen ⟨0⟩ rB).1 + (jaar pAangenomen ⟨0⟩ rP).1 -
@@ -375,11 +315,11 @@ theorem nota_een_partner_betaalt_meer :
         (jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ 60000 60000 standaardAandeel).2.1 = 41322 := by
   decide +kernel
 
-/-- When one partner has carried losses, the 50/50 default can cost tax that two singles would not
-pay. The taxpayer carries € 10.000 of losses and has a result of € 11.800, the partner nil: as
-singles they pay nothing, as partners with the default split the partner pays € 1.455,50 on half of
-the joint € 8.200, and with everything put on the taxpayer they again pay nothing (art. 5.2
-lid 2-3, 2.17 lid 2-3, 5.67 lid 1, 2.13). -/
+/-- Finding: when one partner has carried losses, the 50/50 default can cost tax that two singles
+would not pay. The taxpayer carries € 10.000 of losses and has a result of € 11.800, the partner
+nil: as singles they pay nothing, as partners with the default split the partner pays € 1.455,50
+on half of the joint € 8.200, and with everything put on the taxpayer they again pay nothing
+(art. 5.2 lid 2-3, 2.17 lid 2-3, 5.67 lid 1, 2.13). -/
 theorem met_verliezen_kan_helft_meer_kosten :
     (jaar pAangenomen ⟨10000⟩ 11800).1 + (jaar pAangenomen ⟨0⟩ 0).1 = 0 ∧
       (jaarPartners pAangenomen ⟨10000⟩ ⟨0⟩ 11800 0 standaardAandeel).1.1 +
@@ -433,8 +373,8 @@ theorem verhuurklif (p : Parameters) (o : OnroerendeZaak) :
     ring
 
 /-- One let day less (327 instead of 328 of 365, property owned all year) at the same yearly rent
-switches the property from its rent to the 3,35% forfait and raises its result by exactly the forfait
-above the rent.
+switches the property from its rent to the 3,35% forfait and raises its result by exactly the
+forfait above the rent.
 For any parameters `p` and property `o` with `dagenInJaar = dagenInBezitNietInAanbouw = 365`:
 result with 327 let days = result with 328 let days `+ max 0 (3,35% · waarde − rent)` (with
 `p.vastgoedbijtellingPercentage` for 3,35%; art. 5.15 lid 1-2, 5.19 lid 1; 90% from the MvT). -/
@@ -445,11 +385,10 @@ theorem een_dag_minder_verhuurd (p : Parameters) (o : OnroerendeZaak) (hj : o.da
       resultaatOnroerendeZaak p
           { o with verhuurdNagenoegGeheel := nagenoegGeheelVerhuurd 328 365 365 } +
         max 0 (p.vastgoedbijtellingPercentage * o.waarde - o.reguliereVoordelen) := by
-  have h327 : nagenoegGeheelVerhuurd 327 365 365 = false := by decide
-  have h328 : nagenoegGeheelVerhuurd 328 365 365 = true := by decide
   have hvb : vastgoedbijtelling p o = p.vastgoedbijtellingPercentage * o.waarde := by
     simp [vastgoedbijtelling, hj, hb]
-  rw [h327, h328, verhuurklif, hvb]
+  rw [show nagenoegGeheelVerhuurd 327 365 365 = false by decide,
+    show nagenoegGeheelVerhuurd 328 365 365 = true by decide, verhuurklif, hvb]
 
 /-- For a single person whose only box 3 item is such a property, with the rent and the forfait
 both between € 1.800 and € 61.800, one let day less at the same yearly rent raises the year's tax by
@@ -468,15 +407,14 @@ theorem een_dag_minder_belasting {W R : Euro} (hR : 1800 ≤ R) (hRW : R < pct 3
             reguliereVoordelen := R, verhuurdNagenoegGeheel := nagenoegGeheelVerhuurd 328 365 365,
             vervreemdingsvoordeel := 0 }) 0 0)).1 +
         pct 35.5 * (pct 3.35 * W - R) := by
-  have h327 : nagenoegGeheelVerhuurd 327 365 365 = false := by decide
-  have h328 : nagenoegGeheelVerhuurd 328 365 365 = true := by decide
   have hvb : vastgoedbijtelling pAangenomen
       { waarde := W, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
         reguliereVoordelen := R, verhuurdNagenoegGeheel := false,
         vervreemdingsvoordeel := 0 } = pct 3.35 * W := by
     simp [vastgoedbijtelling, pAangenomen]
   have hn : ¬ (pct 3.35 * W < R) := not_lt.mpr hRW.le
-  rw [h327, h328]
+  rw [show nagenoegGeheelVerhuurd 327 365 365 = false by decide,
+    show nagenoegGeheelVerhuurd 328 365 365 = true by decide]
   simp only [resultaat, resultaatOnroerendeZaak, reguliereVoordelenDanWelVastgoedbijtelling, hvb,
     Bool.false_eq_true, false_or, true_or, hn, ↓reduceIte, zero_add, add_zero, sub_zero]
   rw [jaar_alleen, jaar_alleen, max_eq_right (by linarith : (0 : Euro) ≤ pct 3.35 * W - 1800),
@@ -485,10 +423,10 @@ theorem een_dag_minder_belasting {W R : Euro} (hR : 1800 ≤ R) (hRW : R < pct 3
   simp only [pct]
   ring
 
-/-- Research-notes case (section 6.1): a home with WOZ value € 400.000 let for € 6.000 a year has a
-result of € 6.000 with 328 let days and € 13.400 (3,35% × 400.000) with 327; for a single person
-with nothing else in box 3 the tax goes from € 1.491 to € 4.118, € 2.627 more (art. 5.15 lid 1-2,
-5.19 lid 1, 5.2 lid 1, 2.13). -/
+/-- Research-notes case (section 6.1, own computation): a home with WOZ value € 400.000 let for
+€ 6.000 a year has a result of € 6.000 with 328 let days and € 13.400 (3,35% × 400.000) with 327;
+for a single person with nothing else in box 3 the tax goes from € 1.491 to € 4.118, € 2.627 more
+(art. 5.15 lid 1-2, 5.19 lid 1, 5.2 lid 1, 2.13). -/
 theorem klif_woning_400000 :
     resultaatOnroerendeZaak pAangenomen
         { waarde := 400000, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
@@ -508,18 +446,16 @@ theorem klif_woning_400000 :
 `bedrag ≤ contantGeldDrempel v partner → contantGeldBezitting v partner bedrag = 0` (art. 5.56
 aanhef and onderdeel d). -/
 theorem contantGeld_tot_drempel (v : ContantGeldBedragen) (partner : Bool) {bedrag : Euro}
-    (h : bedrag ≤ contantGeldDrempel v partner) : contantGeldBezitting v partner bedrag = 0 := by
-  simp only [contantGeldBezitting, voorZoverMeerDan]
-  exact max_eq_left (by linarith)
+    (h : bedrag ≤ contantGeldDrempel v partner) : contantGeldBezitting v partner bedrag = 0 :=
+  max_eq_left (by linarith)
 
 /-- Above the exempt amount only the excess is an asset.
 `contantGeldDrempel v partner ≤ bedrag → contantGeldBezitting v partner bedrag = bedrag −
 contantGeldDrempel v partner` (art. 5.56 aanhef and onderdeel d). -/
 theorem contantGeld_boven_drempel (v : ContantGeldBedragen) (partner : Bool) {bedrag : Euro}
     (h : contantGeldDrempel v partner ≤ bedrag) :
-    contantGeldBezitting v partner bedrag = bedrag - contantGeldDrempel v partner := by
-  simp only [contantGeldBezitting, voorZoverMeerDan]
-  exact max_eq_right (by linarith)
+    contantGeldBezitting v partner bedrag = bedrag - contantGeldDrempel v partner :=
+  max_eq_right (by linarith)
 
 /-- The cash exemption has no cliff: one euro more cash never adds more than one euro of assets,
 and more cash never means fewer assets.
@@ -537,9 +473,9 @@ theorem contantGeld_geen_klif (v : ContantGeldBedragen) (partner : Bool) (x y : 
     exact max_le_max le_rfl (by linarith)
 
 /-- Partners the whole year get exactly twice the single amount, in the bill (€ 661 / € 1.322) and
-with the 2026 amounts of the current art. 5.10 d (€ 672 / € 1.344), which stand in for the later ones
-that art. VI lid 2 will put in (art. 5.56 d, art. VI lid 2 a; Wet IB 2001 art. 5.10 d as in force on
-1 January 2026). -/
+with the 2026 amounts of the current art. 5.10 d (€ 672 / € 1.344), which stand in for the later
+ones that art. VI lid 2 will put in (art. 5.56 d, art. VI lid 2 a; Wet IB 2001 art. 5.10 d as in
+force on 1 January 2026). -/
 theorem contantGeld_drempels :
     contantGeldDrempel contantGeldBedragenWetsvoorstel false = 661 ∧
       contantGeldDrempel contantGeldBedragenWetsvoorstel true = 2 * 661 ∧
@@ -567,10 +503,9 @@ theorem contantGeld_aanwas (b : BezittingenEnSchulden) (v : ContantGeldBedragen)
   simp only [vermogensaanwas, BezittingenEnSchulden.metContantGeld]
   ring
 
-/-- If the cash is at least the exempt amount at both the start and the end of the year, the
-exemption has no effect on the accrual: the whole change in cash counts, as if there were no
-exemption. If it is at most the amount at both moments, the cash does not count at all.
-(art. 5.56 d, 5.8 lid 1.) -/
+/-- If the cash is at least the exempt amount at both the start and the end of the year, the whole
+change in cash counts, as if there were no exemption; if it is at most the amount at both moments,
+the cash does not count at all (art. 5.56 d, 5.8 lid 1). -/
 theorem contantGeld_alleen_bij_overschrijding (b : BezittingenEnSchulden) (v : ContantGeldBedragen)
     (partner : Bool) (cb ce : Euro) :
     (contantGeldDrempel v partner ≤ cb → contantGeldDrempel v partner ≤ ce →
@@ -626,13 +561,12 @@ theorem verzamelinkomen_voor_verliezen {r c : Euro} (hr : 1800 ≤ r) (hc : r - 
     (jaar pAangenomen ⟨c⟩ r).1 = 0 ∧
       verzamelinkomen w 0 (inkomen pAangenomen r 0) 0 = w + (r - 1800) := by
   constructor
-  · rw [jaar_belasting (by linarith), belasting_eq, max_eq_left (by linarith),
-      max_eq_left (by linarith)]
-    simp
+  · rw [jaar_aangenomen (by linarith)]
+    exact belasting_aangenomen_of_nonpos (by linarith)
   · have hr0 : (0 : Euro) < r := by linarith
-    simp only [verzamelinkomen, inkomen, verminderdTotNihil, hr0, ↓reduceIte, sub_zero, add_zero]
-    have h : pAangenomen.heffingsvrijResultaat = 1800 := rfl
-    rw [h, max_eq_right (by linarith)]
+    simp only [verzamelinkomen, inkomen, verminderdTotNihil, pAangenomen, hr0, ↓reduceIte,
+      sub_zero, add_zero]
+    rw [max_eq_right (by linarith)]
 
 /-- A property that leaves the assets (or the taxpayer dies) adds its gain at market value to the
 year's result, exactly as a sale at that value without selling costs would.

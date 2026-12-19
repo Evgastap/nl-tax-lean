@@ -5,47 +5,44 @@ import NlTax.Heffingskortingen
 /-!
 # Theorems: box 3 exemptions, let-dwelling valuation and peildatumarbitrage (2026)
 
-Facts about the exemptions with an amount (Wet IB 2001 art. 5.10 a and d, 5.13, with 8.19 and
-2.17 lid 2; the wrapper also applies Invoeringswet IB 2001 onderdeel AN), their counterparts in the
-tegenbewijsregeling (art. 5.31a, 5.31b, 5.32, 5.32a), the valuation rules of UB IB 2001 art. 17a
-lid 4 and 6 and 17b, and peildatumarbitrage (art. 5.24), as
-`NlTax.Box3.Forfaitair` and `NlTax.Box3.Tegenbewijs` encode them. General theorems take any
-parameters with the sign conditions they need. The 2026 statements hold for both 2026 parameter
-sets, `p2026Wettekst` (1,37%) and `p2026Voorlopig` (1,28%), unless they say otherwise: the
-percentage that matters in most of them is the 6% for overige bezittingen, which both share.
+Results about the exemptions with an amount (Wet IB 2001 art. 5.10 a and d, 5.13, Invoeringswet
+IB 2001 onderdeel AN, with art. 8.19 and 2.17 lid 2), their counterparts in the
+tegenbewijsregeling (art. 5.31a to 5.32a), the valuation rules of UB IB 2001 art. 17a lid 4 and 6
+and 17b, and peildatumarbitrage (art. 5.24). General theorems take any parameters with the sign
+conditions they need. The 2026 statements hold for both `p2026Wettekst` (1,37%) and
+`p2026Voorlopig` (1,28%): the percentage that matters in most of them is the 6% for overige
+bezittingen, which both share.
 
-Sections
-1. Helpers. The wrapper `naVrijstellingen` changes nothing when there are no exempt items, so the
-   old way of calling (wealth after exemptions) stays valid. The deemed benefit of wealth held only
-   in overige bezittingen is 6% of the part above the heffingvrij vermogen.
-2. Art. 5.10 a is a cliff: one euro more policy value makes the whole policy taxable. The test is
-   made per holder, so two policies that are each exempt alone can be taxed in full together.
+## In this file
+1. Without exempt items, `naVrijstellingen` changes nothing.
+2. Art. 5.10 a is a cliff: one euro more policy value makes the whole policy taxable, and the test
+   is made per holder.
 3. Art. 5.13: the green exemption comes off the overige bezittingen first, so it lowers the
-   rendement by 6% of the exempt amount; taken off the bank it would save much less.
+   rendement by 6% of the exempt amount.
 4. Art. 8.19 and 2.17 lid 2: the size of the green korting and its split between partners.
 5. UB IB 2001 art. 17a lid 6 is a cliff at exactly 10%; art. 17a lid 4 and 17b in examples.
-6. Art. 5.24: a round trip around 1 January is undone exactly, so it changes nothing; the
-   correction is the smallest of what was moved and what came back.
-7. Tegenbewijs: art. 5.31b, 5.32 and 5.32a are continuous at their amount; art. 5.31a is a cliff;
-   with no exempt items the actual return is the one of `werkelijkRendement`.
+6. Art. 5.24: a round trip around 1 January is undone exactly, so it changes nothing.
+7. The tegenbewijsregeling: art. 5.31b, 5.32 and 5.32a have no cliff, art. 5.31a has one.
 
-Findings
+## Findings
 * The Belastingdienst words the test of art. 17a lid 6 as «10% of meer lager»; the statute says
-  the table value is «ten minste 10% hoger». These differ: with a table value of € 270.000 and a
-  market value of € 244.000 the statute gives € 244.000 and the Belastingdienst's wording
-  € 270.000 (`marktwaardeplafond_strenger_bij_belastingdienst`).
+  the table value is «ten minste 10% hoger». With a table value of € 270.000 and a market value of
+  € 244.000 the statute gives € 244.000 and the Belastingdienst's wording € 270.000
+  (`marktwaardeplafond_strenger_bij_belastingdienst`).
+
+## Open legal questions
+The readings behind these results (the sum of art. 5.10 a, 2°; borrowed money in art. 5.24 lid 2;
+the 10% test of art. 17a lid 6) are listed in `NlTax.Box3.Forfaitair`.
 -/
 
 namespace NlTax.Theorems.Box3Vrijstellingen
 
 open NlTax NlTax.Box3
 
-/-! ## 1. Helpers -/
+/-! ## Helpers -/
 
-/-- The wrapper written out: counted cash and the green deposits left go to the bank; counted
-death-cover insurance, counted old capital insurance and the green overige bezittingen left go to
-the overige bezittingen (art. 5.10 a and d, 5.13, Invoeringswet IB 2001 onderdeel AN). -/
-theorem naVrijstellingen_eq (q : Vrijstellingen) (s : Situatie) (w : VermogenVoorVrijstellingen) :
+/-- `naVrijstellingen` written out field by field. -/
+lemma naVrijstellingen_eq (q : Vrijstellingen) (s : Situatie) (w : VermogenVoorVrijstellingen) :
     naVrijstellingen q s w =
       ⟨w.banktegoeden + contantGeldInAanmerking q s w.contantGeld
           + (w.groeneBanktegoeden - groenVrijgesteldBank q s w),
@@ -54,12 +51,9 @@ theorem naVrijstellingen_eq (q : Vrijstellingen) (s : Situatie) (w : VermogenVoo
           + (w.groeneOverigeBezittingen - groenVrijgesteldOverig q s w),
         w.schulden⟩ := rfl
 
-/-- With no cash, green investments or old capital insurance, the wrapper only adds the counted
-death-cover insurance to the overige bezittingen.
-For non-negative exemption amounts:
-`naVrijstellingen q s {B, O, S, uitvaartverzekeringen := l} = ⟨B, O + counted(l), S⟩`
-(art. 5.10 a and d, 5.13). -/
-theorem naVrijstellingen_uitvaart (q : Vrijstellingen) (s : Situatie)
+/-- With no cash, green investments or old capital insurance, `naVrijstellingen` only adds the
+counted death-cover insurance to the overige bezittingen (non-negative exemption amounts). -/
+lemma naVrijstellingen_uitvaart (q : Vrijstellingen) (s : Situatie)
     (hc : 0 ≤ contantGeldVrijstellingVan q s) (hg : 0 ≤ groeneVrijstellingVan q s)
     (hk : 0 ≤ kapitaalverzekeringVrijstellingVan q s) (B O S : Euro)
     (l : List (List Uitvaartverzekering)) :
@@ -79,44 +73,10 @@ theorem naVrijstellingen_uitvaart (q : Vrijstellingen) (s : Situatie)
   rw [naVrijstellingen_eq, h2, h3]
   simp [h1, h4]
 
-/-- Without cash, death-cover insurance, old capital insurance or green investments the exemption
-step changes nothing,
-so wealth after exemptions can still be passed straight to the old functions.
-For non-negative exemption amounts:
-`naVrijstellingen q s {B, O, S} = ⟨B, O, S⟩` (art. 5.10 a and d, 5.13). -/
-theorem naVrijstellingen_zonder_vrijgestelde_bestanddelen (q : Vrijstellingen) (s : Situatie)
-    (hc : 0 ≤ contantGeldVrijstellingVan q s) (hg : 0 ≤ groeneVrijstellingVan q s)
-    (hk : 0 ≤ kapitaalverzekeringVrijstellingVan q s) (B O S : Euro) :
-    naVrijstellingen q s { banktegoeden := B, overigeBezittingen := O, schulden := S } =
-      ⟨B, O, S⟩ := by
-  have := naVrijstellingen_uitvaart q s hc hg hk B O S []
-  simp only [uitvaartverzekeringenInAanmerking, List.map_nil, List.sum_nil, add_zero] at this
-  exact this
-
-/-- Both 2026 and 2025 exemption sets have non-negative amounts, so the wrapper is neutral for
-them: `naVrijstellingen vrijstellingen2026 s {B, O, S} = ⟨B, O, S⟩`, and the same for 2025. -/
-theorem naVrijstellingen_neutraal_2025_2026 (s : Situatie) (B O S : Euro) :
-    naVrijstellingen vrijstellingen2026 s
-        { banktegoeden := B, overigeBezittingen := O, schulden := S } = ⟨B, O, S⟩ ∧
-      naVrijstellingen vrijstellingen2025 s
-        { banktegoeden := B, overigeBezittingen := O, schulden := S } = ⟨B, O, S⟩ := by
-  cases s <;>
-  exact ⟨naVrijstellingen_zonder_vrijgestelde_bestanddelen _ _ (by norm_num
-      [contantGeldVrijstellingVan, vrijstellingen2026]) (by norm_num [groeneVrijstellingVan,
-      vrijstellingen2026]) (by norm_num [kapitaalverzekeringVrijstellingVan, vrijstellingen2026])
-      B O S,
-    naVrijstellingen_zonder_vrijgestelde_bestanddelen _ _ (by norm_num
-      [contantGeldVrijstellingVan, vrijstellingen2025]) (by norm_num [groeneVrijstellingVan,
-      vrijstellingen2025]) (by norm_num [kapitaalverzekeringVrijstellingVan, vrijstellingen2025])
-      B O S⟩
-
-/-- With only overige bezittingen (no bank, debts up to the threshold), the deemed benefit of the
-situation is the overige-bezittingen percentage of the part above the heffingvrij vermogen.
-For `rO ≥ 0`, `0 ≤ H ≤ O` and `S ≤ drempel` (with `H` and `drempel` of the situation):
-`effectief · grondslag = rO · (O − H)` for `⟨0, O, S⟩` (art. 5.2 lid 1, 2 and 5, 5.3). For a
-single person the left side is `voordeelUitSparenEnBeleggen`; for partners it is the joint
-benefit that `voordeelUitSparenEnBeleggenPartner` splits. -/
-theorem deemed_only_other_assets (p : Parameters) (s : Situatie)
+/-- With only overige bezittingen `O` (no bank, debts up to the threshold), effective percentage
+times grondslag is `rO · (O − H)`, for `rO ≥ 0`, `0 ≤ H ≤ O` (art. 5.2 lid 1, 2 and 5). For a
+single person this is the voordeel; for partners the joint benefit they split. -/
+lemma deemed_only_other_assets (p : Parameters) (s : Situatie)
     (hrO : 0 ≤ p.rendementOverigeBezittingen) (O S : Euro)
     (hH : 0 ≤ heffingvrijVermogenVan p s) (hO : heffingvrijVermogenVan p s ≤ O)
     (hS : S ≤ schuldendrempelVan p s) :
@@ -140,15 +100,33 @@ theorem deemed_only_other_assets (p : Parameters) (s : Situatie)
     ring
   · field_simp
 
-/-- The single-person form of `deemed_only_other_assets`:
-`voordeelUitSparenEnBeleggen p ⟨0, O, S⟩ = rO · (O − H)` for `rO ≥ 0`, `0 ≤ H ≤ O`,
-`S ≤ schuldendrempel` (art. 5.2 lid 1 and 2). -/
-theorem voordeel_only_other_assets (p : Parameters) (hrO : 0 ≤ p.rendementOverigeBezittingen)
+/-- The single-person form of `deemed_only_other_assets`: `voordeel ⟨0, O, S⟩ = rO · (O − H)`. -/
+lemma voordeel_only_other_assets (p : Parameters) (hrO : 0 ≤ p.rendementOverigeBezittingen)
     (O S : Euro) (hH : 0 ≤ p.heffingvrijVermogen) (hO : p.heffingvrijVermogen ≤ O)
     (hS : S ≤ p.schuldendrempel) :
     voordeelUitSparenEnBeleggen p ⟨0, O, S⟩ =
       p.rendementOverigeBezittingen * (O - p.heffingvrijVermogen) :=
   deemed_only_other_assets p .zonderPartner hrO O S hH hO hS
+
+/-- The market value `m` counts when the table value `X` is at least `m + 10% · m` (UB IB 2001
+art. 17a lid 6). -/
+lemma marktwaardeplafond_some (X m : Euro) :
+    marktwaardeplafond X (some m) = if m + pct 10 * m ≤ X then m else X := rfl
+
+/-! ## 1. Without exempt items -/
+
+/-- Without cash, death-cover insurance, old capital insurance or green investments, the exemption
+step changes nothing, so wealth after exemptions can be passed straight to the forfait.
+For non-negative exemption amounts (as in 2025 and 2026):
+`naVrijstellingen q s {B, O, S} = ⟨B, O, S⟩` (art. 5.10 a and d, 5.13). -/
+theorem naVrijstellingen_zonder_vrijgestelde_bestanddelen (q : Vrijstellingen) (s : Situatie)
+    (hc : 0 ≤ contantGeldVrijstellingVan q s) (hg : 0 ≤ groeneVrijstellingVan q s)
+    (hk : 0 ≤ kapitaalverzekeringVrijstellingVan q s) (B O S : Euro) :
+    naVrijstellingen q s { banktegoeden := B, overigeBezittingen := O, schulden := S } =
+      ⟨B, O, S⟩ := by
+  have := naVrijstellingen_uitvaart q s hc hg hk B O S []
+  simp only [uitvaartverzekeringenInAanmerking, List.map_nil, List.sum_nil, add_zero] at this
+  exact this
 
 /-! ## 2. Art. 5.10 a: all or nothing at € 8.904 -/
 
@@ -170,9 +148,7 @@ theorem uitvaartverzekering_klif (q : Vrijstellingen) (K ε : Euro)
   · simp [uitvaartverzekeringInAanmerking, hK, hε]
   · have hf : l.filter (fun u => decide (q.uitvaartverzekering < u.verzekerdKapitaal)) = [] :=
       List.filter_eq_nil_iff.mpr fun u hu => by simpa using hl u hu
-    unfold uitvaartverzekeringInAanmerking
-    rw [hf]
-    simp
+    simp [uitvaartverzekeringInAanmerking, hf]
 
 /-- The € 8.904 test on value is made per holder, not per policy: when the insured capital on every
 insured person is above the amount, the values of all the holder's policies are added up, and the
@@ -187,8 +163,7 @@ theorem uitvaartverzekering_per_persoon (q : Vrijstellingen) (l : List Uitvaartv
       else (l.map Uitvaartverzekering.waarde).sum := by
   have hf : l.filter (fun u => decide (q.uitvaartverzekering < u.verzekerdKapitaal)) = l :=
     List.filter_eq_self.mpr fun u hu => by simpa using hl u hu
-  unfold uitvaartverzekeringInAanmerking
-  rw [hf]
+  simp only [uitvaartverzekeringInAanmerking, hf]
 
 /-- In 2026 two funeral policies, each worth € 5.000 with € 10.000 insured on two different people,
 are exempt when two people hold one each, but count for the full € 10.000 when one person holds
@@ -202,11 +177,10 @@ theorem uitvaartverzekering_per_persoon_2026 :
 
 /-- The 5.10 a cliff in the deemed benefit: for a single person whose other wealth is overige
 bezittingen above the heffingvrij vermogen, a policy (insured capital above the amount) worth just
-over the amount raises the voordeel by the overige-bezittingen percentage of its WHOLE value,
-however small the step in value was.
-For `rO ≥ 0`, `0 ≤ H ≤ O`, `S ≤ drempel`, non-negative exemption amounts, `L < K`, `W₀ ≤ L < W₁`:
-`voordeel(policy ⟨K, W₁⟩) − voordeel(policy ⟨K, W₀⟩) = rO · W₁`, with no bank, cash or green
-investments and no old capital insurance (art. 5.2 lid 1 and 2, 5.10 a). -/
+over the amount raises the voordeel by the overige-bezittingen percentage of its WHOLE value.
+For `rO ≥ 0`, `0 ≤ H ≤ O`, `S ≤ drempel`, non-negative exemption amounts, `L < K` and
+`W₀ ≤ L < W₁`: `voordeel(policy ⟨K, W₁⟩) − voordeel(policy ⟨K, W₀⟩) = rO · W₁`, with no bank,
+cash, green investments or old capital insurance (art. 5.2 lid 1 and 2, 5.10 a). -/
 theorem uitvaartverzekering_klif_voordeel (p : Parameters) (q : Vrijstellingen)
     (hrO : 0 ≤ p.rendementOverigeBezittingen) (hH : 0 ≤ p.heffingvrijVermogen)
     (hc : 0 ≤ q.contantGeld) (hg : 0 ≤ q.groeneBeleggingen) (hk : 0 ≤ q.kapitaalverzekering)
@@ -238,8 +212,7 @@ raises the deemed benefit by € 534,30 and the box 3 tax by € 192,348 for eve
 other wealth is overige bezittingen of at least € 59.357 with debts up to € 3.800, under both 2026
 parameter sets.
 `voordeel([[⟨K, 8.905⟩]]) − voordeel([[⟨K, 8.904⟩]]) = 5.343 / 10` and the tax difference is
-`48.087 / 250` (art. 2.13, 5.2, 5.10 a; box3-huidig.md P14, which uses € 200.000 of other
-assets). -/
+`48.087 / 250` (art. 2.13, 5.2, 5.10 a). -/
 theorem uitvaartverzekering_klif_2026 (p : Parameters)
     (hp : p = p2026Wettekst ∨ p = p2026Voorlopig) (O S K : Euro) (hO : 59357 ≤ O) (hS : S ≤ 3800)
     (hK : 8904 < K) :
@@ -296,13 +269,10 @@ theorem groen_vrijgesteld_totaal (q : Vrijstellingen) (s : Situatie)
 /-- While your green overige bezittingen cover the whole green exemption, the exemption lowers your
 rendement by the overige-bezittingen percentage of the exempt amount; taken off the green bank
 deposits instead, it would lower it by only the bank percentage.
-Let `b` and `o` be the banktegoeden and overige bezittingen with all green investments counted
-(after the other exemptions) and `L` the green exemption. For `0 ≤ L ≤ gO`,
-`0 ≤ gB`, `rB ≤ rO`, `rO ≥ 0` and a positive rendement after the exemption:
-`rendement ⟨b, o, S⟩ − rendement(after) = rO · L`, and
-`rendement ⟨b − L, o, S⟩ − rendement(after) = (rO − rB) · L`, where `⟨b − L, o, S⟩` is the wealth
-if the exemption came off the green deposits first (possible when they are at least `L`)
-(art. 5.2 lid 2, 5.13 lid 2). -/
+With `b`, `o` the wealth with all green investments counted and `L` the exemption, for
+`0 ≤ L ≤ gO`, `0 ≤ gB`, `rB ≤ rO`, `rO ≥ 0` and a positive rendement after the exemption:
+`rendement ⟨b, o, S⟩ − rendement(after) = rO · L` and
+`rendement ⟨b − L, o, S⟩ − rendement(after) = (rO − rB) · L` (art. 5.2 lid 2, 5.13 lid 2). -/
 theorem groene_vrijstelling_eerst_overige (p : Parameters) (q : Vrijstellingen) (s : Situatie)
     (w : VermogenVoorVrijstellingen) (hr : p.rendementBanktegoeden ≤ p.rendementOverigeBezittingen)
     (hrO : 0 ≤ p.rendementOverigeBezittingen) (hL : 0 ≤ groeneVrijstellingVan q s)
@@ -342,11 +312,10 @@ theorem groene_vrijstelling_eerst_overige (p : Parameters) (q : Vrijstellingen) 
 /-- With only overige bezittingen, the green exemption lowers the deemed benefit by the
 overige-bezittingen percentage of the exempt amount, while the green investments cover it and the
 rest stays above the heffingvrij vermogen.
-For `rO ≥ 0`, `0 ≤ L ≤ gO`, `0 ≤ H ≤ O + gO − L` and `S ≤ drempel` (with `L`, `H` and `drempel` of
-the situation), other overige bezittingen `O` and green overige bezittingen `gO`:
-`effectief · grondslag` after the exemption equals that of `⟨0, O + gO, S⟩` minus `rO · L`
-(art. 5.2 lid 1, 2 and 5, 5.13). For a single person the expression is the voordeel; for partners
-it is the joint benefit they split. -/
+For `rO ≥ 0`, `0 ≤ L ≤ gO`, `0 ≤ H ≤ O + gO − L` and `S ≤ drempel` (amounts of the situation),
+with `O` the other and `gO` the green overige bezittingen: `effectief · grondslag` after the
+exemption equals that of `⟨0, O + gO, S⟩` minus `rO · L` (art. 5.2 lid 1, 2 and 5, 5.13). For a
+single person this is the voordeel; for partners the joint benefit they split. -/
 theorem groene_vrijstelling_voordeel (p : Parameters) (q : Vrijstellingen) (s : Situatie)
     (hrO : 0 ≤ p.rendementOverigeBezittingen) (hc : 0 ≤ contantGeldVrijstellingVan q s)
     (hk : 0 ≤ kapitaalverzekeringVrijstellingVan q s) (hL : 0 ≤ groeneVrijstellingVan q s)
@@ -386,10 +355,10 @@ theorem groene_vrijstelling_voordeel (p : Parameters) (q : Vrijstellingen) (s : 
 
 /-- In 2026 the green exemption saves a single person whose box 3 wealth is only overige bezittingen
 € 1.602,90 of deemed benefit and € 577,044 of box 3 tax, and full-year partners € 3.205,80 of joint
-deemed benefit, as soon as the green investments are at least the exemption (€ 26.715; partners
-€ 53.430) and what is left is at least the heffingvrij vermogen (€ 59.357; partners € 118.714),
-with debts up to the threshold (€ 3.800; partners € 7.600). Both 2026 parameter sets give the same
-amounts: 6% of € 26.715 and of € 53.430 (art. 2.13, 5.2, 5.13). -/
+deemed benefit, under both 2026 parameter sets (6% of € 26.715 and of € 53.430).
+This holds when the green investments are at least the exemption (€ 26.715; partners € 53.430),
+what is left is at least the heffingvrij vermogen (€ 59.357; partners € 118.714) and the debts are
+up to the threshold (€ 3.800; partners € 7.600) (art. 2.13, 5.2, 5.13). -/
 theorem groene_vrijstelling_2026 (p : Parameters) (hp : p = p2026Wettekst ∨ p = p2026Voorlopig)
     (O gO S : Euro) :
     (26715 ≤ gO → 59357 ≤ O + gO - 26715 → S ≤ 3800 →
@@ -458,7 +427,7 @@ theorem groene_vrijstelling_2026 (p : Parameters) (hp : p = p2026Wettekst ∨ p 
 /-- In 2026 the korting voor groene beleggingen is at most € 26,715 for a person without a
 full-year partner and € 53,43 for full-year partners together, reached when the green investments
 are at least the exemption.
-`0,1% · vrijgesteld ≤ 0,1% · 26.715`, and `= ` when `gO + gB ≥ 26.715` (partners 53.430)
+`0,1% · vrijgesteld ≤ 0,1% · 26.715`, with equality when `gO + gB ≥ 26.715` (partners 53.430)
 (art. 5.13 lid 1, 8.19 lid 2). -/
 theorem korting_groene_beleggingen_maximum (w : VermogenVoorVrijstellingen)
     (hB : 0 ≤ w.groeneBanktegoeden) :
@@ -509,12 +478,6 @@ theorem aandeel_korting_groene_beleggingen_som (a : ℚ) (G x y : Euro) (o : Boo
 
 /-! ## 5. Valuation of a let dwelling: UB IB 2001 art. 17a lid 4 and 6, 17b -/
 
-/-- The market-value cap written out: the market value `m` in let state counts when the table
-value `X` is at least `m + 10% · m`, otherwise the table value counts (UB IB 2001 art. 17a
-lid 6). -/
-theorem marktwaardeplafond_some (X m : Euro) :
-    marktwaardeplafond X (some m) = if m + pct 10 * m ≤ X then m else X := rfl
-
 /-- Art. 17a lid 6 is a cliff at exactly 10%: at a market value of 10/11 of the table value the
 market value counts, and any amount more makes the full table value count, a jump of 1/11 of the
 table value.
@@ -540,9 +503,8 @@ theorem marktwaardeplafond_klif (X ε : Euro) (hε : 0 < ε) :
 a market value in let state that rises by any amount from 10/11 of the table value raises the
 voordeel by the overige-bezittingen percentage of 1/11 of the table value.
 For `rO ≥ 0`, `0 ≤ H ≤ O + 10/11 · X`, `S ≤ drempel`, other overige bezittingen `O`, table value
-`X > 0` of the let dwelling and `ε > 0`:
-`voordeel ⟨0, O + cap X (10/11·X + ε), S⟩ − voordeel ⟨0, O + cap X (10/11·X), S⟩ = rO · X / 11`
-(art. 5.2; UB IB 2001 art. 17a lid 6). -/
+`X > 0` and `ε > 0`, with `c(m) = cap X m`: `voordeel ⟨0, O + c(10/11·X + ε), S⟩ −
+voordeel ⟨0, O + c(10/11·X), S⟩ = rO · X / 11` (art. 5.2; UB IB 2001 art. 17a lid 6). -/
 theorem marktwaardeplafond_klif_voordeel (p : Parameters)
     (hrO : 0 ≤ p.rendementOverigeBezittingen) (hH : 0 ≤ p.heffingvrijVermogen)
     (O S X ε : Euro) (hX : 0 < X) (hε : 0 < ε) (hO : p.heffingvrijVermogen ≤ O + 10 / 11 * X)
@@ -588,8 +550,8 @@ The Belastingdienst writes that the market value must be «10% of meer lager» t
 (Fiscale informatie 2026, 13.3.2.5), which is `m ≤ 90% · X`; art. 17a lid 6 UB IB 2001 says the
 table value must be «ten minste 10% hoger», which is `X ≥ 110% · m`. For every table value `X > 0`
 and market value `m` with `90% · X < m ≤ X / 1,1` the statute lets the market value count and the
-Belastingdienst's wording does not. Example: table value € 270.000, market value € 244.000: the
-statute gives € 244.000, the Belastingdienst's wording € 270.000. -/
+Belastingdienst's wording does not: with a table value of € 270.000 and a market value of
+€ 244.000 the statute gives € 244.000, the Belastingdienst's wording € 270.000. -/
 theorem marktwaardeplafond_strenger_bij_belastingdienst :
     (∀ X m : Euro, 0 < X → pct 90 * X < m → m ≤ X / (11 / 10) →
       marktwaardeplafond X (some m) = m ∧ ¬ m ≤ X - pct 10 * X) ∧
@@ -610,11 +572,11 @@ theorem marktwaardeplafond_strenger_bij_belastingdienst :
 /-- The € 20.000 reduction of art. 17a lid 4 can also raise the leegwaarderatio: for a let
 apartment that cannot be sold on its own, WOZ value € 220.000 and yearly rent € 10.500, it lowers
 the value from € 209.000 (4,77% rent, ratio 95%) to € 200.000 (5,25% rent on € 200.000, ratio
-100%), that is by € 9.000 and not by 95% of € 20.000. The canon of a building (€ 2.000 a year) with
-four such apartments of equal WOZ value (€ 250.000, lowered to € 230.000 each) gives each let
-apartment € 500 a year, valued at twenty times that, € 10.000, instead of the seventeen times,
-€ 8.500, of the ordinary rule (UB IB 2001 art. 17a lid 4, 17b; own arithmetic, not an official
-example). -/
+100%), that is by € 9.000 and not by 95% of € 20.000.
+The canon of a building (€ 2.000 a year) with four such apartments of equal WOZ value (€ 250.000,
+lowered to € 230.000) gives each € 500 a year, valued at twenty times that, € 10.000, instead of
+the seventeen times, € 8.500, of the ordinary rule (UB IB 2001 art. 17a lid 4, 17b; own
+arithmetic, not an official example). -/
 theorem nietZelfstandig_2026 :
     waardeVerhuurdeWoningUB 220000 10500 false none = 209000 ∧
     waardeVerhuurdeWoningUB 220000 10500 true none = 200000 ∧
@@ -628,10 +590,10 @@ theorem nietZelfstandig_2026 :
 /-- Moving money from overige bezittingen to the bank just before 1 January and back within the
 period, and borrowing into the bank just before and repaying within the period, leaves the wealth
 for box 3 exactly as if nothing had happened, when there are no business reasons.
-Start from `⟨B, O, S⟩`; before the peildatum move `x ≥ 0` from overige bezittingen to the bank and
-borrow `y ≥ 0` into the bank, so the peildatum shows `⟨B + x + y, O − x, S + y⟩`. If afterwards, in
-the period, the overige bezittingen reach at least `O`, the bank falls to at most `B` and the debts
-to at most `S`, then `naPeildatumarbitrage … = ⟨B, O, S⟩` (art. 5.24 lid 1 and 2). -/
+From `⟨B, O, S⟩`, move `x ≥ 0` to the bank and borrow `y ≥ 0` into it, so the peildatum shows
+`⟨B + x + y, O − x, S + y⟩`. If afterwards, in the period, the overige bezittingen reach at least
+`O`, the bank falls to at most `B` and the debts to at most `S`, then
+`naPeildatumarbitrage … = ⟨B, O, S⟩` (art. 5.24 lid 1 and 2). -/
 theorem peildatumarbitrage_heen_en_terug (B O S x y hoogste laagste laagsteS : Euro)
     (hx : 0 ≤ x) (hy : 0 ≤ y) (h1 : O ≤ hoogste) (h2 : laagste ≤ B) (h3 : laagsteS ≤ S) :
     naPeildatumarbitrage ⟨B + x + y, O - x, S + y⟩ ⟨x, hoogste, laagste, y, laagsteS, false⟩ =
@@ -692,10 +654,9 @@ theorem peildatumarbitrage_zakelijk (v : Vermogen) (a : Peildatumarbitrage)
 /-- Without art. 5.24 the round trip of lid 1 would lower the rendement by exactly the difference
 between the overige-bezittingen and the bank percentage times the amount moved; the correction
 puts that back.
-For `rB ≤ rO`, `x ≥ 0` and a positive rendement on the peildatum:
-`rendement(⟨B, O, S⟩) − rendement(⟨B + x, O − x, S⟩) = (rO − rB) · x`, where the first is the
-rendement after the correction of a full round trip of `x` (art. 5.2 lid 2, 5.24 lid 1). In 2026
-that is 4,63% (1,37%) or 4,72% (1,28%) of the amount moved. -/
+For `rB ≤ rO`, `x ≥ 0` and a positive rendement on the peildatum: the rendement after the
+correction of a full round trip of `x` is `(rO − rB) · x` more than that of `⟨B + x, O − x, S⟩`
+(art. 5.2 lid 2, 5.24 lid 1). In 2026 that is 4,63% (1,37%) or 4,72% (1,28%) of the amount. -/
 theorem peildatumarbitrage_rendement (p : Parameters) (s : Situatie)
     (hr : p.rendementBanktegoeden ≤ p.rendementOverigeBezittingen) (B O S x : Euro) (hx : 0 ≤ x)
     (hR : 0 < rendement p s ⟨B + x, O - x, S⟩) :
@@ -714,7 +675,7 @@ theorem peildatumarbitrage_rendement (p : Parameters) (s : Situatie)
 /-! ## 7. The exemptions in the tegenbewijsregeling (art. 5.31a to 5.32a) -/
 
 /-- With no cash, green investments, old capital insurance or death-cover insurance, the actual
-return with exemptions is the plain actual return, so the old way of calling stays valid.
+return with exemptions is the plain actual return.
 `werkelijkRendementMetVrijstellingen q s { overig := i } = werkelijkRendement i` (art. 5.26,
 5.31a to 5.32a). -/
 theorem werkelijkRendementMetVrijstellingen_zonder (q : Vrijstellingen) (s : Situatie)
@@ -770,9 +731,7 @@ theorem uitvaartverzekering_tegenbewijs_klif (q : Vrijstellingen)
   refine ⟨fun h => ?_, fun h => ?_, fun h1 h2 => ?_⟩
   · have hf : l.filter (fun u => decide (q.uitvaartverzekering < u.1)) = [] :=
       List.filter_eq_nil_iff.mpr fun u hu => by simpa using h u hu
-    unfold werkelijkRendementUitvaartverzekering
-    rw [hf]
-    simp
+    simp [werkelijkRendementUitvaartverzekering, hf]
   · unfold werkelijkRendementUitvaartverzekering
     exact ite_eq_left h
   · have hf : l.filter (fun u => decide (q.uitvaartverzekering < u.1)) = l :=

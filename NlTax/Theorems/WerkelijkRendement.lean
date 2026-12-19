@@ -6,79 +6,190 @@ import Mathlib.Topology.Instances.Rat
 /-!
 # Theorems: the future box 3 (Wet werkelijk rendement box 3), adopted parameters
 
-**Not law in force.** The Wet werkelijk rendement box 3 (Kamerstuk 36 748), its novelle (37 053)
-and the rate table of Belastingplan 2027 art. LXIA (37 022) were adopted by the Eerste Kamer on
-15 December 2026 and are not in the Staatsblad; the intended start is 1 January 2029. Article
-numbers are those of the Wet IB 2001 as these texts renumber it.
+Not law in force: adopted by the Eerste Kamer on 15 December 2026, not in the Staatsblad, intended
+start 1 January 2029 (see the header of `NlTax.Box3.WerkelijkRendement`). Every result uses the
+adopted parameters `pAangenomen`: heffingsvrij resultaat € 1.800 (5.40), loss threshold € 500
+(5.65) and the table of 2.13 (35,5% up to € 60.000, 38,5% above). Every year is for a single person
+without persoonsgebonden aftrek.
 
-Facts about `NlTax.WerkelijkRendement` with the adopted parameters `pAangenomen`: heffingsvrij
-resultaat € 1.800 (art. 5.40, 5.2 lid 1), loss threshold € 500 (art. 5.65), and the table of
-art. 2.13: 35,5% up to € 60.000 and 38,5% above. Losses go forward only (art. 5.67 lid 1). The
-multi-year functions `overJaren` and `belastingOverJaren` use the same figures every year (the
-module's simplification: the € 1.800 and € 500 are indexed from the year after the start year,
-with amounts not yet known). Every year here is for a single person without persoonsgebonden
-aftrek. The tax uses the module's two readings where the text is silent: no tax on a negative
-taxable income (`belasting`, reading 2 of art. 2.13) and set-off of carried losses up to the
-positive income (`verrekendVerlies`).
-
-Sections
-0. Helpers: the table of art. 2.13 as one formula, one year in closed form, years in sequence.
-1. The bracket at € 60.000: the tax is continuous and monotone in taxable income, rises by at
-   most 38,5 cents per euro, and by exactly 38,5 cents per euro above € 60.000 (35,5 below); a
-   year's tax is continuous and monotone in the year's result.
+What is in it:
+1. The bracket at € 60.000: the tax is continuous and monotone, between 35,5% and 38,5% of taxable
+   income, with marginal rates of exactly 35,5% and 38,5%; the same for a year's result.
 2. No carry-back: later years never lower the tax already due; a gain then an equal loss pays
-   the table on the gain above € 1.800, the reverse order pays nil. This rests on the nil
-   floor of `belasting`: read literally without it, a gain of € 1.800 to € 61.800 followed by an
-   equal loss would come out at −€ 639 (`no_carry_back_needs_nil_floor`).
-3. The € 500 threshold: a loss year of at most € 500 changes nothing in box 3 tax or carried
-   losses; n loss years followed by one gain that offsets them pay tax on n · min(L, 500) − 1.800.
-4. The heffingsvrij resultaat is per year: years of at most € 1.800 pay nil; putting two years'
-   non-negative results into one year never lowers the tax; two years of € 1.800 pay nil, € 3.600
-   and nil pay € 639.
-5. Accrual against cash: tax on value rises with no cash at all, and tax per euro of cash received
-   without bound; the same for real estate in own use through the vastgoedbijtelling. The tax never
-   exceeds 38,5% of the full return (cash plus value rise); it is large only relative to cash.
-6. Against the 2026 forfait (Wet IB 2001 as in force in 2026, `Box3.p2026Wettekst`): for the same
-   wealth and return the new regime can tax more (a large gain) or less (savings with a return of at
-   most € 1.800), with or without the 2026 tegenbewijsregeling. Only the 6% for overige
-   bezittingen is a settled 2026 figure; the 1,37% for banktegoeden in `p2026Wettekst` is the final
-   2025 percentage still in the statute text, and the final 2026 percentage was not set on
-   19 December 2026 (provisionally 1,28%, `Box3.p2026Voorlopig`).
+   tax, the reverse order pays nil.
+3. The € 500 threshold: loss years of at most € 500 leave no trace; up to € 500 of every loss year
+   is lost for good.
+4. The heffingsvrij resultaat is per year: years of at most € 1.800 pay nil, and bunching results
+   into one year never lowers the tax.
+5. Accrual against cash: value rises are taxed without any cash, and the tax per euro of cash has
+   no bound; the same for real estate in own use.
+6. Against the 2026 forfait (`Box3.p2026Wettekst`): for the same wealth and return the new regime
+   can tax more (a large gain) or less (savings with a return of at most € 1.800).
 
-Exact euro figures over several years use the start-year € 1.800 and € 500 in every year. The law
-indexes both from the year after the start year (art. 10.1 as amended), so for a run of years the
-carried-loss figures (€ 1.300, € 9.500, G − 500) and the tax of later years are those of the
-start-year figures, not predictions of the indexed amounts.
+Left out: indexation. Multi-year figures use the start-year € 1.800 and € 500 in every year; the
+law indexes both from the year after the start year (10.1), so carried-loss figures and later
+years' tax are those of the start-year figures, not predictions.
 
-Findings
-* "Yearly losses of € 500 and gains that exactly offset them still pay tax" is not true in
-  general: losses of € 500 alternating with gains of € 500 pay nil, because every gain stays under
-  the € 1.800 heffingsvrij resultaat (`alternating_losses_and_gains_of_500_pay_nil`). It is true
-  when the offsetting gain falls in one year: four or more loss years of € 500 followed by one gain
-  of the same total pay tax and three or fewer pay nil (`losses_of_500_offset_by_one_gain_pay_tax`),
-  € 1.136 for ten years.
-* No module bug was found behind these theorems. Some results rest on three model choices rather
-  than on the statute text alone, and their docstrings say so: the nil floor of art. 2.13 (all of
-  section 2), set-off stopping at nil (carried-loss figures), and the same € 1.800 and € 500 in
-  every year (multi-year euro figures).
+Open legal questions the results rest on (model choices of the module, named in each docstring):
+* The nil floor of 2.13 (`belasting`): all of section 2. Read literally without it, a gain of
+  € 1.800 to € 61.800 followed by an equal loss comes out at −€ 639
+  (`no_carry_back_needs_nil_floor`).
+* Set-off of carried losses stopping at nil (`verrekendVerlies`): the carried-loss figures.
+* The 2026 bank percentage: only the 6% for overige bezittingen is settled for 2026. The 1,37% in
+  `p2026Wettekst` is the final 2025 percentage still in the statute text; the final 2026 figure
+  was not set on 19 December 2026 (provisionally 1,28%, `Box3.p2026Voorlopig`).
+
+Findings:
+* "Yearly losses of € 500 and gains that exactly offset them still pay tax" is false in general:
+  losses of € 500 alternating with gains of € 500 pay nil
+  (`alternating_losses_and_gains_of_500_pay_nil`). It holds when the offsetting gain falls in one
+  year after four or more such loss years (`losses_of_500_offset_by_one_gain_pay_tax`), € 1.136
+  for ten years.
 -/
 
 namespace NlTax.Theorems.WerkelijkRendement
 
 open NlTax NlTax.WerkelijkRendement
 
-/-! ## 0. Helpers -/
+/-! ## Helpers -/
 
-/-- Your box 3 tax under the adopted table is 35,5% of your positive taxable income plus another
-3% of the part above € 60.000.
-`belasting pAangenomen x = 35,5% · max 0 x + 3% · max 0 (x − 60.000)` for every `x` (art. 2.13
-as Belastingplan 2027 art. LXIA reads: € 21.300 = 35,5% · 60.000 in kolom III; the nil floor for a
-negative `x` is the module's reading 2 of that article). -/
-theorem belasting_aangenomen_eq (x : Euro) :
+/-- The adopted table as one formula: 35,5% of the positive taxable income plus 3% of the part
+above € 60.000 (art. 2.13, BP 2027 art. LXIA: € 21.300 = 35,5% · 60.000; the nil floor is the
+module's reading 2). -/
+lemma belasting_aangenomen_eq (x : Euro) :
     belasting pAangenomen x = pct 35.5 * max 0 x + pct 3 * max 0 (x - 60000) := by
-  simp only [belasting, tabel, pAangenomen, tariefAangenomen, pct]
+  simp only [belasting, tabel, pAangenomen, tariefAangenomen, pct, max_def]
+  split_ifs <;> linarith
+
+/-- A taxable income of nil or less costs no tax (the module's nil floor of art. 2.13). -/
+lemma belasting_aangenomen_of_nonpos {x : Euro} (hx : x ≤ 0) : belasting pAangenomen x = 0 := by
+  rw [belasting_aangenomen_eq, max_eq_left hx, max_eq_left (by linarith)]
+  simp
+
+/-- A positive taxable income costs some tax (art. 2.13). -/
+lemma belasting_aangenomen_pos {x : Euro} (hx : 0 < x) : 0 < belasting pAangenomen x := by
+  rw [belasting_aangenomen_eq, max_eq_right hx.le]
+  have := le_max_left 0 (x - 60000)
+  simp only [pct]
+  linarith
+
+/-- A year's tax in closed form, for any parameters with `heffingsvrijResultaat ≥ 0` and carried
+losses `c ≥ 0`: the table on `r − heffingsvrijResultaat − c` (art. 5.2 lid 1, 5.1, 5.67 lid 1,
+2.13). It does not depend on whether set-off stops at nil. -/
+lemma jaar_belasting_eq (p : Parameters) (hH : 0 ≤ p.heffingsvrijResultaat) {c : Euro}
+    (hc : 0 ≤ c) (r : Euro) :
+    (jaar p ⟨c⟩ r).1 = belasting p (r - p.heffingsvrijResultaat - c) := by
+  simp only [jaar, jaarInkomen, belasting, belastbaarInkomen, verrekendVerlies, inkomen,
+    verminderdTotNihil, sub_zero]
+  congr 1
+  simp only [max_def, min_def]
+  split_ifs <;> linarith
+
+/-- The losses carried out of a year in closed form: the carried losses not used plus the part of
+this year's loss above the threshold (art. 5.2 lid 1, 5.65, 5.67 lid 1). The first term rests on
+set-off stopping at nil (`verrekendVerlies`). -/
+lemma jaar_staat_eq (p : Parameters) (hH : 0 ≤ p.heffingsvrijResultaat)
+    (hD : 0 ≤ p.verliesdrempel) {c : Euro} (hc : 0 ≤ c) (r : Euro) :
+    (jaar p ⟨c⟩ r).2 =
+      ⟨max 0 (c - max 0 (r - p.heffingsvrijResultaat)) + max 0 (-r - p.verliesdrempel)⟩ := by
+  simp only [jaar, jaarInkomen, nieuwVerlies, voorZoverMeerDan, verrekendVerlies, inkomen,
+    verminderdTotNihil, sub_zero, Jaarstaat.mk.injEq, max_def, min_def]
+  split_ifs <;> linarith
+
+/-- `jaar_belasting_eq` and `jaar_staat_eq` with the adopted figures. -/
+lemma jaar_aangenomen {c : Euro} (hc : 0 ≤ c) (r : Euro) :
+    jaar pAangenomen ⟨c⟩ r =
+      (belasting pAangenomen (r - 1800 - c),
+        ⟨max 0 (c - max 0 (r - 1800)) + max 0 (-r - 500)⟩) :=
+  Prod.ext (jaar_belasting_eq pAangenomen (by norm_num [pAangenomen]) hc r)
+    (jaar_staat_eq pAangenomen (by norm_num [pAangenomen]) (by norm_num [pAangenomen]) hc r)
+
+/-- A year with a result `r ≥ 0` and no carried losses: the table on `r − 1.800`, no loss. -/
+lemma jaar_aangenomen_of_nonneg {r : Euro} (hr : 0 ≤ r) :
+    jaar pAangenomen ⟨0⟩ r = (belasting pAangenomen (r - 1800), ⟨0⟩) := by
+  rw [jaar_aangenomen le_rfl]
+  refine Prod.ext (by simp) (congrArg Jaarstaat.mk ?_)
   simp only [max_def]
   split_ifs <;> linarith
+
+/-- A year with a loss `L ≥ 0`: no tax, and the part of the loss above € 500 is added to the
+carried losses (art. 5.65, 5.67 lid 1). -/
+lemma jaar_aangenomen_of_loss {c L : Euro} (hc : 0 ≤ c) (hL : 0 ≤ L) :
+    jaar pAangenomen ⟨c⟩ (-L) = (0, ⟨c + max 0 (L - 500)⟩) := by
+  rw [jaar_aangenomen hc]
+  refine Prod.ext (belasting_aangenomen_of_nonpos (by linarith)) (congrArg Jaarstaat.mk ?_)
+  simp only [max_def]
+  split_ifs <;> linarith
+
+/-- A run of years splits into the first years and the later years, which start from the losses
+the first years leave (art. 5.67 lid 1). -/
+lemma overJaren_append (p : Parameters) (s : Jaarstaat) (xs ys : List Euro) :
+    overJaren p s (xs ++ ys) =
+      ((overJaren p s xs).1 + (overJaren p (overJaren p s xs).2 ys).1,
+        (overJaren p (overJaren p s xs).2 ys).2) := by
+  induction xs generalizing s with
+  | nil => simp [overJaren]
+  | cons x xs ih =>
+    simp only [List.cons_append, overJaren, ih, Prod.mk.injEq, and_true]
+    ring
+
+/-- The total tax over any run of years is at least nil (the nil floor of 2.13). -/
+lemma overJaren_belasting_nonneg (s : Jaarstaat) (rs : List Euro) :
+    0 ≤ (overJaren pAangenomen s rs).1 := by
+  induction rs generalizing s with
+  | nil => exact le_rfl
+  | cons r rs ih =>
+    simp only [overJaren]
+    refine add_nonneg ?_ (ih _)
+    simp only [jaar, jaarInkomen, belasting_aangenomen_eq, pct]
+    positivity
+
+/-- 2026, with or without the tegenbewijsregeling: the income is between nil and the deemed
+voordeel `v ≥ 0` (Wet IB 2001 art. 5.25 lid 1 and 2). -/
+lemma income_2026_at_most_deemed_benefit (v : Euro) (hv : 0 ≤ v) (w : Option Euro) :
+    0 ≤ Box3.inkomenVoorPersoonsgebondenAftrek v w ∧ Box3.inkomenVoorPersoonsgebondenAftrek v w ≤ v := by
+  cases w with
+  | none => exact ⟨hv, le_rfl⟩
+  | some w =>
+    simp only [Box3.inkomenVoorPersoonsgebondenAftrek, Box3.werkelijkRendementTenMinsteNihil]
+    by_cases h : max 0 w < v
+    · simp only [h, ↓reduceIte]
+      exact ⟨le_max_left _ _, h.le⟩
+    · simp only [h, ↓reduceIte]
+      exact ⟨hv, le_rfl⟩
+
+/-- 2026, savings `B > 59.357` only: the deemed voordeel is 1,37% of the part above € 59.357
+(Wet IB 2001 art. 5.2, 5.3, 5.5, with the percentage now in the statute text). -/
+lemma deemed_benefit_2026_savings_only {B : Euro} (hB : 59357 < B) :
+    Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst
+        { banktegoeden := B, overigeBezittingen := 0, schulden := 0 } =
+      pct 1.37 * (B - 59357) := by
+  have h0 : max (0 : ℚ) (0 - 3800) = 0 := by norm_num
+  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage, Box3.rendement,
+    Box3.rendementsgrondslag, Box3.grondslagSparenEnBeleggen, Box3.schuldenInAanmerking,
+    Box3.schuldendrempelVan, Box3.heffingvrijVermogenVan, voorZoverMeerDan, Box3.p2026Wettekst,
+    h0, mul_zero, add_zero, sub_zero]
+  have hBpos : (0 : ℚ) < B := by linarith
+  rw [max_eq_right (by simp only [pct]; positivity), max_eq_right (by linarith), mul_div_assoc,
+    div_self hBpos.ne', mul_one]
+
+/-- 2026, other assets `O ≥ 0` only: the deemed voordeel is 6% of the part above € 59.357
+(Wet IB 2001 art. 5.2, 5.3, 5.5). -/
+lemma deemed_benefit_2026_other_assets_only {O : Euro} (hO : 0 ≤ O) :
+    Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst
+        { banktegoeden := 0, overigeBezittingen := O, schulden := 0 } =
+      pct 6 * max 0 (O - 59357) := by
+  have h0 : max (0 : ℚ) (0 - 3800) = 0 := by norm_num
+  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage, Box3.rendement,
+    Box3.rendementsgrondslag, Box3.grondslagSparenEnBeleggen, Box3.schuldenInAanmerking,
+    Box3.schuldendrempelVan, Box3.heffingvrijVermogenVan, voorZoverMeerDan, Box3.p2026Wettekst,
+    h0, mul_zero, zero_add, sub_zero]
+  rcases eq_or_lt_of_le hO with h | h
+  · subst h
+    simp
+  · rw [max_eq_right (by simp only [pct]; positivity), mul_div_assoc, div_self h.ne', mul_one]
+
+/-! ## 1. The bracket at € 60.000 -/
 
 /-- Your box 3 tax is at least 35,5% and at most 38,5% of your positive taxable income.
 `35,5% · max 0 x ≤ belasting pAangenomen x ≤ 38,5% · max 0 x` for every `x` (art. 2.13, BP 2027
@@ -89,117 +200,6 @@ theorem belasting_aangenomen_bounds (x : Euro) :
   rw [belasting_aangenomen_eq]
   simp only [pct, max_def]
   constructor <;> split_ifs <;> linarith
-
-/-- A taxable income of nil or less costs no box 3 tax.
-`x ≤ 0 → belasting pAangenomen x = 0` (art. 2.13 with the module's nil floor, reading 2). -/
-theorem belasting_aangenomen_of_nonpos {x : Euro} (hx : x ≤ 0) : belasting pAangenomen x = 0 := by
-  rw [belasting_aangenomen_eq, max_eq_left hx, max_eq_left (by linarith)]
-  simp
-
-/-- Any positive taxable income costs some box 3 tax.
-`0 < x → 0 < belasting pAangenomen x` (art. 2.13, BP 2027 art. LXIA). -/
-theorem belasting_aangenomen_pos {x : Euro} (hx : 0 < x) : 0 < belasting pAangenomen x := by
-  have h := (belasting_aangenomen_bounds x).1
-  rw [max_eq_right hx.le] at h
-  simp only [pct] at h
-  linarith
-
-/-- In the new box 3 the tax of a year is the rate table applied to the year's result less the
-heffingsvrij resultaat less the losses you carry in, nil when that is not positive, whatever the
-sign of the result.
-For any parameters with `heffingsvrijResultaat ≥ 0` and carried losses `c ≥ 0`:
-`(jaar p ⟨c⟩ r).1 = belasting p (r − heffingsvrijResultaat − c)`, with `belasting` the table on
-`max 0` of its argument (art. 5.2 lid 1, 5.1, 5.67 lid 1, 2.13; the allowance only for a positive
-result; the nil floor is the module's reading 2 of art. 2.13). The tax does not depend on whether
-set-off stops at nil. -/
-theorem jaar_belasting_eq (p : Parameters) (hH : 0 ≤ p.heffingsvrijResultaat) {c : Euro}
-    (hc : 0 ≤ c) (r : Euro) :
-    (jaar p ⟨c⟩ r).1 = belasting p (r - p.heffingsvrijResultaat - c) := by
-  simp only [jaar, jaarInkomen, belasting, belastbaarInkomen, verrekendVerlies, inkomen,
-    verminderdTotNihil, sub_zero]
-  congr 1
-  simp only [max_def, min_def]
-  split_ifs <;> linarith
-
-/-- The losses you carry out of a year are the carried losses not used against this year's income
-plus the part of this year's loss above the threshold.
-For any parameters with `heffingsvrijResultaat ≥ 0`, `verliesdrempel ≥ 0` and `c ≥ 0`:
-`(jaar p ⟨c⟩ r).2 = ⟨max 0 (c − max 0 (r − heffingsvrijResultaat)) + max 0 (−r − verliesdrempel)⟩`
-(art. 5.2 lid 1, 5.65, 5.67 lid 1). The first term rests on the module's choice that set-off stops
-at a nil income (`verrekendVerlies`); the statute does not say so explicitly. -/
-theorem jaar_staat_eq (p : Parameters) (hH : 0 ≤ p.heffingsvrijResultaat)
-    (hD : 0 ≤ p.verliesdrempel) {c : Euro} (hc : 0 ≤ c) (r : Euro) :
-    (jaar p ⟨c⟩ r).2 =
-      ⟨max 0 (c - max 0 (r - p.heffingsvrijResultaat)) + max 0 (-r - p.verliesdrempel)⟩ := by
-  simp only [jaar, jaarInkomen, nieuwVerlies, voorZoverMeerDan, verrekendVerlies, inkomen,
-    verminderdTotNihil, sub_zero, Jaarstaat.mk.injEq]
-  simp only [max_def, min_def]
-  split_ifs <;> linarith
-
-/-- With the adopted figures, one year with result `r` and carried losses `c ≥ 0` costs the table
-on `r − 1.800 − c` and carries out `max 0 (c − max 0 (r − 1.800)) + max 0 (−r − 500)`.
-(`jaar_belasting_eq` and `jaar_staat_eq` for `pAangenomen`: art. 5.40, 5.65, 5.2 lid 1, 5.1,
-5.67 lid 1, 2.13.) -/
-theorem jaar_aangenomen {c : Euro} (hc : 0 ≤ c) (r : Euro) :
-    jaar pAangenomen ⟨c⟩ r =
-      (belasting pAangenomen (r - 1800 - c),
-        ⟨max 0 (c - max 0 (r - 1800)) + max 0 (-r - 500)⟩) :=
-  Prod.ext (jaar_belasting_eq pAangenomen (by norm_num [pAangenomen]) hc r)
-    (jaar_staat_eq pAangenomen (by norm_num [pAangenomen]) (by norm_num [pAangenomen]) hc r)
-
-/-- A year with a result of nil or more, without carried losses, costs the table on the result
-above € 1.800 and leaves no loss.
-`0 ≤ r → jaar pAangenomen ⟨0⟩ r = (belasting pAangenomen (r − 1.800), ⟨0⟩)` (art. 5.2 lid 1,
-5.40, 2.13). -/
-theorem jaar_aangenomen_of_nonneg {r : Euro} (hr : 0 ≤ r) :
-    jaar pAangenomen ⟨0⟩ r = (belasting pAangenomen (r - 1800), ⟨0⟩) := by
-  rw [jaar_aangenomen le_rfl]
-  refine Prod.ext (by simp) (congrArg Jaarstaat.mk ?_)
-  simp only [max_def]
-  split_ifs <;> linarith
-
-/-- A year with a loss `L ≥ 0` costs no tax and adds the part of the loss above € 500 to the
-losses you carry.
-`0 ≤ c → 0 ≤ L → jaar pAangenomen ⟨c⟩ (−L) = (0, ⟨c + max 0 (L − 500)⟩)` (art. 5.2 lid 1, 5.65,
-5.67 lid 1, 2.13). -/
-theorem jaar_aangenomen_of_loss {c L : Euro} (hc : 0 ≤ c) (hL : 0 ≤ L) :
-    jaar pAangenomen ⟨c⟩ (-L) = (0, ⟨c + max 0 (L - 500)⟩) := by
-  rw [jaar_aangenomen hc]
-  refine Prod.ext (belasting_aangenomen_of_nonpos (by linarith)) (congrArg Jaarstaat.mk ?_)
-  simp only [max_def]
-  split_ifs <;> linarith
-
-/-- The tax over a run of years is the tax over the first years plus the tax over the later years
-starting from the losses the first years leave.
-`overJaren p s (xs ++ ys) = ((overJaren p s xs).1 + (overJaren p s' ys).1, (overJaren p s' ys).2)`
-with `s' = (overJaren p s xs).2` (art. 5.67 lid 1: losses go to «de volgende kalenderjaren»). -/
-theorem overJaren_append (p : Parameters) (s : Jaarstaat) (xs ys : List Euro) :
-    overJaren p s (xs ++ ys) =
-      ((overJaren p s xs).1 + (overJaren p (overJaren p s xs).2 ys).1,
-        (overJaren p (overJaren p s xs).2 ys).2) := by
-  induction xs generalizing s with
-  | nil => simp [overJaren]
-  | cons x xs ih =>
-    simp only [List.cons_append, overJaren, ih, Prod.mk.injEq, and_true]
-    ring
-
-/-- The total box 3 tax over any run of years is never negative.
-`0 ≤ (overJaren pAangenomen s rs).1` for every state `s` and list `rs` (art. 2.13 with the nil
-floor). -/
-theorem overJaren_belasting_nonneg (s : Jaarstaat) (rs : List Euro) :
-    0 ≤ (overJaren pAangenomen s rs).1 := by
-  induction rs generalizing s with
-  | nil => exact le_rfl
-  | cons r rs ih =>
-    simp only [overJaren]
-    have h := (belasting_aangenomen_bounds
-      (belastbaarInkomen (inkomen pAangenomen r 0) s.teVerrekenenVerliezen)).1
-    have h0 : 0 ≤ pct 35.5 * max 0
-        (belastbaarInkomen (inkomen pAangenomen r 0) s.teVerrekenenVerliezen) := by
-      simp only [pct]; positivity
-    exact add_nonneg (h0.trans h) (ih _)
-
-/-! ## 1. The bracket at € 60.000 -/
 
 /-- More taxable income never means less box 3 tax.
 `Monotone (belasting pAangenomen)` (art. 2.13, BP 2027 art. LXIA). -/
@@ -213,9 +213,8 @@ theorem belasting_monotone : Monotone (belasting pAangenomen) := by
 `Continuous (belasting pAangenomen)` on `ℚ` (art. 2.13: kolom III, € 21.300, is 35,5% of
 € 60.000). -/
 theorem belasting_continuous : Continuous (belasting pAangenomen) := by
-  have h : belasting pAangenomen = fun x => pct 35.5 * max 0 x + pct 3 * max 0 (x - 60000) :=
-    funext belasting_aangenomen_eq
-  rw [h]
+  rw [show belasting pAangenomen = fun x => pct 35.5 * max 0 x + pct 3 * max 0 (x - 60000) from
+    funext belasting_aangenomen_eq]
   exact (continuous_const.mul (continuous_const.max continuous_id)).add
     (continuous_const.mul (continuous_const.max (continuous_id.sub continuous_const)))
 
@@ -280,13 +279,10 @@ theorem marginal_rate_of_result_above_bracket {c r d : Euro} (hc : 0 ≤ c) (hr 
 
 /-- A loss in a later year never gives back box 3 tax of an earlier year: adding years never
 lowers the total tax.
-For every state `s` and lists `rs`, `rs'`: the first years' tax is unchanged,
-`(overJaren pAangenomen s (rs ++ rs')).1 = (overJaren pAangenomen s rs).1 + (tax of the later
-years)`, and so `(overJaren pAangenomen s rs).1 ≤ (overJaren pAangenomen s (rs ++ rs')).1`
-(art. 5.67 lid 1: set-off only against «de inkomens uit sparen en beleggen van de volgende
-kalenderjaren»). The first part holds by construction, because `overJaren` runs forward; the
-inequality also needs every year's tax to be at least nil, which is the module's nil floor of
-art. 2.13 (without it a later loss year would have a negative tax, `no_carry_back_needs_nil_floor`). -/
+For every state `s` and lists `rs`, `rs'`: the total over `rs ++ rs'` is the tax over `rs` plus
+the tax of the later years, and so at least the tax over `rs` (art. 5.67 lid 1: set-off only
+against «de inkomens uit sparen en beleggen van de volgende kalenderjaren»). The inequality rests
+on the nil floor of 2.13 (`no_carry_back_needs_nil_floor`). -/
 theorem later_years_never_lower_tax (s : Jaarstaat) (rs rs' : List Euro) :
     (overJaren pAangenomen s (rs ++ rs')).1 =
         (overJaren pAangenomen s rs).1 +
@@ -299,8 +295,7 @@ theorem later_years_never_lower_tax (s : Jaarstaat) (rs rs' : List Euro) :
 years together earned nothing, and leaves the loss above € 500 for later years.
 For every `G > 1.800`, from the start of the regime: `belastingOverJaren pAangenomen [G, −G] =
 belasting pAangenomen (G − 1.800) > 0`, and the losses carried out are `G − 500` (art. 5.2 lid 1,
-5.40, 5.65, 5.67 lid 1, 2.13; € 500 is the start-year threshold, used here also for the second
-year). -/
+5.40, 5.65, 5.67 lid 1, 2.13). -/
 theorem gain_then_loss_pays_tax {G : Euro} (hG : 1800 < G) :
     belastingOverJaren pAangenomen [G, -G] = belasting pAangenomen (G - 1800) ∧
       0 < belastingOverJaren pAangenomen [G, -G] ∧
@@ -315,9 +310,8 @@ theorem gain_then_loss_pays_tax {G : Euro} (hG : 1800 < G) :
 
 /-- The same loss and gain in the reverse order pay no box 3 tax at all: order matters.
 For every `G ≥ 0`: `belastingOverJaren pAangenomen [−G, G] = 0`, and for `G ≥ 1.800` the losses
-carried out are € 1.300 (the € 1.800 heffingsvrij resultaat is used first, art. 5.2 lid 1; the loss
-above € 500 is set off against the rest, art. 5.65, 5.67 lid 1). The € 1.300 = 1.800 − 500 uses the
-start-year figures in both years and the module's set-off up to nil (`verrekendVerlies`). -/
+carried out are € 1.300 = 1.800 − 500: the heffingsvrij resultaat is used first (art. 5.2 lid 1),
+the loss above € 500 is set off against the rest (art. 5.65, 5.67 lid 1; set-off up to nil). -/
 theorem loss_then_gain_pays_nil {G : Euro} (hG : 0 ≤ G) :
     belastingOverJaren pAangenomen [-G, G] = 0 ∧
       (1800 ≤ G → (overJaren pAangenomen ⟨0⟩ [-G, G]).2.teVerrekenenVerliezen = 1300) := by
@@ -325,17 +319,14 @@ theorem loss_then_gain_pays_nil {G : Euro} (hG : 0 ≤ G) :
     rw [jaar_aangenomen_of_loss le_rfl hG, zero_add]
   have e2 := jaar_aangenomen (le_max_left 0 (G - 500)) G
   simp only [belastingOverJaren, overJaren, e1, e2, add_zero, zero_add]
-  refine ⟨belasting_aangenomen_of_nonpos ?_, fun h => ?_⟩
-  · simp only [max_def]; split_ifs <;> linarith
-  · simp only [max_def]; split_ifs <;> linarith
+  refine ⟨belasting_aangenomen_of_nonpos ?_, fun h => ?_⟩ <;>
+    simp only [max_def] <;> split_ifs <;> linarith
 
-/-- Crypto held directly (taxed on yearly accrual) that rises from € 50.000 to € 60.000 and falls
-back pays € 2.911 and leaves € 9.500 of loss; falling first and rising back it pays nil and leaves
-€ 1.300.
-Results by art. 5.6 to 5.8 are +10.000 and −10.000; `belastingOverJaren pAangenomen` gives 2.911 =
-35,5% · 8.200 against 0 (art. 5.2 lid 1, 5.65, 5.67 lid 1, 2.13; research notes section 6
-item 3). Crypto held in an own wallet is not a financial instrument (nota 37 053 G), so it falls
-under yearly accrual (art. 5.6 lid 3). Start-year € 1.800 and € 500 in both years. -/
+/-- Crypto held directly that rises from € 50.000 to € 60.000 and falls back pays € 2.911 and
+leaves € 9.500 of loss; falling first and rising back it pays nil and leaves € 1.300.
+Results by art. 5.6 to 5.8 are +10.000 and −10.000; 2.911 = 35,5% · 8.200 (art. 5.2 lid 1, 5.65,
+5.67 lid 1, 2.13; research notes section 6 item 3). Crypto in an own wallet is not a financial
+instrument (nota 37 053 G), so it is taxed on yearly accrual (art. 5.6 lid 3). -/
 theorem order_matters_crypto :
     resultaatBezittingenEnSchulden
         { saldoBegin := 50000, saldoEinde := 60000, stortingen := 0, onttrekkingen := 0,
@@ -349,15 +340,12 @@ theorem order_matters_crypto :
       (overJaren pAangenomen ⟨0⟩ [-10000, 10000]).2.teVerrekenenVerliezen = 1300 := by
   decide +kernel
 
-/-- The results of this section rest on the module's reading of art. 2.13 that a negative taxable
-income costs nil: read literally without that floor, a loss year would give a negative tax of
-35,5% of the loss, and a gain of € 1.800 to € 61.800 followed by an equal loss would come out
-€ 639 below nil. (Under that reading the loss above € 500 would also still be carried forward by
-art. 5.65, so the loss would count twice.)
-For every `G ≥ 0`: `tabel tariefAangenomen (belastbaarInkomen (inkomen pAangenomen (−G) 0) 0) =
-−35,5% · G`, and for `1.800 ≤ G ≤ 61.800`: `belasting pAangenomen (G − 1.800) + tabel
-tariefAangenomen (belastbaarInkomen (inkomen pAangenomen (−G) 0) 0) = −639` (art. 2.13 as BP 2027
-art. LXIA reads, reading 1 of the open question; art. 5.2 lid 1, 5.1). -/
+/-- Without the module's nil floor of art. 2.13 a loss year would have a negative tax of 35,5% of
+the loss, and a gain of € 1.800 to € 61.800 followed by an equal loss would come out € 639 below
+nil (while the loss above € 500 is still carried forward by 5.65, so it would count twice).
+For every `G ≥ 0`: the literal table `tabel tariefAangenomen` on that loss year's taxable income is
+`−35,5% · G`, and for `1.800 ≤ G ≤ 61.800` the two years total `−639` (art. 2.13 as BP 2027
+art. LXIA reads, reading 1; art. 5.2 lid 1, 5.1). -/
 theorem no_carry_back_needs_nil_floor {G : Euro} (hG : 0 ≤ G) :
     tabel tariefAangenomen (belastbaarInkomen (inkomen pAangenomen (-G) 0) 0) = -(pct 35.5 * G) ∧
       (1800 ≤ G → G ≤ 61800 →
@@ -382,9 +370,8 @@ theorem no_carry_back_needs_nil_floor {G : Euro} (hG : 0 ≤ G) :
 /-- A year with a loss of at most € 500 changes nothing in your box 3 tax: no tax, and no loss to
 carry.
 For every `c ≥ 0` and `0 ≤ L ≤ 500`: `jaar pAangenomen ⟨c⟩ (−L) = (0, ⟨c⟩)` (art. 5.65: a loss
-only «voor zover dit bedrag in absolute zin hoger is dan € 500»). Outside this model: the negative
-inkomen uit sparen en beleggen of that year still enters the verzamelinkomen (art. 2.18 as amended
-uses the inkomen, not the loss), which the module does not track. -/
+only «voor zover dit bedrag in absolute zin hoger is dan € 500»). The negative income still counts
+in the verzamelinkomen (art. 2.18 as amended), which `jaar` does not track. -/
 theorem loss_up_to_500_changes_nothing {c L : Euro} (hc : 0 ≤ c) (hL : 0 ≤ L) (hL' : L ≤ 500) :
     jaar pAangenomen ⟨c⟩ (-L) = (0, ⟨c⟩) := by
   rw [jaar_aangenomen_of_loss hc hL, max_eq_left (by linarith : L - 500 ≤ 0), add_zero]
@@ -411,8 +398,7 @@ theorem loss_years_add_part_above_500 (n : ℕ) {c L : Euro} (hc : 0 ≤ c) (hL 
 /-- Years with a loss of at most € 500 leave no trace in box 3: the tax and the losses afterwards
 are as if those years had never happened.
 For every `n`, `c ≥ 0`, `0 ≤ L ≤ 500` and `rs`: `overJaren pAangenomen ⟨c⟩ (replicate n (−L) ++
-rs) = overJaren pAangenomen ⟨c⟩ rs` (art. 5.65, with the start-year € 500 in every year; the
-verzamelinkomen effect of `loss_up_to_500_changes_nothing` is outside the model). -/
+rs) = overJaren pAangenomen ⟨c⟩ rs` (art. 5.65). -/
 theorem small_loss_years_vanish (n : ℕ) {c L : Euro} (hc : 0 ≤ c) (hL : 0 ≤ L) (hL' : L ≤ 500)
     (rs : List Euro) :
     overJaren pAangenomen ⟨c⟩ (List.replicate n (-L) ++ rs) = overJaren pAangenomen ⟨c⟩ rs := by
@@ -423,7 +409,7 @@ theorem small_loss_years_vanish (n : ℕ) {c L : Euro} (hc : 0 ≤ c) (hL : 0 �
 `n · min(L, 500)` of it were new income: up to € 500 of every loss year is lost for good.
 For every `n` and `L ≥ 0`: `belastingOverJaren pAangenomen (replicate n (−L) ++ [n · L]) =
 belasting pAangenomen (n · min L 500 − 1.800)`, although the results add up to nil (art. 5.2
-lid 1, 5.40, 5.65, 5.67 lid 1, 2.13; start-year € 1.800 and € 500 in every year). -/
+lid 1, 5.40, 5.65, 5.67 lid 1, 2.13). -/
 theorem losses_offset_by_one_gain (n : ℕ) {L : Euro} (hL : 0 ≤ L) :
     belastingOverJaren pAangenomen (List.replicate n (-L) ++ [n * L]) =
       belasting pAangenomen (n * min L 500 - 1800) := by
@@ -437,31 +423,27 @@ theorem losses_offset_by_one_gain (n : ℕ) {L : Euro} (hL : 0 ≤ L) :
   · rw [max_eq_right (by linarith : 0 ≤ L - 500), min_eq_right h]
     ring
 
-/-- Four or more years with a loss of € 500, followed by one year with a gain of the same total,
-pay box 3 tax although the total result is nil; three or fewer pay nil; ten such years cost
+/-- Finding: four or more years with a loss of € 500, followed by one year with a gain of the same
+total, pay box 3 tax although the total result is nil; three or fewer pay nil; ten such years cost
 € 1.136.
 For every `n`: `0 < belastingOverJaren pAangenomen (replicate n (−500) ++ [n · 500]) ↔ 4 ≤ n`, and
 for `n = 10` it is `1.136 = 35,5% · 3.200` (art. 5.65, 5.2 lid 1, 5.40, 2.13; research notes
-section 6 item 4; start-year € 1.800 and € 500 in every year, so with indexed amounts the number
-of years needed can differ). -/
+section 6 item 4). With indexed amounts the number of years needed can differ. -/
 theorem losses_of_500_offset_by_one_gain_pay_tax (n : ℕ) :
     (0 < belastingOverJaren pAangenomen (List.replicate n (-500 : Euro) ++ [(n : Euro) * 500]) ↔
         4 ≤ n) ∧
       belastingOverJaren pAangenomen (List.replicate 10 (-500 : Euro) ++ [5000]) = 1136 := by
+  refine ⟨?_, by decide +kernel⟩
+  rw [losses_offset_by_one_gain n (by norm_num), min_self]
   constructor
-  · rw [losses_offset_by_one_gain n (by norm_num), min_self]
-    constructor
-    · intro h
-      by_contra hn
-      have h3 : n ≤ 3 := by omega
-      have : (n : ℚ) ≤ 3 := by exact_mod_cast h3
-      rw [belasting_aangenomen_of_nonpos (by linarith)] at h
-      exact lt_irrefl _ h
-    · intro hn
-      apply belasting_aangenomen_pos
-      have : (4 : ℚ) ≤ n := by exact_mod_cast hn
-      linarith
-  · decide +kernel
+  · intro h
+    by_contra hn
+    have : (n : ℚ) ≤ 3 := by exact_mod_cast (by omega : n ≤ 3)
+    rw [belasting_aangenomen_of_nonpos (by linarith)] at h
+    exact lt_irrefl _ h
+  · intro hn
+    have : (4 : ℚ) ≤ n := by exact_mod_cast hn
+    exact belasting_aangenomen_pos (by linarith)
 
 /-! ## 4. The heffingsvrij resultaat is per year -/
 
@@ -495,8 +477,8 @@ theorem alternating_losses_and_gains_of_500_pay_nil (n : ℕ) :
 /-- The heffingsvrij resultaat cannot be saved up: two years of € 1.800 pay nil, but € 3.600 in
 one year and nil in the other pay € 639, in either order.
 `belastingOverJaren pAangenomen [1.800, 1.800] = 0`, `[3.600, 0]` and `[0, 3.600]` give `639 =
-35,5% · 1.800` (art. 5.2 lid 1, 5.40, 2.13; start-year € 1.800 in both years: with an indexed
-second-year allowance `[0, 3.600]` would pay a little less). -/
+35,5% · 1.800` (art. 5.2 lid 1, 5.40, 2.13; with an indexed second-year allowance `[0, 3.600]`
+would pay a little less). -/
 theorem allowance_cannot_be_carried :
     belastingOverJaren pAangenomen [1800, 1800] = 0 ∧
       belastingOverJaren pAangenomen [3600, 0] = 639 ∧
@@ -505,7 +487,7 @@ theorem allowance_cannot_be_carried :
 
 /-- Moving `a` euros of result from one year of € 1.800 to another costs 35,5 cents per euro moved.
 For every `0 ≤ a ≤ 1.800`: `belastingOverJaren pAangenomen [1.800 + a, 1.800 − a] = 35,5% · a`
-(art. 5.2 lid 1, 5.40, 2.13; start-year € 1.800 in both years). -/
+(art. 5.2 lid 1, 5.40, 2.13). -/
 theorem shifting_result_between_years_costs {a : Euro} (ha : 0 ≤ a) (ha' : a ≤ 1800) :
     belastingOverJaren pAangenomen [1800 + a, 1800 - a] = pct 35.5 * a := by
   simp only [belastingOverJaren, overJaren,
@@ -535,7 +517,7 @@ theorem bunching_never_lowers_tax {a b : Euro} (ha : 0 ≤ a) (hb : 0 ≤ b) :
 /-- Bunching costs real money: € 18.000 realised in one year costs € 5.751, € 1.800 in each of ten
 years costs nil; € 123.600 in one year costs € 45.093, € 61.800 in each of two years € 42.600.
 Exact values of `belastingOverJaren pAangenomen` (art. 5.2 lid 1, 5.40, 2.13; research notes section
-6 items 5 and 6; start-year € 1.800 in every year). -/
+6 items 5 and 6). -/
 theorem bunching_examples :
     belastingOverJaren pAangenomen [18000] = 5751 ∧
       belastingOverJaren pAangenomen (List.replicate 10 1800) = 0 ∧
@@ -565,12 +547,10 @@ theorem accrual_gain_taxed_without_cash (V : Euro) {A : Euro} (hA : 1800 < A) :
   exact ⟨rfl, belasting_aangenomen_pos (by linarith)⟩
 
 /-- On assets taxed on yearly accrual the tax can be any multiple of the cash the year paid you.
-For every start value `V`, every multiple `M` and every cash amount `k > 0` (interest credited to
-the account, counted as a deposit as in MvT example 3), there is a value rise `A ≥ 0` with
-`M · k < (jaar pAangenomen ⟨0⟩ (resultaatBezittingenEnSchulden b)).1`, where `b` has regular
-benefits `k` (art. 5.6, 5.7 lid 1, 5.8 lid 1, 5.2 lid 1, 2.13). The witness is
-`A = 1.800 + 3 · max 0 (M · k)`. The multiple is of cash only: the tax never exceeds 38,5% of the
-full return `k + A` (`belasting_aangenomen_bounds`). -/
+For every start value `V`, multiple `M` and cash amount `k > 0` (interest credited to the account,
+a deposit as in MvT example 3), some value rise `A ≥ 0` gives a year's tax above `M · k` (art. 5.6,
+5.7 lid 1, 5.8 lid 1, 5.2 lid 1, 2.13; witness `A = 1.800 + 3 · max 0 (M · k)`). The multiple is of
+cash only: the tax never exceeds 38,5% of the full return `k + A` (`belasting_aangenomen_bounds`). -/
 theorem accrual_tax_per_euro_of_cash_unbounded (V M : Euro) {k : Euro} (hk : 0 < k) :
     ∃ A : Euro, 0 ≤ A ∧
       M * k < (jaar pAangenomen ⟨0⟩ (resultaatBezittingenEnSchulden
@@ -604,10 +584,9 @@ theorem accrual_tax_far_above_cash :
 
 /-- A property kept for your own use (a holiday home) worth more than about € 53.731 costs box 3
 tax in a year through the vastgoedbijtelling, although it pays you nothing.
-For every value `W` with `3,35% · W > 1.800` (so `W > 3.600.000 / 67 ≈ 53.731,34`), owned all
-year, not let, no rent and no sale, no costs and no carried losses: the year's tax is
-`belasting pAangenomen (3,35% · W − 1.800) > 0` (art. 5.15 lid 1, 2 and 6, 5.19 lid 1, 5.2 lid 1,
-2.13; for a home `W` is the WOZ value of art. 5.20 lid 2). -/
+For every value `W` with `3,35% · W > 1.800`, owned all year, not let, no rent, sale, costs or
+carried losses: the year's tax is `belasting pAangenomen (3,35% · W − 1.800) > 0` (art. 5.15 lid 1,
+2 and 6, 5.19 lid 1, 5.2 lid 1, 2.13; for a home `W` is the WOZ value of art. 5.20 lid 2). -/
 theorem own_use_real_estate_taxed_without_cash {W : Euro} (hW : 1800 < pct 3.35 * W) :
     (jaar pAangenomen ⟨0⟩ (resultaat 0 (resultaatOnroerendeZaak pAangenomen
         { waarde := W, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
@@ -619,80 +598,21 @@ theorem own_use_real_estate_taxed_without_cash {W : Euro} (hW : 1800 < pct 3.35 
         { waarde := W, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
           reguliereVoordelen := 0, verhuurdNagenoegGeheel := false,
           vervreemdingsvoordeel := 0 }) 0 0 = pct 3.35 * W := by
-    have hvb : vastgoedbijtelling pAangenomen
-        { waarde := W, dagenInJaar := 365, dagenInBezitNietInAanbouw := 365,
-          reguliereVoordelen := 0, verhuurdNagenoegGeheel := false,
-          vervreemdingsvoordeel := 0 } = pct 3.35 * W := by
-      simp [vastgoedbijtelling, pAangenomen]
     have hn : ¬ (pct 3.35 * W < 0) := by simp only [not_lt]; linarith
-    simp only [resultaat, resultaatOnroerendeZaak, reguliereVoordelenDanWelVastgoedbijtelling, hvb,
-      Bool.false_eq_true, false_or, hn, ↓reduceIte]
+    simp only [resultaat, resultaatOnroerendeZaak, reguliereVoordelenDanWelVastgoedbijtelling,
+      vastgoedbijtelling, pAangenomen, Bool.false_eq_true, false_or, hn, ↓reduceIte]
     ring
   rw [hv, jaar_aangenomen_of_nonneg (by linarith)]
   exact ⟨rfl, belasting_aangenomen_pos (by linarith)⟩
 
 /-! ## 6. Against the 2026 forfait -/
 
-/-- In 2026, with or without the tegenbewijsregeling, your box 3 income is between nil and the
-deemed voordeel.
-`0 ≤ v → 0 ≤ inkomenVoorPersoonsgebondenAftrek v w ≤ v` for every `w` (Wet IB 2001 art. 5.25 lid 1
-and 2). -/
-theorem income_2026_at_most_deemed_benefit (v : Euro) (hv : 0 ≤ v) (w : Option Euro) :
-    0 ≤ Box3.inkomenVoorPersoonsgebondenAftrek v w ∧ Box3.inkomenVoorPersoonsgebondenAftrek v w ≤ v := by
-  cases w with
-  | none => exact ⟨hv, le_rfl⟩
-  | some w =>
-    simp only [Box3.inkomenVoorPersoonsgebondenAftrek, Box3.werkelijkRendementTenMinsteNihil]
-    by_cases h : max 0 w < v
-    · simp only [h, ↓reduceIte]
-      exact ⟨le_max_left _ _, h.le⟩
-    · simp only [h, ↓reduceIte]
-      exact ⟨hv, le_rfl⟩
-
-/-- In 2026, savings alone above the € 59.357 heffingvrij vermogen give a deemed benefit equal to
-the bank percentage times the excess: 1,37% with the percentage the statute text holds now.
-`voordeelUitSparenEnBeleggen p2026Wettekst ⟨B, 0, 0⟩ = 1,37% · (B − 59.357)` for `B > 59.357`
-(Wet IB 2001 art. 5.2 lid 1 and 2, 5.3, 5.5). The 1,37% is the final 2025 percentage left in art. 5.2
-lid 2 (Stcrt. 2026, 3708); the final 2026 bank percentage was not set on 19 December 2026 (the
-Belastingdienst uses 1,28% provisionally). -/
-theorem deemed_benefit_2026_savings_only {B : Euro} (hB : 59357 < B) :
-    Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst
-        { banktegoeden := B, overigeBezittingen := 0, schulden := 0 } =
-      pct 1.37 * (B - 59357) := by
-  have h0 : max (0 : ℚ) (0 - 3800) = 0 := by norm_num
-  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage, Box3.rendement,
-    Box3.rendementsgrondslag, Box3.grondslagSparenEnBeleggen, Box3.schuldenInAanmerking,
-    Box3.schuldendrempelVan, Box3.heffingvrijVermogenVan, voorZoverMeerDan, Box3.p2026Wettekst,
-    h0, mul_zero, add_zero, sub_zero]
-  have hBpos : (0 : ℚ) < B := by linarith
-  rw [max_eq_right (by simp only [pct]; positivity), max_eq_right (by linarith), mul_div_assoc,
-    div_self hBpos.ne', mul_one]
-
-/-- In 2026, other assets alone (shares, crypto) give a deemed benefit of 6% of the part above
-the € 59.357 heffingvrij vermogen.
-`voordeelUitSparenEnBeleggen p2026Wettekst ⟨0, O, 0⟩ = 6% · max 0 (O − 59.357)` (Wet IB 2001
-art. 5.2 lid 1 and 2, 5.3, 5.5). -/
-theorem deemed_benefit_2026_other_assets_only {O : Euro} (hO : 0 ≤ O) :
-    Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst
-        { banktegoeden := 0, overigeBezittingen := O, schulden := 0 } =
-      pct 6 * max 0 (O - 59357) := by
-  have h0 : max (0 : ℚ) (0 - 3800) = 0 := by norm_num
-  simp only [Box3.voordeelUitSparenEnBeleggen, Box3.effectiefRendementspercentage, Box3.rendement,
-    Box3.rendementsgrondslag, Box3.grondslagSparenEnBeleggen, Box3.schuldenInAanmerking,
-    Box3.schuldendrempelVan, Box3.heffingvrijVermogenVan, voorZoverMeerDan, Box3.p2026Wettekst,
-    h0, mul_zero, zero_add, sub_zero]
-  rcases eq_or_lt_of_le hO with h | h
-  · subst h
-    simp
-  · rw [max_eq_right (by simp only [pct]; positivity), mul_div_assoc, div_self h.ne', mul_one]
-
 /-- For the same wealth and return the new box 3 can tax more than the 2026 forfait: crypto of
 € 100.000 that rises to € 120.000 costs € 6.461 under the new regime and € 877,89 under the 2026
 forfait, also when the 2026 tegenbewijsregeling is invoked.
-New: `jaar pAangenomen ⟨0⟩` on the accrual result 20.000 gives 6.461 (art. 5.8, 5.2 lid 1, 2.13 BP
-2027). 2026: 36% · 6% · (100.000 − 59.357) = 877,8888 under `p2026Wettekst` (Wet IB 2001 art. 2.13,
-5.2, 5.5); the actual return 20.000 is above the voordeel, so art. 5.25 changes nothing. Only the
-settled 2026 figure of 6% enters, so the open 2026 bank percentage does not matter here. -/
+New: accrual result 20.000 gives 6.461 (art. 5.8, 5.2 lid 1, 2.13 BP 2027). 2026: 36% · 6% ·
+(100.000 − 59.357) = 877,8888 (Wet IB 2001 art. 2.13, 5.2, 5.5); the actual return is above the
+voordeel, so art. 5.25 changes nothing. Only the settled 2026 figure of 6% enters. -/
 theorem new_regime_taxes_more_instance :
     (jaar pAangenomen ⟨0⟩ (resultaatBezittingenEnSchulden
         { saldoBegin := 100000, saldoEinde := 120000, stortingen := 0, onttrekkingen := 0,
@@ -712,10 +632,9 @@ theorem new_regime_taxes_more_instance :
 /-- For the same wealth and return the new box 3 can tax less than the 2026 forfait: € 100.000 of
 savings earning € 1.000 interest costs nil under the new regime and € 200,45 under the 2026 forfait
 (statute text, 1,37%; € 187,28 with the provisional 1,28%), also with the tegenbewijsregeling.
-New: result 1.000 is below € 1.800 (art. 5.2 lid 1, 5.40). 2026: 36% · 1,37% · 40.643 =
-200,451276 (`p2026Wettekst`) and 36% · 1,28% · 40.643 = 187,282944 (`p2026Voorlopig`); the actual
-return 1.000 is above the voordeel, so art. 5.25 changes nothing. The interest is credited to the
-account and counted as a deposit, as in MvT example 3. -/
+New: result 1.000 is below € 1.800 (art. 5.2 lid 1, 5.40). 2026: 36% · 1,37% · 40.643 and
+36% · 1,28% · 40.643; the actual return is above the voordeel, so art. 5.25 changes nothing. The
+interest is credited and counted as a deposit, as in MvT example 3. -/
 theorem new_regime_taxes_less_instance :
     (jaar pAangenomen ⟨0⟩ (resultaatBezittingenEnSchulden
         { saldoBegin := 100000, saldoEinde := 101000, stortingen := 1000, onttrekkingen := 0,
@@ -737,10 +656,9 @@ theorem new_regime_taxes_less_instance :
 /-- Savers above the 2026 heffingvrij vermogen whose interest is at most € 1.800 pay box 3 tax in
 2026 (also with the tegenbewijsregeling) but none under the new regime.
 For every savings balance `B > 59.357` and interest `0 < r ≤ 1.800` (credited and counted as a
-deposit): the new-regime tax is 0, and the 2026 tax under `p2026Wettekst` is positive both without
-and with the tegenbewijsregeling (new: art. 5.2 lid 1, 5.40; 2026: Wet IB 2001 art. 2.13, 5.1, 5.2,
-5.5, 5.25 lid 1 and 2). The 2026 part is stated for the 1,37% now in the statute text; the proof
-only uses that the bank percentage is positive. -/
+deposit): the new-regime tax is 0, and the 2026 tax under `p2026Wettekst` is positive without and
+with the tegenbewijsregeling (new: art. 5.2 lid 1, 5.40; 2026: Wet IB 2001 art. 2.13, 5.1, 5.2,
+5.5, 5.25 lid 1 and 2). The proof only uses that the 2026 bank percentage is positive. -/
 theorem savings_taxed_in_2026_not_in_new_regime {B r : Euro} (hB : 59357 < B) (hr0 : 0 < r)
     (hr : r ≤ 1800) :
     (jaar pAangenomen ⟨0⟩ (resultaatBezittingenEnSchulden
@@ -773,7 +691,8 @@ theorem savings_taxed_in_2026_not_in_new_regime {B r : Euro} (hB : 59357 < B) (h
   · rw [hres, jaar_aangenomen_of_nonneg hr0.le]
     exact belasting_aangenomen_of_nonpos (by linarith)
   · simp only [Box3.belastingBox3, Box3.belastbaarInkomenSparenEnBeleggen,
-      Box3.inkomenVoorPersoonsgebondenAftrek, verminderdTotNihil, sub_zero, deemed_benefit_2026_savings_only hB]
+      Box3.inkomenVoorPersoonsgebondenAftrek, verminderdTotNihil, sub_zero,
+      deemed_benefit_2026_savings_only hB]
     rw [max_eq_right hvpos.le]
     simp only [Box3.p2026Wettekst, pct] at hvpos ⊢
     positivity
@@ -790,12 +709,10 @@ theorem savings_taxed_in_2026_not_in_new_regime {B r : Euro} (hB : 59357 < B) (h
 
 /-- Whatever your wealth, a value rise of more than € 1.800 plus a tenth of that wealth costs more
 tax under the new box 3 than under the 2026 forfait, with or without the tegenbewijsregeling.
-For every `O ≥ 0` held as other assets (crypto held directly: accrual in the new regime, «overige
-bezittingen» in 2026), every rise `A > 1.800 + O / 10` and every tegenbewijs claim `w`: the 2026
-tax under `p2026Wettekst` is below the new-regime tax of the year (2026 tax ≤ 36% · 6% · O; new tax
-≥ 35,5% · (A − 1.800); new: art. 5.8, 5.2 lid 1, 2.13 BP 2027; 2026: Wet IB 2001 art. 2.13, 5.1,
-5.2, 5.5, 5.25). Only the settled 2026 figure of 6% enters. The bound `O / 10` is sufficient, not
-the break-even. -/
+For every `O ≥ 0` held as other assets (crypto held directly), every rise `A > 1.800 + O / 10` and
+every tegenbewijs claim `w`: the 2026 tax under `p2026Wettekst` (at most 36% · 6% · O) is below the
+new-regime tax (at least 35,5% · (A − 1.800)) (new: art. 5.8, 5.2 lid 1, 2.13 BP 2027; 2026: Wet
+IB 2001 art. 2.13, 5.1, 5.2, 5.5, 5.25). The bound `O / 10` is sufficient, not the break-even. -/
 theorem large_gain_taxed_more_in_new_regime {O A : Euro} (hO : 0 ≤ O) (hA : 1800 + O / 10 < A)
     (w : Option Euro) :
     Box3.belastingBox3 Box3.p2026Wettekst (Box3.belastbaarInkomenSparenEnBeleggen
