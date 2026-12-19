@@ -1,0 +1,641 @@
+import NlTax.Box3.Forfaitair
+import NlTax.Box3.Tegenbewijs
+
+/-!
+# Box 3: official worked examples, checked by the Lean kernel
+
+Numbering T27 to T73 follows `(working notes, not published)`. Sources:
+* [S25] Belastingdienst, Box 3-inkomen op mijn voorlopige aanslag 2026 (T27 to T31)
+* [S34] its English version
+* [S2] Fiscale informatie 2026, hoofdstuk 29 (T32, T60, T61)
+* [S33] Belastingdienst, Fictief en werkelijk rendement van een vakantiewoning (T33, T34, T57, T58)
+* [S26] Belastingdienst, Box 3-inkomen over 2025 (T35 to T39)
+* [S36] Belastingdienst, Rekenvoorbeelden berekening werkelijk rendement (T47 to T56, year 2025)
+* [S37] Belastingdienst, Wat is mijn werkelijk rendement? (T59)
+* [S27] Fiscale informatie 2026, hoofdstuk 13 (let dwellings)
+* [S40] MvT Overbruggingswet box 3, Kamerstuk 36204 nr. 3 (T40)
+* [S41] MvA Overbruggingswet box 3, Kamerstuk 36204 C (T41 to T43)
+* [S39] MvT Wet tegenbewijsregeling box 3, Kamerstuk 36706 nr. 3 (T63 to T73)
+
+For each forfait example there are two facts: the exact statutory amount, and the printed whole-euro
+amount reproduced with the Belastingdienst's rounding chain (`voordeelAfgerond`, practice, not law).
+The chain's debt rounding is passed per page, because the pages differ (see `rendementAfgerond`).
+The sources print only whole euros. The exact amounts (`…_exact`, and the cents in the docstrings)
+are not official: they are the independent Python `Fraction` recomputations in testcases.md
+section 7 ("V exact") and box3-huidig.md section 12, made from the printed inputs and the statute
+formula, not from this model. The official check is always the printed figure.
+
+Not reproduced, with the reason:
+* T44 (peildatum arbitrage, art. 5.24): art. 5.24 is not modelled; inputs are corrected balances.
+* T45, T46 (2025 paper form, non-residents who sell on 23 September): non-residents (afdeling 7.4)
+  are not modelled, so only the 4/12 proration of the returns is checked (`t45_t46_tijdsgelang`).
+  The 2,62% debt rate there was the provisional 2025 rate, not the final 2,70%.
+* T50 printed deemed 1.238: the page used 2026 figures (6% and € 59.357) for a 2025 example; the
+  2025 law gives 1.312,18 (error in the example; the outcome is the same).
+* T53 to T56 printed deemed 5.598, 3.629, 6.571, 6.571: not reproduced by any parameter set (or
+  only with 2026 figures and no debt threshold, T54); T55 and T56 print the same number although T56
+  has an extra debt of € 100.000 (errors in the examples; every outcome is the same with the exact
+  2025 amounts below).
+* T62 (2021): the page compares with a deemed amount that ignores the heffingvrij vermogen.
+* T66 exempt share (€ 26.312 / 40.000 = 65,78%, € 3.289 exempt): art. 5.32 is not modelled; only
+  the actual return of 5.000 is checked.
+* T69 (market-rate interest 8% of 25.000 = 2.000): art. 5.27 lid 3 is a fact for the caller.
+* Fiscale informatie 2026, cash example (€ 484): the cash exemption of art. 5.10 d is not modelled.
+* Fiscale informatie 2025 worked example (15.517): uses 1,44% and 2,62%, not the 2025 law.
+-/
+
+namespace NlTax.Box3.Tests
+
+/-! ## Forfait 2026, provisional Belastingdienst percentages -/
+
+/-- T27 [S25] inputs: a single saver with € 150.000 in the bank has an exact 2026 voordeel of
+€ 1.160,2304 and box 3 tax of € 417,68 (testcases.md "V exact", not printed by [S25]). -/
+theorem t27_exact :
+    voordeelUitSparenEnBeleggen p2026Voorlopig ⟨150000, 0, 0⟩ = 725144 / 625 ∧
+      belastingBox3 p2026Voorlopig (voordeelUitSparenEnBeleggen p2026Voorlopig ⟨150000, 0, 0⟩) =
+        6526296 / 15625 := by
+  decide +kernel
+
+/-- T27 [S25]: the printed steps: rendement € 1.920, grondslag € 90.643, voordeel € 1.160, tax
+€ 417. -/
+theorem t27_gepubliceerd :
+    rendement p2026Voorlopig .zonderPartner ⟨150000, 0, 0⟩ = 1920 ∧
+      grondslagSparenEnBeleggen p2026Voorlopig .zonderPartner ⟨150000, 0, 0⟩ = 90643 ∧
+      voordeelAfgerond p2026Voorlopig .zonderPartner ⟨150000, 0, 0⟩ 1 2 Int.ceil = 1160 ∧
+      belastingAfgerond p2026Voorlopig 1160 = 417 := by
+  decide +kernel
+
+/-- T28 [S25]: partners with € 150.000 in the bank, split in half: exactly € 200,2304 each. -/
+theorem t28_exact :
+    voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨150000, 0, 0⟩ (1 / 2) = 125144 / 625 ∧
+      belastingBox3 p2026Voorlopig
+        (voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨150000, 0, 0⟩ (1 / 2)) =
+        1126296 / 15625 := by
+  decide +kernel
+
+/-- T28 [S25]: printed € 200 and tax € 72 per partner (joint grondslag € 31.286). -/
+theorem t28_gepubliceerd :
+    grondslagSparenEnBeleggen p2026Voorlopig .metPartner ⟨150000, 0, 0⟩ = 31286 ∧
+      voordeelAfgerond p2026Voorlopig .metPartner ⟨150000, 0, 0⟩ (1 / 2) 2 Int.ceil = 200 ∧
+      belastingAfgerond p2026Voorlopig 200 = 72 := by
+  decide +kernel
+
+/-- T29 [S25] inputs: bank € 150.000, other assets € 275.000 (shares € 75.000 and a second home
+with WOZ value € 200.000), debt € 100.000, single: exactly € 12.966,21 (testcases.md, not
+printed). -/
+theorem t29_exact :
+    voordeelUitSparenEnBeleggen p2026Voorlopig ⟨150000, 275000, 100000⟩ = 7105481353 / 548000 ∧
+      rendementsgrondslag p2026Voorlopig .zonderPartner ⟨150000, 275000, 100000⟩ = 328800 := by
+  decide +kernel
+
+/-- T29 [S25], Dutch page: printed rendement € 15.822, voordeel € 12.964, tax € 4.667 (debt return
+2.597,40 rounded up to 2.598). -/
+theorem t29_gepubliceerd :
+    rendementAfgerond p2026Voorlopig .zonderPartner ⟨150000, 275000, 100000⟩ Int.ceil = 15822 ∧
+      voordeelAfgerond p2026Voorlopig .zonderPartner ⟨150000, 275000, 100000⟩ 1 2 Int.ceil = 12964 ∧
+      belastingAfgerond p2026Voorlopig 12964 = 4667 := by
+  decide +kernel
+
+/-- T29 [S34], English version of the same page: debt return rounded down to 2.597, so the printed
+voordeel is € 12.965 with the same tax of € 4.667. -/
+theorem t29_gepubliceerdEngels :
+    voordeelAfgerond p2026Voorlopig .zonderPartner ⟨150000, 275000, 100000⟩ 1 2 Int.floor = 12965 ∧
+      belastingAfgerond p2026Voorlopig 12965 = 4667 := by
+  decide +kernel
+
+/-- T30 [S25]: the same assets with a partner, split in half: exactly € 5.120,53 each. -/
+theorem t30_exact :
+    voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨150000, 275000, 100000⟩ (1 / 2) =
+      4257721659 / 831500 := by
+  decide +kernel
+
+/-- T30 [S25]: printed € 5.119 and tax € 1.842 per partner. -/
+theorem t30_gepubliceerd :
+    voordeelAfgerond p2026Voorlopig .metPartner ⟨150000, 275000, 100000⟩ (1 / 2) 2 Int.ceil = 5119 ∧
+      belastingAfgerond p2026Voorlopig 5119 = 1842 := by
+  decide +kernel
+
+/-- T31 [S25]: partners, bank € 5.000, green investments € 150.000 of which € 53.430 exempt, foreign
+home € 250.000, everything to one partner. The exemption (art. 5.13) is applied to the input:
+overige bezittingen 96.570 + 250.000. Exactly € 13.815,05. -/
+theorem t31_exact :
+    voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨5000, 150000 - 53430 + 250000, 0⟩ 1 =
+      12142392548 / 878925 := by
+  decide +kernel
+
+/-- T31 [S25]: printed € 13.814 and tax € 4.973. -/
+theorem t31_gepubliceerd :
+    voordeelAfgerond p2026Voorlopig .metPartner ⟨5000, 346570, 0⟩ 1 2 Int.ceil = 13814 ∧
+      belastingAfgerond p2026Voorlopig 13814 = 4973 := by
+  decide +kernel
+
+/-- T32 [S2]: single, bank € 350.000, a second home of € 250.000, debt € 90.000: exactly
+€ 15.171,04 (testcases.md, not printed), which rounds down to the printed € 15.171. -/
+theorem t32_exact :
+    voordeelUitSparenEnBeleggen p2026Voorlopig ⟨350000, 250000, 90000⟩ = 38974395009 / 2569000 ∧
+      euroOmlaag (voordeelUitSparenEnBeleggen p2026Voorlopig ⟨350000, 250000, 90000⟩) = 15171 := by
+  decide +kernel
+
+/-- T32 [S2]: the printed € 15.171 comes out of the chain with 3 decimals; with the 88,44% the page
+prints (2 decimals) it would be € 15.170. -/
+theorem t32_gepubliceerd :
+    voordeelAfgerond p2026Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ 1 3 Int.floor = 15171 ∧
+      voordeelAfgerond p2026Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ 1 2 Int.floor = 15170 := by
+  decide +kernel
+
+/-- The 2026 figures without the partners' debt threshold, only for T33.
+
+The two owners in T33 are non-residents (afdeling 7.4, not modelled); the page applies no debt
+threshold to them but does give both the heffingvrij vermogen. -/
+@[modelkeuze "T33: buitenlands belastingplichtigen zonder schuldendrempel; alleen voor deze toets"]
+def p2026ZonderPartnerdrempel : Parameters := { p2026Voorlopig with schuldendrempelPartners := 0 }
+
+/-- T33 [S33]: two non-resident owners of a holiday home of € 250.000 with a debt of € 100.000,
+everything to one, no debt threshold: exactly € 2.565,45. -/
+theorem t33_exact :
+    voordeelUitSparenEnBeleggenPartner p2026ZonderPartnerdrempel ⟨0, 250000, 100000⟩ 1 =
+      641363 / 250 := by
+  decide +kernel
+
+/-- T33 [S33]: printed € 2.564 and tax € 923. -/
+theorem t33_gepubliceerd :
+    voordeelAfgerond p2026ZonderPartnerdrempel .metPartner ⟨0, 250000, 100000⟩ 1 2 Int.ceil = 2564 ∧
+      belastingAfgerond p2026ZonderPartnerdrempel 2564 = 923 := by
+  decide +kernel
+
+/-- T34 [S33]: partners with a let holiday home of € 200.000, split in half: exactly € 2.438,58
+each. -/
+theorem t34_exact :
+    voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨0, 200000, 0⟩ (1 / 2) = 121929 / 50 := by
+  decide +kernel
+
+/-- T34 [S33]: printed € 2.438 and tax € 877 per partner. -/
+theorem t34_gepubliceerd :
+    voordeelAfgerond p2026Voorlopig .metPartner ⟨0, 200000, 0⟩ (1 / 2) 2 Int.ceil = 2438 ∧
+      belastingAfgerond p2026Voorlopig 2438 = 877 := by
+  decide +kernel
+
+/-- Not an official example (own arithmetic: 1,44% × 150.000 × 90.643 / 150.000): T27 with the
+percentages printed in the statute text on 2026-01-01 (1,44%) gives € 1.305,26 instead of
+€ 1.160,23, so the choice of parameter set matters. -/
+theorem t27_wettekstPer20260101 :
+    voordeelUitSparenEnBeleggen p2026WettekstPer20260101 ⟨150000, 0, 0⟩ = 815787 / 625 := by
+  decide +kernel
+
+/-- Not an official example (own arithmetic: 1,37% × 150.000 × 90.643 / 150.000 = 1.241,8091):
+T27 with the statute text that applies to 2026 today (1,37%). -/
+theorem t27_wettekst :
+    voordeelUitSparenEnBeleggen p2026Wettekst ⟨150000, 0, 0⟩ = 12418091 / 10000 := by
+  decide +kernel
+
+/-! ## Forfait 2025 (final percentages) -/
+
+/-- T35 [S26]: single saver with € 150.000, 2025: exactly € 1.264,73, printed € 1.264 and tax
+€ 455. -/
+theorem t35 :
+    voordeelUitSparenEnBeleggen p2025 ⟨150000, 0, 0⟩ = 3161823 / 2500 ∧
+      voordeelAfgerond p2025 .zonderPartner ⟨150000, 0, 0⟩ 1 2 round = 1264 ∧
+      belastingAfgerond p2025 1264 = 455 := by
+  decide +kernel
+
+/-- T36 [S26]: partners with € 150.000 in the bank, half each, 2025: exactly € 237,23, printed
+€ 237 and tax € 85. -/
+theorem t36 :
+    voordeelUitSparenEnBeleggenPartner p2025 ⟨150000, 0, 0⟩ (1 / 2) = 593073 / 2500 ∧
+      voordeelAfgerond p2025 .metPartner ⟨150000, 0, 0⟩ (1 / 2) 2 round = 237 ∧
+      belastingAfgerond p2025 237 = 85 := by
+  decide +kernel
+
+/-- T37 [S26]: single, bank € 150.000, other assets € 275.000 (shares € 75.000 and a second home of
+€ 200.000), debt € 100.000, 2025: exactly € 12.885,93 (testcases.md, not printed), printed € 12.885
+and tax € 4.638. -/
+theorem t37 :
+    voordeelUitSparenEnBeleggen p2025 ⟨150000, 275000, 100000⟩ = 882685917 / 68500 ∧
+      voordeelAfgerond p2025 .zonderPartner ⟨150000, 275000, 100000⟩ 1 2 round = 12885 ∧
+      belastingAfgerond p2025 12885 = 4638 := by
+  decide +kernel
+
+/-- T38 [S26]: the same assets with a partner, half each, 2025: exactly € 5.136,96, printed € 5.135
+and tax € 1.848. -/
+theorem t38 :
+    voordeelUitSparenEnBeleggenPartner p2025 ⟨150000, 275000, 100000⟩ (1 / 2) = 1067844627 / 207875 ∧
+      voordeelAfgerond p2025 .metPartner ⟨150000, 275000, 100000⟩ (1 / 2) 2 round = 5135 ∧
+      belastingAfgerond p2025 5135 = 1848 := by
+  decide +kernel
+
+/-- T39 [S26]: partners, bank € 5.000, green investments € 150.000 minus the € 52.624 exemption,
+foreign home € 250.000, all to one, 2025: exactly € 13.784,40, printed € 13.781 and tax € 4.961. -/
+theorem t39 :
+    voordeelUitSparenEnBeleggenPartner p2025 ⟨5000, 150000 - 52624 + 250000, 0⟩ 1 =
+        379475893693 / 27529375 ∧
+      voordeelAfgerond p2025 .metPartner ⟨5000, 347376, 0⟩ 1 2 round = 13781 ∧
+      belastingAfgerond p2025 13781 = 4961 := by
+  decide +kernel
+
+/-- T45, T46 (toelichting C-biljet 2025), arithmetic of the proration only: a home sold on
+23 September counts for the 8 whole months January to August (September is a part month, so it is
+left out), and the form's correction is the part that drops out: of the return on € 240.000 € 4.704,
+of the debt return on € 60.000 (2,62%) € 524, and of the debt return on € 52.400 exactly € 457,63,
+printed € 458 (the form first rounds 4/12 × 52.400 to 17.467). The form is for non-residents
+(art. 7.7 lid 4, same words as art. 5.2 lid 6); only the month count and the product are checked. -/
+theorem t45_t46_tijdsgelang :
+    pct 5.88 * 240000 - naarTijdsgelang (pct 5.88 * 240000) 8 = 4704 ∧
+      pct 2.62 * 60000 - naarTijdsgelang (pct 2.62 * 60000) 8 = 524 ∧
+      pct 2.62 * (60000 - 7600) - naarTijdsgelang (pct 2.62 * (60000 - 7600)) 8 = 34322 / 75 ∧
+      euroRekenkundig
+        (pct 2.62 * (60000 - 7600) - naarTijdsgelang (pct 2.62 * (60000 - 7600)) 8) = 458 := by
+  decide +kernel
+
+/-! ## Forfait: parliamentary examples with other rates (the formula, not the 2026 figures) -/
+
+/-- Illustrative rates of the MvT Overbruggingswet example: 0,1% / 5% / 3%, heffingvrij vermogen
+€ 50.000. The debts are given after the threshold, so the threshold is 0; the rate is not used. -/
+@[modelkeuze "illustratieve percentages van de MvT Overbruggingswet (Kamerstuk 36204 nr. 3); alleen voor deze toets"]
+def pMvTOverbrugging : Parameters where
+  rendementBanktegoeden := pct 0.1
+  rendementOverigeBezittingen := pct 5
+  rendementSchulden := pct 3
+  schuldendrempel := 0
+  schuldendrempelPartners := 0
+  heffingvrijVermogen := 50000
+  tarief := pct 32
+
+/-- T40 [S40]: bank € 100.000, other assets € 200.000, debts € 100.000: rendement € 7.100, effective
+percentage 3,55%, grondslag € 150.000, voordeel € 5.325, all exact as printed. -/
+theorem t40 :
+    rendement pMvTOverbrugging .zonderPartner ⟨100000, 200000, 100000⟩ = 7100 ∧
+      effectiefRendementspercentage pMvTOverbrugging .zonderPartner ⟨100000, 200000, 100000⟩ =
+        pct 3.55 ∧
+      grondslagSparenEnBeleggen pMvTOverbrugging .zonderPartner ⟨100000, 200000, 100000⟩ = 150000 ∧
+      voordeelUitSparenEnBeleggen pMvTOverbrugging ⟨100000, 200000, 100000⟩ = 5325 := by
+  decide +kernel
+
+/-- Estimated 2023 rates of the memorie van antwoord Overbruggingswet: 0,36% / 6,17% / 2,57%,
+heffingvrij vermogen € 57.000, tax 32%, no debt threshold applied. -/
+@[modelkeuze "geschatte percentages 2023 van de MvA Overbruggingswet (Kamerstuk 36204 C); alleen voor deze toets"]
+def pMvAOverbrugging : Parameters where
+  rendementBanktegoeden := pct 0.36
+  rendementOverigeBezittingen := pct 6.17
+  rendementSchulden := pct 2.57
+  schuldendrempel := 0
+  schuldendrempelPartners := 0
+  heffingvrijVermogen := 57000
+  tarief := pct 32
+
+/-- T41 [S41]: other assets € 250.000 and debt € 50.000: rendement € 14.140, printed voordeel
+€ 10.110 and tax € 3.235 (rounded half up from 10.110,10 and 3.235,23). -/
+theorem t41 :
+    rendement pMvAOverbrugging .zonderPartner ⟨0, 250000, 50000⟩ = 14140 ∧
+      euroRekenkundig (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨0, 250000, 50000⟩) = 10110 ∧
+      euroRekenkundig (belastingBox3 pMvAOverbrugging
+        (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨0, 250000, 50000⟩)) = 3235 := by
+  decide +kernel
+
+/-- T42 [S41]: bank € 57.000 and other assets € 50.000: printed rendement € 3.290, voordeel € 1.537
+and tax € 492 (rounded half up from 3.290,20, 1.537,48 and 491,99). -/
+theorem t42 :
+    euroRekenkundig (rendement pMvAOverbrugging .zonderPartner ⟨57000, 50000, 0⟩) = 3290 ∧
+      euroRekenkundig (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨57000, 50000, 0⟩) = 1537 ∧
+      euroRekenkundig (belastingBox3 pMvAOverbrugging
+        (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨57000, 50000, 0⟩)) = 492 := by
+  decide +kernel
+
+/-- T43 [S41]: other assets € 1.000.000: rendement € 61.700, printed voordeel € 58.183 and tax
+€ 18.619 (rounded half up from 58.183,10 and 18.618,59). -/
+theorem t43 :
+    rendement pMvAOverbrugging .zonderPartner ⟨0, 1000000, 0⟩ = 61700 ∧
+      euroRekenkundig (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨0, 1000000, 0⟩) = 58183 ∧
+      euroRekenkundig (belastingBox3 pMvAOverbrugging
+        (voordeelUitSparenEnBeleggen pMvAOverbrugging ⟨0, 1000000, 0⟩)) = 18619 := by
+  decide +kernel
+
+/-! ## Let dwellings (leegwaarderatio), Fiscale informatie 2026 [S27] -/
+
+/-- [S27]: a dwelling with WOZ value € 246.000 let for € 675 bare rent a month (€ 750 minus € 75
+furnishing): yearly rent € 8.100 is 3,29% of the WOZ value, so it counts for 90%: € 221.400. -/
+theorem verhuurdeWoning_fisin2026 :
+    jaarhuur (750 - 75) = 8100 ∧
+      waardeVerhuurdeWoning 246000 (jaarhuur (750 - 75)) = 221400 := by
+  decide +kernel
+
+/-- [S27]: WOZ value € 180.000 with a yearly ground rent of € 300, let for € 450 a month: the value
+is first reduced by 17 × € 300 to € 174.900, and € 5.400 rent is 3,09% of that, so 90%: € 157.410. -/
+theorem verhuurdeWoningErfpacht_fisin2026 :
+    wozNaErfpacht 180000 300 = 174900 ∧
+      waardeVerhuurdeWoning (wozNaErfpacht 180000 300) (jaarhuur 450) = 157410 := by
+  decide +kernel
+
+/-- [S27]: a let room of 30 m² in a dwelling of 150 m² with WOZ value € 270.000 counts for
+€ 54.000 (before any leegwaarderatio). -/
+theorem verhuurdeKamer_fisin2026 : wozVerhuurdDeel 270000 30 150 = 54000 := by
+  decide +kernel
+
+/-- Not an official example (notes, own arithmetic): the leegwaarderatio is a cliff. With WOZ value
+€ 300.000, a yearly rent of € 15.000 gives a box 3 value of € 285.000, and one euro of rent more
+gives € 300.000. -/
+theorem leegwaarderatio_klif :
+    waardeWoning 300000 15000 true false = 285000 ∧ waardeWoning 300000 15001 true false = 300000 := by
+  decide +kernel
+
+/-! ## Tegenbewijs: Belastingdienst examples for 2025 [S36]
+
+The actual return is computed per asset category as the page does, and added up. The deemed amounts
+use the exact 2025 law (`p2025`); the printed deemed amounts of T47 to T52 match the rounding chain
+(T47/T48 as T35). -/
+
+/-- T47 [S36]: single, € 150.000 savings, interest € 1.875: the actual return (1.875) is higher than
+the deemed 1.264,73, so the deemed amount stays. -/
+theorem t47 :
+    werkelijkRendement ⟨1875, 0, 150000, 150000, 0, 0⟩ = 1875 ∧
+      inkomenVoorPersoonsgebondenAftrek (voordeelUitSparenEnBeleggen p2025 ⟨150000, 0, 0⟩)
+        (some (werkelijkRendement ⟨1875, 0, 150000, 150000, 0, 0⟩)) =
+        voordeelUitSparenEnBeleggen p2025 ⟨150000, 0, 0⟩ := by
+  decide +kernel
+
+/-- T48 [S36]: the same saver with interest € 1.050: the actual return is lower, so box 3 income is
+€ 1.050. -/
+theorem t48 :
+    inkomenVoorPersoonsgebondenAftrek (voordeelUitSparenEnBeleggen p2025 ⟨150000, 0, 0⟩)
+      (some (werkelijkRendement ⟨1050, 0, 150000, 150000, 0, 0⟩)) = 1050 := by
+  decide +kernel
+
+/-- T49 [S36]: savings € 100.000 with interest € 1.200 and shares from € 150.000 to € 160.000 with
+purchases € 1.200, sales € 3.000 and dividend € 500: actual return 1.200 + 12.300 = 13.500; printed
+deemed € 7.838, so the deemed amount stays. -/
+theorem t49 :
+    werkelijkRendement ⟨500, 0, 150000, 160000, 1200, 3000⟩ = 12300 ∧
+      werkelijkRendement ⟨1200, 0, 100000, 100000, 0, 0⟩ +
+        werkelijkRendement ⟨500, 0, 150000, 160000, 1200, 3000⟩ = 13500 ∧
+      voordeelAfgerond p2025 .zonderPartner ⟨100000, 150000, 0⟩ 1 2 round = 7838 ∧
+      inkomenVoorPersoonsgebondenAftrek (voordeelUitSparenEnBeleggen p2025 ⟨100000, 150000, 0⟩)
+        (some 13500) = voordeelUitSparenEnBeleggen p2025 ⟨100000, 150000, 0⟩ := by
+  decide +kernel
+
+/-- T50 [S36]: crypto from € 80.000 to € 90.000, bought € 5.000, sold € 17.000: actual return
+€ 22.000, far above the deemed amount (exactly 1.312,18 under the 2025 law; the page prints 1.238,
+computed with 2026 figures). -/
+theorem t50 :
+    werkelijkRendement ⟨0, 0, 80000, 90000, 5000, 17000⟩ = 22000 ∧
+      voordeelUitSparenEnBeleggen p2025 ⟨0, 80000, 0⟩ = 820113 / 625 ∧
+      inkomenVoorPersoonsgebondenAftrek (voordeelUitSparenEnBeleggen p2025 ⟨0, 80000, 0⟩)
+        (some 22000) = voordeelUitSparenEnBeleggen p2025 ⟨0, 80000, 0⟩ := by
+  decide +kernel
+
+/-- T51 [S36]: partners, € 350.000 savings, half each, interest € 3.500: € 1.750 each is more than
+the deemed 1.607,23 (printed 1.606), so the deemed amount stays. -/
+theorem t51 :
+    toegerekendWerkelijkRendement (1 / 2) (werkelijkRendement ⟨3500, 0, 350000, 350000, 0, 0⟩) = 1750 ∧
+      voordeelAfgerond p2025 .metPartner ⟨350000, 0, 0⟩ (1 / 2) 2 round = 1606 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨350000, 0, 0⟩ (1 / 2)) (some 1750) =
+        voordeelUitSparenEnBeleggenPartner p2025 ⟨350000, 0, 0⟩ (1 / 2) := by
+  decide +kernel
+
+/-- T52 [S36]: the same partners with interest € 2.500: € 1.250 each is lower, so box 3 income is
+€ 1.250 per partner. -/
+theorem t52 :
+    inkomenVoorPersoonsgebondenAftrek
+      (voordeelUitSparenEnBeleggenPartner p2025 ⟨350000, 0, 0⟩ (1 / 2))
+      (some (toegerekendWerkelijkRendement (1 / 2)
+        (werkelijkRendement ⟨2500, 0, 350000, 350000, 0, 0⟩))) = 1250 := by
+  decide +kernel
+
+/-- T53 [S36]: partners, all to one; savings € 100.000 (interest € 2.000), shares € 150.000 to
+€ 151.000: actual return € 3.000 is lower than the deemed 5.487,60, so income is € 3.000 for one
+partner and nil for the other. -/
+theorem t53 :
+    gezamenlijkWerkelijkRendement (werkelijkRendement ⟨2000, 0, 100000, 100000, 0, 0⟩)
+        (werkelijkRendement ⟨0, 0, 150000, 151000, 0, 0⟩) = 3000 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨100000, 150000, 0⟩ 1)
+        (some (toegerekendWerkelijkRendement 1 3000)) = 3000 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨100000, 150000, 0⟩ 0)
+        (some (toegerekendWerkelijkRendement 0 3000)) = 0 := by
+  decide +kernel
+
+/-- T54 [S36]: as T53, shares to € 160.000 with purchases € 1.200, sales € 3.000 and dividend € 700,
+and a debt of € 50.000 with € 1.500 interest paid: actual return 2.000 + 12.500 − 1.500 = 13.000 (no
+debt threshold), more than the deemed 4.018,58. -/
+theorem t54 :
+    werkelijkRendement ⟨2000, 0, 100000, 100000, 0, 0⟩ +
+        werkelijkRendement ⟨700, 0, 150000, 160000, 1200, 3000⟩ +
+        werkelijkRendement ⟨0, 1500, -50000, -50000, 0, 0⟩ = 13000 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨100000, 150000, 50000⟩ 1) (some 13000) =
+        voordeelUitSparenEnBeleggenPartner p2025 ⟨100000, 150000, 50000⟩ 1 := by
+  decide +kernel
+
+/-- T55 [S36]: partners half each; savings € 150.000 (interest € 2.000), shares € 75.000 to € 77.000,
+a let second home (no rent protection, so full WOZ value) from € 200.000 to € 205.000 with bare rent
+€ 1.300 a month: actual return € 24.600, € 12.300 each, above the deemed 6.638,87 each. -/
+theorem t55 :
+    werkelijkRendement ⟨2000, 0, 150000, 150000, 0, 0⟩ +
+        werkelijkRendement ⟨0, 0, 75000, 77000, 0, 0⟩ +
+        werkelijkRendement ⟨jaarhuur (1500 - 200), 0, waardeWoning 200000 0 false false,
+          waardeWoning 205000 0 false false, 0, 0⟩ = 24600 ∧
+      toegerekendWerkelijkRendement (1 / 2) 24600 = 12300 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨150000, 75000 + 200000, 0⟩ (1 / 2)) (some 12300) =
+        voordeelUitSparenEnBeleggenPartner p2025 ⟨150000, 75000 + 200000, 0⟩ (1 / 2) := by
+  decide +kernel
+
+/-- T56 [S36]: as T55, but the second home is used by the owners (no own-use benefit for 2025) and
+carries a debt of € 100.000 with € 5.000 interest: actual return 2.000 + 2.000 + 5.000 − 5.000 =
+4.000, € 2.000 each, below the deemed 5.136,96 each, so income is € 2.000 per partner. -/
+theorem t56 :
+    werkelijkRendement ⟨2000, 0, 150000, 150000, 0, 0⟩ +
+        werkelijkRendement ⟨0, 0, 75000, 77000, 0, 0⟩ +
+        werkelijkRendement ⟨0, 0, 200000, 205000, 0, 0⟩ +
+        werkelijkRendement ⟨0, 5000, -100000, -100000, 0, 0⟩ = 4000 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2025 ⟨150000, 75000 + 200000, 100000⟩ (1 / 2))
+        (some (toegerekendWerkelijkRendement (1 / 2) 4000)) = 2000 := by
+  decide +kernel
+
+/-! ## Tegenbewijs: Belastingdienst examples for 2026 -/
+
+/-- T57 [S33]: the owners of T33 use the holiday home themselves: own-use benefit 5,06% of
+€ 250.000 = € 12.650, value € 250.000 to € 255.000, interest paid € 5.000: actual return € 12.650,
+higher than the deemed 2.565,45, so the deemed amount stays. -/
+theorem t57 :
+    voordeelEigenGebruik (economischeHuurwaardeForfaitair 250000) 365 365 = 12650 ∧
+      werkelijkRendement ⟨12650, 5000, 250000 - 100000, 255000 - 100000, 0, 0⟩ = 12650 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2026ZonderPartnerdrempel ⟨0, 250000, 100000⟩ 1)
+        (some 12650) =
+        voordeelUitSparenEnBeleggenPartner p2026ZonderPartnerdrempel ⟨0, 250000, 100000⟩ 1 := by
+  decide +kernel
+
+/-- T58 [S33]: the let holiday home of T34 with € 1.300 rent a month and value € 200.000 to
+€ 205.000: actual return € 20.600, € 10.300 each (the partners chose half each), higher than the
+deemed 2.438,58 each (printed 2.438). -/
+theorem t58 :
+    werkelijkRendement ⟨jaarhuur 1300, 0, 200000, 205000, 0, 0⟩ = 20600 ∧
+      toegerekendWerkelijkRendement (1 / 2) 20600 = 10300 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨0, 200000, 0⟩ (1 / 2))
+        (some 10300) =
+        voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨0, 200000, 0⟩ (1 / 2) := by
+  decide +kernel
+
+/-- T59 [S37]: a second home with WOZ value € 237.000 available for own use 243 of the 365 days:
+exactly € 7.983,85, printed € 7.983 (5,06% of the WOZ value is € 11.992,20, printed € 11.992). -/
+theorem t59 :
+    euroOmlaag (economischeHuurwaardeForfaitair 237000) = 11992 ∧
+      voordeelEigenGebruik (economischeHuurwaardeForfaitair 237000) 243 365 = 14570523 / 1825 ∧
+      euroOmlaag (voordeelEigenGebruik (economischeHuurwaardeForfaitair 237000) 243 365) = 7983 := by
+  decide +kernel
+
+/-- T60 [S2]: interest € 1.000 and a € 300 loss on shares: actual return € 700. -/
+theorem t60 :
+    werkelijkRendement ⟨1000, 0, 0, 0, 0, 0⟩ + werkelijkRendement ⟨0, 0, 1000, 700, 0, 0⟩ = 700 := by
+  decide +kernel
+
+/-- T61 [S2]: interest € 800 and a € 1.200 loss on crypto: actual return − € 400, which counts as
+nil; the loss cannot be used in another year. -/
+theorem t61 :
+    werkelijkRendement ⟨800, 0, 0, 0, 0, 0⟩ + werkelijkRendement ⟨0, 0, 2000, 800, 0, 0⟩ = -400 ∧
+      werkelijkRendementTenMinsteNihil (-400) = 0 := by
+  decide +kernel
+
+/-! ## Tegenbewijs: memorie van toelichting, Kamerstuk 36706 nr. 3 [S39] -/
+
+/-- T63 (voorbeeld 1): begin € 100.000, end € 115.400, salary and interest put in € 45.400, private
+spending € 40.000, interest € 400: vermogensaanwas € 10.000 and actual return € 10.400. -/
+theorem t63 :
+    vermogensaanwas ⟨400, 0, 100000, 115400, 45400, 40000⟩ = 10000 ∧
+      werkelijkRendement ⟨400, 0, 100000, 115400, 45400, 40000⟩ = 10400 := by
+  decide +kernel
+
+/-- T64 (voorbeeld 2): a let property of € 350.000 and € 50.000 in the bank; rent € 16.000, interest
+€ 400, painting € 1.000 paid (not deductible), improvement worth € 10.000: stortingen € 26.400,
+onttrekkingen € 11.000, vermogensaanwas nil, actual return € 16.400. -/
+theorem t64 :
+    vermogensaanwas ⟨16000 + 400, 0, 400000, 415400, 16000 + 400 + 10000, 1000 + 10000⟩ = 0 ∧
+      werkelijkRendement ⟨16000 + 400, 0, 400000, 415400, 16000 + 400 + 10000, 1000 + 10000⟩ =
+        16400 := by
+  decide +kernel
+
+/-- The 2023 figures used in voorbeeld 3 of the MvT (only shares, so only the second percentage
+matters): 6,17% and a heffingvrij vermogen of € 57.000. -/
+@[modelkeuze "cijfers 2023 uit voorbeeld 3 van de MvT tegenbewijsregeling; alleen voor deze toets"]
+def p2023Voorbeeld3 : Parameters where
+  rendementBanktegoeden := 0
+  rendementOverigeBezittingen := pct 6.17
+  rendementSchulden := 0
+  schuldendrempel := 0
+  schuldendrempelPartners := 0
+  heffingvrijVermogen := 57000
+  tarief := pct 32
+
+/-- T65 (voorbeeld 3): shares € 100.000: deemed 43.000 × 6,17% = € 2.653,10 (printed € 2.653); the
+taxpayer shows an actual return of € 2.000, so box 3 income is € 2.000. The heffingvrij vermogen
+does not reduce the actual return. -/
+theorem t65 :
+    voordeelUitSparenEnBeleggen p2023Voorbeeld3 ⟨0, 100000, 0⟩ = 26531 / 10 ∧
+      euroOmlaag (voordeelUitSparenEnBeleggen p2023Voorbeeld3 ⟨0, 100000, 0⟩) = 2653 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggen p2023Voorbeeld3 ⟨0, 100000, 0⟩) (some 2000) = 2000 := by
+  decide +kernel
+
+/-- T66 (voorbeeld 4), the green investments only: € 40.000 to € 60.000 with € 1.000 interest
+credited and € 15.000 bought (stortingen € 16.000): vermogensaanwas € 4.000, actual return
+€ 5.000. The € 3.289 exemption (art. 5.32) is not modelled. -/
+theorem t66 :
+    vermogensaanwas ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ = 4000 ∧
+      werkelijkRendement ⟨1000, 0, 40000, 60000, 1000 + 15000, 0⟩ = 5000 := by
+  decide +kernel
+
+/-- T67 (voorbeeld 5): partners split the joint grondslag 40/60 and have deemed amounts of € 5.000
+and € 7.500; the joint actual return of € 10.000 is split the same way into € 4.000 and € 6.000, both
+lower, so the actual return applies to both. -/
+theorem t67 :
+    toegerekendWerkelijkRendement (pct 40) 10000 = 4000 ∧
+      toegerekendWerkelijkRendement (pct 60) 10000 = 6000 ∧
+      inkomenVoorPersoonsgebondenAftrek 5000 (some 4000) = 4000 ∧
+      inkomenVoorPersoonsgebondenAftrek 7500 (some 6000) = 6000 := by
+  decide +kernel
+
+/-- T68 (voorbeeld 6): shares worth € 100.000 sold to a relative for € 5.000: the withdrawal counts
+at market value, so the actual return is nil. -/
+theorem t68 : werkelijkRendement ⟨0, 0, 100000, 5000, 5000, 100000⟩ = 0 := by
+  decide +kernel
+
+/-- T70 (toelichting art. 5.31, voorbeeld 1): an annuity valued € 81.000 and then € 72.000 that pays
+out € 9.000: vermogensaanwas nil. -/
+theorem t70 : vermogensaanwas ⟨0, 0, 81000, 72000, 0, 9000⟩ = 0 := by
+  decide +kernel
+
+/-- T71 (toelichting art. 5.31, voorbeeld 2): a dwelling with WOZ value € 300.000 (2024) and
+€ 320.000 (2025) delivered on 1 November 2024, 305 of 366 days: value on delivery € 316.666,67
+(printed € 316.667); seller's aanwas € 16.666,67 (printed € 16.667), buyer's € 3.333,33 (printed
+€ 3.333), together exactly the year's € 20.000. -/
+theorem t71 :
+    waardeWoningOpTijdstip 300000 320000 305 366 = 950000 / 3 ∧
+      euroRekenkundig (waardeWoningOpTijdstip 300000 320000 305 366) = 316667 ∧
+      euroRekenkundig (vermogensaanwas
+        ⟨0, 0, 300000, 0, 0, waardeWoningOpTijdstip 300000 320000 305 366⟩) = 16667 ∧
+      euroRekenkundig (vermogensaanwas
+        ⟨0, 0, 0, 320000, waardeWoningOpTijdstip 300000 320000 305 366, 0⟩) = 3333 ∧
+      vermogensaanwas ⟨0, 0, 300000, 0, 0, waardeWoningOpTijdstip 300000 320000 305 366⟩ +
+        vermogensaanwas ⟨0, 0, 0, 320000, waardeWoningOpTijdstip 300000 320000 305 366, 0⟩ = 20000 := by
+  decide +kernel
+
+/-- T72 (voorbeeld 3): as T71, but let: leegwaarderatio 84% on 1 January and 90% from 1 April, so
+the dwelling counts for € 252.000, € 285.000 on delivery and € 288.000 at year end; seller's aanwas
+€ 33.000, buyer's € 3.000. -/
+theorem t72 :
+    pct 90 * waardeWoningOpTijdstip 300000 320000 305 366 = 285000 ∧
+      vermogensaanwas ⟨0, 0, pct 84 * 300000, 0, 0, pct 90 * waardeWoningOpTijdstip 300000 320000 305 366⟩ =
+        33000 ∧
+      vermogensaanwas ⟨0, 0, 0, pct 90 * 320000, pct 90 * waardeWoningOpTijdstip 300000 320000 305 366, 0⟩ =
+        3000 := by
+  decide +kernel
+
+/-- T73 (voorbeeld 4): as T72, with a next-year WOZ value of € 340.000 of which € 20.000 comes from
+an improvement. The caller leaves the improvement out of the end value (art. 5.31 lid 3: € 320.000,
+90% of it € 288.000), and the printed results of T72 follow: € 285.000 on delivery, seller's aanwas
+€ 33.000, buyer's € 3.000. -/
+theorem t73 :
+    pct 90 * waardeWoningOpTijdstip 300000 (340000 - 20000) 305 366 = 285000 ∧
+      vermogensaanwas ⟨0, 0, pct 84 * 300000, 0, 0,
+        pct 90 * waardeWoningOpTijdstip 300000 (340000 - 20000) 305 366⟩ = 33000 ∧
+      vermogensaanwas ⟨0, 0, 0, pct 90 * (340000 - 20000),
+        pct 90 * waardeWoningOpTijdstip 300000 (340000 - 20000) 305 366, 0⟩ = 3000 := by
+  decide +kernel
+
+/-! ## Cross-checks from the research notes (own arithmetic, not official) -/
+
+/-- Notes 12.1, single: bank € 40.000, shares € 200.000, loan € 50.000; actual return € 5.000
+(interest 500, shares 7.000, loan interest − 2.500). Deemed € 7.814,48; with the tegenbewijsregeling
+income is € 5.000 and tax € 1.800. Emigrating on 10 August (7 whole months) the deemed amount is
+7/12 of it. -/
+theorem notitie_12_1 :
+    voordeelUitSparenEnBeleggen p2026Voorlopig ⟨40000, 200000, 50000⟩ = 7572233089 / 969000 ∧
+      werkelijkRendement ⟨500 + 3000, 2500, 190000, 192850, 47500, 48650⟩ = 5000 ∧
+      belastingBox3 p2026Voorlopig (belastbaarInkomenSparenEnBeleggen
+        (voordeelUitSparenEnBeleggen p2026Voorlopig ⟨40000, 200000, 50000⟩) (some 5000) 0) = 1800 ∧
+      naarTijdsgelang (voordeelUitSparenEnBeleggen p2026Voorlopig ⟨40000, 200000, 50000⟩) 7 =
+        53005631623 / 11628000 := by
+  decide +kernel
+
+/-- Notes 12.2, partners 60/40: bank € 100.000, shares € 100.000, second home € 300.000, mortgage
+€ 150.000. Deemed € 8.591,56 and € 5.727,71. With a proven economische huurwaarde of € 11.000 the
+joint actual return is € 11.650, split € 6.990 / € 4.660, so both use it. -/
+theorem notitie_12_2 :
+    voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨100000, 100000 + 300000, 150000⟩ (pct 60) =
+        1600177871 / 186250 ∧
+      voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨100000, 100000 + 300000, 150000⟩ (pct 40) =
+        1600177871 / 279375 ∧
+      werkelijkRendement ⟨1400 + 1500 + 11000, 5250, 100000 + 100000 + 300000 - 150000,
+        100000 + 97000 + 306000 - 150000, 0, 0⟩ = 11650 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨100000, 400000, 150000⟩ (pct 60))
+        (some (toegerekendWerkelijkRendement (pct 60) 11650)) = 6990 ∧
+      inkomenVoorPersoonsgebondenAftrek
+        (voordeelUitSparenEnBeleggenPartner p2026Voorlopig ⟨100000, 400000, 150000⟩ (pct 40))
+        (some (toegerekendWerkelijkRendement (pct 40) 11650)) = 4660 := by
+  decide +kernel
+
+end NlTax.Box3.Tests
