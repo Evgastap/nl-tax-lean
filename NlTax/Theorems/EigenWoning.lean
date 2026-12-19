@@ -90,11 +90,18 @@ lemma continuousAt_of_eqOn_Ioo (f g : ℚ → ℚ) (a b w : ℚ) (ha : a < w) (h
   filter_upwards [Ioo_mem_nhds ha hb] with y hy
   exact (h y hy.1 hy.2).symm
 
+/-- An employee who owns a home: wage `x` (also the arbeidsinkomen), WOZ value `woz`, and `k` of
+deductible costs such as mortgage interest. Everything else is at its default (no partner, no box 2,
+no box 3 wealth, under AOW age). -/
+@[modelkeuze "voorbeeldprofiel: werknemer met een eigen woning"]
+abbrev huiseigenaar (x woz k : Euro) : Inkomstenbelasting.Aangifte :=
+  { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) }
+
 /-- For an employee with wage `x` (also the arbeidsinkomen) and one main home with WOZ value `woz`
 and costs `k`, the belastbaar inkomen uit werk en woning is the wage plus the own-home balance. -/
 lemma belastbaar_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) :
     Inkomstenbelasting.belastbaarInkomenWerkEnWoning j
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       x + saldoEigenWoning j.eigenWoning woz k := by
   simp [Inkomstenbelasting.belastbaarInkomenWerkEnWoning, Inkomstenbelasting.inkomenWerkEnWoning,
     Inkomstenbelasting.persoonsgebondenAftrekBox1, Inkomstenbelasting.saldoEigenWoning]
@@ -109,29 +116,29 @@ lemma verschuldigd_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) (hk 
     (h3 : Box3.belastbaarInkomenSparenEnBeleggen (Box3.voordeelUitSparenEnBeleggen j.box3 ⟨0, 0, 0⟩)
       none 0 = 0) :
     Inkomstenbelasting.verschuldigd j
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       max 0 (Box1.gecombineerdeHeffingBox1 j.box1 .onder false
           (x + saldoEigenWoning j.eigenWoning woz k) k -
         (Heffingskortingen.algemeneHeffingskorting j.kortingen
             (x + saldoEigenWoning j.eigenWoning woz k) +
           Heffingskortingen.arbeidskorting j.kortingen x)) := by
   have hpga : Inkomstenbelasting.persoonsgebondenAftrekBox1 j
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } = 0 := by
+      (huiseigenaar x woz k) = 0 := by
     simp [Inkomstenbelasting.persoonsgebondenAftrekBox1]
   have hy := belastbaar_werknemer j x woz k
   have hb3 : Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen j
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } = 0 := by
+      (huiseigenaar x woz k) = 0 := by
     unfold Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen
       Inkomstenbelasting.voordeelSparenEnBeleggen
     rw [hpga]; simpa using h3
   have hv : Inkomstenbelasting.verzamelinkomen j
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+      (huiseigenaar x woz k) =
       x + saldoEigenWoning j.eigenWoning woz k := by
     unfold Inkomstenbelasting.verzamelinkomen
     rw [hb3]
     simp [Inkomstenbelasting.inkomenWerkEnWoning, hpga, Inkomstenbelasting.saldoEigenWoning]
   have hg : Box1.somGrondslagverminderendePosten (Inkomstenbelasting.grondslagverminderendePosten j
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) }) = k := by
+      (huiseigenaar x woz k)) = k := by
     simp [Box1.somGrondslagverminderendePosten, Inkomstenbelasting.grondslagverminderendePosten,
       Inkomstenbelasting.aftrekbareKostenEigenWoning, hpga, hk]
   unfold Inkomstenbelasting.verschuldigd
@@ -151,14 +158,14 @@ lemma verschuldigd_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) (hk 
 /-- `belastbaar_werknemer` for 2026. -/
 lemma belastbaar_werknemer_2026 (x woz k : Euro) :
     Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       x + saldoEigenWoning p2026 woz k :=
   belastbaar_werknemer Inkomstenbelasting.jaar2026 x woz k
 
 /-- `verschuldigd_werknemer` for 2026. -/
 lemma verschuldigd_werknemer_2026 (x woz k : Euro) (hk : 0 ≤ k) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       max 0 (Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false
           (x + saldoEigenWoning p2026 woz k) k -
         (Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026
@@ -452,11 +459,11 @@ heffingskorting is nil there (art. 8.10). -/
 theorem extra_interest_saving_hillen_top_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) }) :
+      (huiseigenaar x woz (k + δ))) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.01985835 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy
   rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
@@ -482,14 +489,14 @@ correction of art. 2.10 lid 2 adds nothing there. -/
 theorem extra_interest_saving_hillen_second_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } +
+      (huiseigenaar x woz (k + δ)) +
         (k + δ) ≤ 78423) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.1236670414 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
   rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
@@ -516,15 +523,15 @@ costs, at most 78.423 before them, and income plus costs at least 78.426 before 
 theorem extra_interest_saving_hillen_second_bracket_capped (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } ≤ 78423)
+      (huiseigenaar x woz k) ≤ 78423)
     (hcap : 78426 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } + k) :
+      (huiseigenaar x woz k) + k) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.0378578434 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0 hcap
@@ -554,16 +561,16 @@ costs and at most 38.883 before them, and income plus costs at most 78.426 after
 theorem extra_interest_saving_hillen_first_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy : 29736 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } ≤ 38883)
+      (huiseigenaar x woz k) ≤ 38883)
     (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } +
+      (huiseigenaar x woz (k + δ)) +
         (k + δ) ≤ 78426) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.1185749684 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
@@ -594,16 +601,16 @@ the cap of art. 8.8 does not bind; at low enough incomes the extra interest save
 theorem extra_interest_saving_hillen_first_bracket_low (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy : 24700 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } ≤ 29736)
+      (huiseigenaar x woz k) ≤ 29736)
     (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } +
+      (huiseigenaar x woz (k + δ)) +
         (k + δ) ≤ 78426) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.100575475 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
@@ -636,16 +643,16 @@ the drop outweighs the saving only for `δ` below 0,93. -/
 theorem extra_interest_crossing_78426_in_hillen_zone (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy0 : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) })
+      (huiseigenaar x woz k))
     (hy1 : 78424 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hy2 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } ≤
+      (huiseigenaar x woz (k + δ)) ≤
         78426) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } -
+        (huiseigenaar x woz (k + δ)) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       0.3508 - 0.01985835 * δ := by
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy1 hy2
   rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
@@ -671,16 +678,14 @@ lid 2). The same happens, with a larger rise, at 38.883
 (`extra_interest_can_raise_tax_2026_near_38883`). -/
 theorem extra_interest_can_raise_tax_2026 :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := 77722.9, arbeidsinkomen := 77722.9,
-          eigenWoning := some (1000000, 1001) } -
+        (huiseigenaar 77722.9 1000000 1001) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := 77722.9, arbeidsinkomen := 77722.9,
-          eigenWoning := some (1000000, 1000) } = 0.33094165 ∧
+        (huiseigenaar 77722.9 1000000 1000) = 0.33094165 ∧
     ¬ (∀ x woz k : Euro, 0 ≤ k →
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + 1) } ≤
+          (huiseigenaar x woz (k + 1)) ≤
         Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) }) := by
+          (huiseigenaar x woz k)) := by
   refine ⟨by decide +kernel, fun hall => absurd (hall 77722.9 1000000 1000 (by norm_num)) ?_⟩
   decide +kernel
 
@@ -696,30 +701,30 @@ art. 2.10 lid 1 prints € 3.149 for the second row, while the first row reaches
 theorem extra_interest_crossing_38883_in_hillen_zone (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
     (hy0 : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) })
+      (huiseigenaar x woz k))
     (hy1 : 29736 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) })
+      (huiseigenaar x woz (k + δ)))
     (hy2 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } ≤
+      (huiseigenaar x woz (k + δ)) ≤
         38883)
     (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } +
+      (huiseigenaar x woz (k + δ)) +
         (k + δ) ≤ 78426) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } -
+        (huiseigenaar x woz (k + δ)) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } =
+        (huiseigenaar x woz k) =
       0.523 - 0.3756 * (Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+          (huiseigenaar x woz k) -
           38883) -
         0.3575 * (38883 - Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) }) -
+          (huiseigenaar x woz (k + δ))) -
         0.0179994934 * δ ∧
     0.523 - 0.1236670414 * δ ≤
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } -
+          (huiseigenaar x woz (k + δ)) -
         Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } := by
+          (huiseigenaar x woz k) := by
   simp only [belastbaar_werknemer_2026] at hy0 hy1 hy2 hcap ⊢
   rw [saldo_hillen_zone woz (k + δ) hF] at hy1 hy2 hcap ⊢
   rw [saldo_hillen_zone woz k (by linarith)] at hy0 ⊢
@@ -747,11 +752,9 @@ The belastbaar inkomen is 38.883,225 before and 38.882,94367 after: the case δ 
 `extra_interest_crossing_38883_in_hillen_zone` (art. 2.10 lid 1 kolom III, 3.123a lid 2, 8.10). -/
 theorem extra_interest_can_raise_tax_2026_near_38883 :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := 38179.9, arbeidsinkomen := 38179.9,
-          eigenWoning := some (1000000, 1001) } -
+        (huiseigenaar 38179.9 1000000 1001) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := 38179.9, arbeidsinkomen := 38179.9,
-          eigenWoning := some (1000000, 1000) } = 0.4003525316 := by
+        (huiseigenaar 38179.9 1000000 1000) = 0.4003525316 := by
   decide +kernel
 
 /-- For contrast: in 2026, in the top bracket, once the home costs are at or above the forfait
@@ -764,11 +767,11 @@ art. 2.10 lid 2 (art. 2.10 lid 1 to 3 d, 3.110). Compare € 0,01985835 inside t
 theorem extra_interest_saving_above_forfait_top_bracket (x woz k δ : Euro) (hk0 : 0 ≤ k)
     (hk : eigenwoningforfait p2026 woz ≤ k) (hδ : 0 ≤ δ)
     (hy : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) }) :
+      (huiseigenaar x woz (k + δ))) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       0.3756 * δ := by
   rw [belastbaar_werknemer_2026, saldo_above_forfait woz (k + δ) (by linarith)] at hy
   rw [verschuldigd_werknemer_2026 x woz k hk0, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
@@ -792,18 +795,18 @@ inkomen at least 76.821 after the extra costs (where the 2025 algemene heffingsk
 theorem extra_interest_raised_tax_hillen_top_bracket_2025 (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2025 woz)
     (hy : 76821 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2025
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) }) :
+      (huiseigenaar x woz (k + δ))) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) } -
+        (huiseigenaar x woz k) -
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k + δ) } =
+        (huiseigenaar x woz (k + δ)) =
       -0.0047 * δ := by
   have hb : ∀ c, Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2025
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, c) } =
+      (huiseigenaar x woz c) =
       x + saldoEigenWoning p2025 woz c :=
     fun c => belastbaar_werknemer Inkomstenbelasting.jaar2025 x woz c
   have hv : ∀ c, 0 ≤ c → Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, c) } =
+        (huiseigenaar x woz c) =
       max 0 (Box1.gecombineerdeHeffingBox1 Box1.jaar2025 .onder false
           (x + saldoEigenWoning p2025 woz c) c -
         (Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2025

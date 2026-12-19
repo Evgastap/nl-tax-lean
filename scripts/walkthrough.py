@@ -60,10 +60,27 @@ SECTIONS = [
 ]
 
 THEOREM_RE = re.compile(
-    r"/--(?P<doc>(?:(?!/--).)*?)-/\s*(?:@\[[^\]]*\]\s*)*(?P<kind>theorem)\s+(?P<name>[^\s(:{\[]+)"
-    r"(?P<stmt>.*?):=",
+    r"/--(?P<doc>(?:(?!/--).)*?)-/\s*(?:@\[[^\]]*\]\s*)*(?P<kind>theorem)\s+(?P<name>[^\s(:{\[]+)",
     re.S,
 )
+
+
+def statement_end(text: str, i: int) -> int:
+    """Index of the `:=` that starts the proof: the first one outside all brackets.
+
+    A record in the statement, such as `{ vermogen := ⟨0, o, 0⟩ }`, contains `:=` too.
+    """
+    depth = 0
+    while i < len(text) - 1:
+        c = text[i]
+        if c in "([{⟨":
+            depth += 1
+        elif c in ")]}⟩":
+            depth -= 1
+        elif depth == 0 and text.startswith(":=", i):
+            return i
+        i += 1
+    return len(text)
 
 
 def run_lean(rel: str) -> str:
@@ -125,7 +142,8 @@ def parse_theorems(path: pathlib.Path) -> list[dict]:
     items = []
     for m in THEOREM_RE.finditer(text):
         doc = m.group("doc").strip()
-        stmt = f"{m.group('kind')} {m.group('name')}{m.group('stmt')}".rstrip()
+        end = statement_end(text, m.end())
+        stmt = f"{m.group('kind')} {m.group('name')}{text[m.end():end]}".rstrip()
         line = text.count("\n", 0, m.start("kind")) + 1
         head, rest = split_first_sentence(doc)
         items.append({
