@@ -52,6 +52,10 @@ SECTIONS = [
      "Hoofdstuk 6: alimony, care costs and gifts, with their thresholds and maxima."),
     ("Verliezen", "Box 1 losses",
      "Afdeling 3.13: three years back, nine years forward, and what a loss is worth."),
+    ("Toeslagen", "What a household keeps of one more euro, with toeslagen",
+     "Zorgtoeslag, huurtoeslag, kindgebonden budget and kinderopvangtoeslag 2026 on top of the "
+     "whole assessment, for three households, and the cliffs where one euro or one euro of "
+     "savings loses a whole toeslag."),
     ("Box2", "Box 2: aanmerkelijk belang",
      "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
      "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),

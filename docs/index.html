@@ -86,7 +86,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <h1>An employee earning €80,000 keeps 44 cents of the next euro.</h1>
   <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
   €78,426, so an employee under AOW age with a wage between €78,426 and €132,919 pays 56.01% on each
-  extra euro. This page lists the 406 theorems in <code>NlTax/Theorems</code>. Each is proved
+  extra euro. This page lists the 419 theorems in <code>NlTax/Theorems</code>. Each is proved
   about a model of the statute, and Lean's kernel checked every proof. Every definition in the model
   cites its article or is marked as a modelling choice.</p>
 </header>
@@ -108,9 +108,9 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 
 <main class="wrap">
   <div class="facts">
-    <p><strong>911</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
-    <p><strong>1026</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
-    <p><strong>598</strong>test facts from official worked examples, published tables and the research notes</p>
+    <p><strong>1012</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
+    <p><strong>1222</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
+    <p><strong>639</strong>test facts from official worked examples, published tables and the research notes</p>
   </div>
 
   <section class="how">
@@ -128,7 +128,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
       credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
       Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>
     </ol>
-    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">23</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">26</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">22</span></li><li><a href="#winst">Profit from a business</a> <span class="count">17</span></li><li><a href="#inkomensvoorzieningen">Annuity premiums and surrender</a> <span class="count">20</span></li><li><a href="#persoonsgebondenaftrek">Personal deductions</a> <span class="count">18</span></li><li><a href="#verliezen">Box 1 losses</a> <span class="count">17</span></li><li><a href="#box2">Box 2: aanmerkelijk belang</a> <span class="count">34</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">33</span></li><li><a href="#indexatie">Do the printed 2026 figures follow from the indexation rules?</a> <span class="count">41</span></li></ul></nav>
+    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">23</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">26</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">22</span></li><li><a href="#winst">Profit from a business</a> <span class="count">17</span></li><li><a href="#inkomensvoorzieningen">Annuity premiums and surrender</a> <span class="count">20</span></li><li><a href="#persoonsgebondenaftrek">Personal deductions</a> <span class="count">18</span></li><li><a href="#verliezen">Box 1 losses</a> <span class="count">17</span></li><li><a href="#toeslagen">What a household keeps of one more euro, with toeslagen</a> <span class="count">13</span></li><li><a href="#box2">Box 2: aanmerkelijk belang</a> <span class="count">34</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">33</span></li><li><a href="#indexatie">Do the printed 2026 figures follow from the indexation rules?</a> <span class="count">41</span></li></ul></nav>
   </section>
 
   
@@ -2377,6 +2377,159 @@ lid 1. <a href="../NlTax/Theorems/Inkomensvoorzieningen.lean#L293">NlTax/Theorem
     let verschil</code></pre></details>
 </article>
 </section>
+<section class="box" id="toeslagen">
+  <h2>What a household keeps of one more euro, with toeslagen</h2>
+  <p class="intro">Zorgtoeslag, huurtoeslag, kindgebonden budget and kinderopvangtoeslag 2026 on top of the whole assessment, for three households, and the cliffs where one euro or one euro of savings loses a whole toeslag.</p>
+  
+<article class="thm" id="toetsingsinkomen_is_loon">
+  <h3>Without savings, the income the toeslagen look at is simply the wage, plus the partner&#x27;s.</h3>
+  <p><code>toetsingsinkomen h x = x + partner&#x27;s wage</code>: the verzamelinkomen of an employee is his wage (Wet IB art. 2.18; Awir art. 7 lid 1 and 8; AWR art. 21 e).</p>
+  <p class="meta">Rests on art. 2.18. <a href="../NlTax/Theorems/Toeslagen.lean#L484">NlTax/Theorems/Toeslagen.lean, line 484</a></p>
+  <details><summary>Lean statement <code>toetsingsinkomen_is_loon</code></summary><pre><code>theorem toetsingsinkomen_is_loon (h : Huishouden) (hs : h.spaargeld = 0) (x : Euro) :
+    toetsingsinkomen h x = x + h.partner.getD 0</code></pre></details>
+</article>
+<article class="thm" id="afbouw_per_euro_toetsingsinkomen">
+  <h3>Above its threshold each toeslag falls at a fixed rate per euro of toetsingsinkomen, as long as some is left: the zorgtoeslag by 13,73 cents (from € 29.736), the kindgebonden budget by 7,60 cents (from € 29.736 without a partner, € 39.141 with one), the huurtoeslag by 27 cents for one person and 22 cents for more (from € 23.425 or € 31.500, twelve months).</h3>
+  <p>Wzt art. 2 lid 2 and 3; Wkb art. 2 lid 7 and 8; Wht art. 21 lid 2.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L502">NlTax/Theorems/Toeslagen.lean, line 502</a></p>
+  <details><summary>Lean statement <code>afbouw_per_euro_toetsingsinkomen</code></summary><pre><code>theorem afbouw_per_euro_toetsingsinkomen {x y : Euro} (hxy : x ≤ y) :
+    (∀ b : Bool, 29736 ≤ x →
+      0 &lt; Zorgtoeslag.zorgtoeslagJaarbedrag Zorgtoeslag.p2026 b true y →
+      Zorgtoeslag.zorgtoeslagJaarbedrag Zorgtoeslag.p2026 b true x
+        - Zorgtoeslag.zorgtoeslagJaarbedrag Zorgtoeslag.p2026 b true y
+        = pct 13.730 * (y - x)) ∧
+    (∀ (b : Bool) (n : ℕ), n ≠ 0 → (if b then 39141 else 29736) ≤ x →
+      0 &lt; KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 b n 0 0 y →
+      KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 b n 0 0 x
+        - KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 b n 0 0 y
+        = pct 7.60 * (y - x)) ∧
+    (∀ (n : ℕ) (huur : Euro), Huurtoeslag.minimumInkomensijkpunt Huurtoeslag.p2026 n ≤ x →
+      0 &lt; Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 n false huur y →
+      12 * (Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 n false huur x
+        - Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 n false huur y)
+        = Huurtoeslag.afbouwpercentage Huurtoeslag.p2026 n * (y - x))</code></pre></details>
+</article>
+<article class="thm" id="kindgebonden_budget_einde_twee_kinderen">
+  <h3>With two children under 12 the kindgebonden budget reaches far up: a single parent gets it (at least € 24) up to a toetsingsinkomen of € 142.268, partners up to a joint € 106.726, and nothing from one euro more.</h3>
+  <p>Wkb art. 2 lid 2 and 6 to 8; Awir art. 14 lid 4 and 5. The ends rest on the model&#x27;s reading of lid 5 (round first, then test against € 24); testing the unrounded amount would give € 142.262 and € 106.719.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L541">NlTax/Theorems/Toeslagen.lean, line 541</a></p>
+  <details><summary>Lean statement <code>kindgebonden_budget_einde_twee_kinderen</code></summary><pre><code>theorem kindgebonden_budget_einde_twee_kinderen {x : Euro} :
+    (x ≤ 142268 → 24 ≤ Awir.tegemoetkoming
+      (KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 false 2 0 0 x)) ∧
+    (142269 ≤ x → Awir.tegemoetkoming
+      (KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 false 2 0 0 x)
+        = 0) ∧
+    (x ≤ 106726 → 24 ≤ Awir.tegemoetkoming
+      (KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 true 2 0 0 x)) ∧
+    (106727 ≤ x → Awir.tegemoetkoming
+      (KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 true 2 0 0 x)
+        = 0)</code></pre></details>
+</article>
+<article class="thm" id="afronding_hoogstens_50_cent">
+  <h3>Paying in whole euros changes a toeslag by at most 50 cents, once it is at least € 23,50; so while each toeslag stays that high, the awarded amounts move as the rates below say, give or take € 1 per toeslag.</h3>
+  <p>For <code>a ≥ 23,50</code>: <code>|award − a| ≤ 0,50</code> (Awir art. 14 lid 4 and 5). The € 23,50 rests on the model&#x27;s reading of lid 5 (round first); testing the unrounded amount, it would be € 24.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L575">NlTax/Theorems/Toeslagen.lean, line 575</a></p>
+  <details><summary>Lean statement <code>afronding_hoogstens_50_cent</code></summary><pre><code>theorem afronding_hoogstens_50_cent {a : Euro} (ha : 47 / 2 ≤ a) :
+    |((Awir.tegemoetkoming a : ℤ) : ℚ) - a| ≤ 1 / 2</code></pre></details>
+</article>
+<article class="thm" id="ouder_met_iack_betaalt_geen_belasting">
+  <h3>A parent with the IACK whose only income is a wage pays no income tax or premiums up to 227.479.157/7.187 (≈ € 31.651,48): the algemene heffingskorting, the arbeidskorting and the IACK cover it all.</h3>
+  <p>For <code>x ≤ 227479157/7187</code>: due = 0 (art. 2.10, 8.8, 8.10, 8.11, 8.14a; Wfsv art. 10). The second sentence of art. 8.11 lid 2, not modelled, can only raise the arbeidskorting («ten minste»), so the claim holds under the full text too.</p>
+  <p class="meta">Rests on art. 2.10, art. 8.11 lid 2. <a href="../NlTax/Theorems/Toeslagen.lean#L596">NlTax/Theorems/Toeslagen.lean, line 596</a></p>
+  <details><summary>Lean statement <code>ouder_met_iack_betaalt_geen_belasting</code></summary><pre><code>theorem ouder_met_iack_betaalt_geen_belasting {x : Euro} (h : x ≤ 227479157 / 7187) :
+    verschuldigd jaar2026 (werknemerMetIack x) = 0</code></pre></details>
+</article>
+<article class="thm" id="alleenstaande_huurder_houdt_over">
+  <h3>A single renter (rent at least € 600 a month) keeps 39,2 cents of each extra euro of wage from € 25.845 to € 29.736, then only 19,072 cents up to € 38.883 and 17,262 cents above it up to € 39.507: the zorgtoeslag (13,73%) and the algemene heffingskorting (6,398%) start to fall at the same € 29.736, on top of 35,75% tax and premium (37,56% above € 38.883), less 1,95% more arbeidskorting, and 27% huurtoeslag.</h3>
+  <p>So from € 29.736 to € 39.507 an extra euro leaves less than 20 cents, apart from the one-off € 0,52 that the printed table gives at € 38.883 (amounts before rounding; Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht art. 21).</p>
+  <p class="meta">Rests on art. 2.10. <a href="../NlTax/Theorems/Toeslagen.lean#L637">NlTax/Theorems/Toeslagen.lean, line 637</a></p>
+  <details><summary>Lean statement <code>alleenstaande_huurder_houdt_over</code></summary><pre><code>theorem alleenstaande_huurder_houdt_over {R x y : Euro} (hR : 600 ≤ R) (hxy : x ≤ y) :
+    (25845 ≤ x → y ≤ 29736 →
+      besteedbaarVoorAfronding (alleenstaandeHuurder R) y
+        - besteedbaarVoorAfronding (alleenstaandeHuurder R) x = pct 39.2 * (y - x)) ∧
+    (29736 ≤ x → y ≤ 38883 →
+      besteedbaarVoorAfronding (alleenstaandeHuurder R) y
+        - besteedbaarVoorAfronding (alleenstaandeHuurder R) x = pct 19.072 * (y - x)) ∧
+    (38883 &lt; x → y ≤ 39507 →
+      besteedbaarVoorAfronding (alleenstaandeHuurder R) y
+        - besteedbaarVoorAfronding (alleenstaandeHuurder R) x = pct 17.262 * (y - x))</code></pre></details>
+</article>
+<article class="thm" id="alleenstaande_ouder_houdt_over">
+  <h3>A single parent with two young children who rents (at least € 600 a month) keeps less than 30 cents of each extra euro of wage from ≈ € 31.651,48, where tax starts, to € 51.335, and less than 17 cents from ≈ € 32.719,35 to ≈ € 41.028,41, apart from the one-off € 0,52 at € 38.883.</h3>
+  <p>The rates: 27,922, 16,472, 14,662, 28,392, 26,442 and 19,932 cents, with breaks where the IACK, the first tax bracket, the zorgtoeslag and the arbeidskorting change. Besides tax: zorgtoeslag 13,73%, kindgebonden budget 7,60%, huurtoeslag 22% (amounts before rounding; Wet IB art. 2.10, 8.10, 8.11, 8.14a; Wfsv art. 10; Wzt art. 2; Wkb art. 2 lid 7; Wht art. 21).</p>
+  <p class="meta">Rests on art. 2.10. <a href="../NlTax/Theorems/Toeslagen.lean#L682">NlTax/Theorems/Toeslagen.lean, line 682</a></p>
+  <details><summary>Lean statement <code>alleenstaande_ouder_houdt_over</code></summary><pre><code>theorem alleenstaande_ouder_houdt_over {R x y : Euro} (hR : 600 ≤ R) (hxy : x ≤ y) :
+    (227479157 / 7187 ≤ x → y ≤ 7492731 / 229 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 27.922 * (y - x)) ∧
+    (7492731 / 229 ≤ x → y ≤ 38883 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 16.472 * (y - x)) ∧
+    (38883 &lt; x → y ≤ 281660024 / 6865 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 14.662 * (y - x)) ∧
+    (281660024 / 6865 ≤ x → y ≤ 1777955 / 39 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 28.392 * (y - x)) ∧
+    (1777955 / 39 ≤ x → y ≤ 45592 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 26.442 * (y - x)) ∧
+    (45592 ≤ x → y ≤ 51335 →
+      besteedbaarVoorAfronding (alleenstaandeOuder R) y
+        - besteedbaarVoorAfronding (alleenstaandeOuder R) x = pct 19.932 * (y - x))</code></pre></details>
+</article>
+<article class="thm" id="paar_met_opvang_binnen_een_rij">
+  <h3>In the couple with two children in a day nursery, the partner earning € 40.000, the other partner keeps 92,4 cents of each extra euro of wage from € 21.896 to € 25.695: no tax yet (the IACK), no zorgtoeslag left, the kinderopvangtoeslag stays in one row of the table, and only the kindgebonden budget falls, by 7,60%.</h3>
+  <p>Amounts before rounding; Wet IB art. 8.14a; Wkb art. 2 lid 8; Besluit kinderopvangtoeslag art. 6 and bijlage I.</p>
+  <p class="meta">Rests on art. 8.14a. <a href="../NlTax/Theorems/Toeslagen.lean#L751">NlTax/Theorems/Toeslagen.lean, line 751</a></p>
+  <details><summary>Lean statement <code>paar_met_opvang_binnen_een_rij</code></summary><pre><code>theorem paar_met_opvang_binnen_een_rij {x y : Euro} (hx : 21896 ≤ x) (hxy : x ≤ y)
+    (hy : y ≤ 25695) :
+    besteedbaarVoorAfronding paarMetOpvang y - besteedbaarVoorAfronding paarMetOpvang x
+      = pct 92.4 * (y - x)</code></pre></details>
+</article>
+<article class="thm" id="paar_met_opvang_rand_van_een_rij">
+  <h3>At the edge of a row of the childcare table one more euro of wage leaves the household worse off: the couple of <code>paar_met_opvang_binnen_een_rij</code> has € 201 less when the joint income reaches € 61.896 (first child 93,9% → 92,4%), and € 228 less when it reaches € 69.493 (91,6/95,2% → 90,5/94,6%), with the toeslagen as awarded.</h3>
+  <p>Besluit kinderopvangtoeslag art. 8 and bijlage I; Awir art. 14 lid 4.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L806">NlTax/Theorems/Toeslagen.lean, line 806</a></p>
+  <details><summary>Lean statement <code>paar_met_opvang_rand_van_een_rij</code></summary><pre><code>theorem paar_met_opvang_rand_van_een_rij :
+    overVanExtraEuro paarMetOpvang 21895 = -201 ∧
+      overVanExtraEuro paarMetOpvang 29492 = -228</code></pre></details>
+</article>
+<article class="thm" id="minimum_van_24_euro">
+  <h3>The € 24 minimum is a cliff: at € 40.857 a single renter (rent € 713,02) still gets € 24 zorgtoeslag, at € 40.858 nothing, so that one euro of wage costs him € 23,42.</h3>
+  <p>Awir art. 14 lid 5: «Een tegemoetkoming wordt niet toegekend indien deze minder dan € 24 zou bedragen.» The raw amount at € 40.857 is € 23,53: this rests on the model&#x27;s reading of lid 5 (round first), which the official end income of € 40.857 confirms.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L818">NlTax/Theorems/Toeslagen.lean, line 818</a></p>
+  <details><summary>Lean statement <code>minimum_van_24_euro</code></summary><pre><code>theorem minimum_van_24_euro :
+    Awir.tegemoetkoming (zorgtoeslag (alleenstaandeHuurder 713.02) 40857) = 24 ∧
+      Awir.tegemoetkoming (zorgtoeslag (alleenstaandeHuurder 713.02) 40858) = 0 ∧
+      overVanExtraEuro (alleenstaandeHuurder 713.02) 40857 = -292751 / 12500</code></pre></details>
+</article>
+<article class="thm" id="vermogensgrens_huurtoeslag">
+  <h3>One euro of savings can cost a whole year of huurtoeslag: a single renter (rent € 713,02, wage € 20.000) with € 38.480 in the bank on 1 January has € 5.224 less to spend than with € 38.479.</h3>
+  <p>Awir art. 7 lid 3 (limit € 38.479).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L828">NlTax/Theorems/Toeslagen.lean, line 828</a></p>
+  <details><summary>Lean statement <code>vermogensgrens_huurtoeslag</code></summary><pre><code>theorem vermogensgrens_huurtoeslag :
+    besteedbaar { alleenstaandeHuurder 713.02 with spaargeld := 38479 } 20000
+      - besteedbaar { alleenstaandeHuurder 713.02 with spaargeld := 38480 } 20000 = 5224</code></pre></details>
+</article>
+<article class="thm" id="vermogensgrens_zorgtoeslag_en_kindgebonden_budget">
+  <h3>Above the higher limit of the zorgtoeslag and the kindgebonden budget one euro of savings costs a single parent both: with two young children, rent € 713,02 and a wage of € 20.000, € 146.012 in the bank leaves € 10.126 less than € 146.011 (€ 1.550 zorgtoeslag and € 8.576 kindgebonden budget).</h3>
+  <p>The huurtoeslag is already gone at these savings. Wzt art. 3 lid 1 and Wkb art. 1 lid 4 (limit € 146.011).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L838">NlTax/Theorems/Toeslagen.lean, line 838</a></p>
+  <details><summary>Lean statement <code>vermogensgrens_zorgtoeslag_en_kindgebonden_budget</code></summary><pre><code>theorem vermogensgrens_zorgtoeslag_en_kindgebonden_budget :
+    besteedbaar { alleenstaandeOuder 713.02 with spaargeld := 146011 } 20000
+      - besteedbaar { alleenstaandeOuder 713.02 with spaargeld := 146012 } 20000 = 10126</code></pre></details>
+</article>
+<article class="thm" id="huurtoeslag_vanaf_21_jaar">
+  <h3>Turning 21 can add at least € 227,597 a month of huurtoeslag: a tenant alone under 21 gets at most € 295,68 a month (the low maximale huurgrens of € 498,20), from 21 he gets € 523,277 at a rent of € 932,93 and an income up to € 23.425.</h3>
+  <p>Wht art. 13 lid 1, 21.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Toeslagen.lean#L847">NlTax/Theorems/Toeslagen.lean, line 847</a></p>
+  <details><summary>Lean statement <code>huurtoeslag_vanaf_21_jaar</code></summary><pre><code>theorem huurtoeslag_vanaf_21_jaar (R x : Euro) :
+    Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 1 true R x ≤ 295.68 ∧
+      (x ≤ 23425 →
+        Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 1 false 932.93 x = 523.277)</code></pre></details>
+</article>
+</section>
 <section class="box" id="box2">
   <h2>Box 2: aanmerkelijk belang</h2>
   <p class="intro">Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split of art. 2.17, the 5% line between box 2 and box 3, and loss set-off.</p>
@@ -4529,7 +4682,7 @@ lid 3, art. 10.6b lid 2. <a href="../NlTax/Theorems/Indexatie.lean#L506">NlTax/T
 </section>
 
   <footer>
-    <p>406 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
+    <p>419 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
     The README lists where the model departs from the law. This is not tax advice, and the
     Wet werkelijk rendement box 3 is adopted but not in force.</p>
   </footer>
