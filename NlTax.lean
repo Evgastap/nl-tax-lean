@@ -5,6 +5,7 @@ import NlTax.Heffingskortingen
 import NlTax.Box3.Forfaitair
 import NlTax.Box3.Tegenbewijs
 import NlTax.Box3.WerkelijkRendement
+import NlTax.Inkomstenbelasting
 import NlTax.Tests.Tarief
 import NlTax.Tests.EigenWoning
 import NlTax.Tests.Heffingskortingen

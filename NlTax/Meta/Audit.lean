@@ -40,3 +40,20 @@ elab "#audit_nltax" : command => do
   logInfo m!"audit: {defs} definitions all cited, {thms} theorems on standard axioms only"
 
 end NlTax
+
+namespace NlTax
+
+/-- Print every cited declaration as `name | wet | plaats` (or `name | modelkeuze | reden`),
+one per line, for coverage reports. -/
+elab "#nltax_bronnen" : command => do
+  let env ← getEnv
+  let mut regels : Array String := #[]
+  for (n, ci) in ← liftCoreM eigenDeclaraties do
+    if ci matches .thmInfo _ then continue
+    let a := artikelExt.getParam? env n
+    let m := modelkeuzeExt.getParam? env n
+    if let some (.artikel w p) := a then regels := regels.push s!"{n} | {w} | {p}"
+    if let some (.modelkeuze r) := m then regels := regels.push s!"{n} | modelkeuze | {r}"
+  logInfo (String.intercalate "\n" regels.toList)
+
+end NlTax
