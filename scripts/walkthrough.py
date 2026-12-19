@@ -164,7 +164,7 @@ def chart_svg(rows: list[dict]) -> str:
              f'class="chart">']
     parts.append('<title id="chart-title">Marginal rate on the next euro, 2026</title>')
     parts.append('<desc id="chart-desc">Step chart. Employee under AOW age: 0% at low incomes, '
-                 '50.47% from 45,592 euro, a peak of 56.01% from 78,426 to 132,920 euro, then '
+                 '50.47% from 45,592 euro, a peak of 56.01% from 78,426 to 132,919 euro, then '
                  '49.50%. Pensioner over AOW age: peak of 55.75% between 46,002 and 59,782 euro.'
                  '</desc>')
     for v in range(0, 61, 10):
@@ -342,9 +342,10 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
   <p class="kicker">nl-tax-lean. Wet inkomstenbelasting 2001, tax year 2026, in Lean 4.</p>
   <h1>An employee earning €80,000 keeps 44 cents of the next euro.</h1>
   <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
-  €78,426, so an employee there pays 56.01% on each extra euro. This page lists every theorem in the
-  project, each one checked by Lean's kernel against a model of the statute in which every definition
-  cites its article.</p>
+  €78,426, so an employee under AOW age with a wage between €78,426 and €132,919 pays 56.01% on each
+  extra euro. This page lists the {n_listed} theorems in <code>NlTax/Theorems</code>. Each is proved
+  about a model of the statute, and Lean's kernel checked every proof. Every definition in the model
+  cites its article or is marked as a modelling choice.</p>
 </header>
 
 <figure class="wide">
@@ -366,21 +367,23 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
   <div class="facts">
     <p><strong>{n_thms}</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
     <p><strong>{n_defs}</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
-    <p><strong>{n_tests}</strong>test facts, most of them official worked examples and published tables</p>
+    <p><strong>{n_tests}</strong>test facts from official worked examples, published tables and the research notes</p>
   </div>
 
   <section class="how">
     <h2>How to read this</h2>
     <ol>
       <li>Each definition in the model carries <code>@[artikel "Wet IB 2001" "8.11 lid 2"]</code>, or
-      <code>@[modelkeuze "…"]</code> where the law is silent and the model had to choose. The build fails
-      if one is missing.</li>
-      <li>Official Belastingdienst examples and published tables are tests. Where an official figure
-      does not match the statute, the test records the gap and its cause instead of forcing a match.</li>
+      <code>@[modelkeuze "…"]</code> where it encodes no provision: a helper, or a choice the law leaves
+      open. The build fails if both are missing.</li>
+      <li>Official examples (Belastingdienst, explanatory memoranda) and published tables are tests.
+      Where an official figure does not match the statute, the test records the gap, and the cause
+      where one was found, instead of forcing a match.</li>
       <li>The theorems below hold for the model. The sentence at the top of each one says what it means for
       a taxpayer; the text under it gives the exact claim and the articles it rests on.</li>
-      <li>Amounts are exact rationals. The law has no rounding rule for these amounts in an assessment,
-      so nothing is rounded except where the Regeling Wfsv orders it.</li>
+      <li>Amounts are exact fractions. We found no rule in the law that rounds income, tax, premiums or
+      credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
+      Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>
     </ol>
     <nav aria-label="Sections"><ul>{toc}</ul></nav>
   </section>
@@ -389,7 +392,7 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
 
   <footer>
     <p>{n_listed} theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
-    The model departs from the law where the README says so. It is not tax advice, and the
+    The README lists where the model departs from the law. This is not tax advice, and the
     Wet werkelijk rendement box 3 is adopted but not in force.</p>
   </footer>
 </main>
