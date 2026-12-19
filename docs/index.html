@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nl-tax-lean: Dutch box 1 and box 3 in Lean 4</title>
-<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax box 1 and box 3 for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
+<title>nl-tax-lean: Dutch boxes 1, 2 and 3 in Lean 4</title>
+<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax boxes 1, 2 and 3 for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
 <style>
 :root {
   color-scheme: light;
@@ -86,7 +86,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <h1>An employee earning €80,000 keeps 44 cents of the next euro.</h1>
   <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
   €78,426, so an employee under AOW age with a wage between €78,426 and €132,919 pays 56.01% on each
-  extra euro. This page lists the 300 theorems in <code>NlTax/Theorems</code>. Each is proved
+  extra euro. This page lists the 334 theorems in <code>NlTax/Theorems</code>. Each is proved
   about a model of the statute, and Lean's kernel checked every proof. Every definition in the model
   cites its article or is marked as a modelling choice.</p>
 </header>
@@ -108,9 +108,9 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 
 <main class="wrap">
   <div class="facts">
-    <p><strong>611</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
-    <p><strong>566</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
-    <p><strong>413</strong>test facts from official worked examples, published tables and the research notes</p>
+    <p><strong>674</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
+    <p><strong>661</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
+    <p><strong>461</strong>test facts from official worked examples, published tables and the research notes</p>
   </div>
 
   <section class="how">
@@ -128,7 +128,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
       credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
       Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>
     </ol>
-    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">23</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">26</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">22</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">33</span></li><li><a href="#indexatie">Do the printed 2026 figures follow from the indexation rules?</a> <span class="count">41</span></li></ul></nav>
+    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">23</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">26</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">22</span></li><li><a href="#box2">Box 2: aanmerkelijk belang</a> <span class="count">34</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">33</span></li><li><a href="#indexatie">Do the printed 2026 figures follow from the indexation rules?</a> <span class="count">41</span></li></ul></nav>
   </section>
 
   
@@ -569,7 +569,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="arbeidskorting_window_bounds">
   <h3>The window where onderdeel a has not reached its maximum but onderdeel b already runs is 40 cents wide.</h3>
   <p>Exact claim: <code>996 / 8,324% = 24900000/2081</code>, which lies between 11.965 and 11.965,41, and the threshold of onderdeel b is 11.965 (art. 8.11 lid 2 a and b).</p>
-  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L478">NlTax/Theorems/Heffingskortingen.lean, line 478</a></p>
+  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L479">NlTax/Theorems/Heffingskortingen.lean, line 479</a></p>
   <details><summary>Lean statement <code>arbeidskorting_window_bounds</code></summary><pre><code>theorem arbeidskorting_window_bounds :
     p2026.akMaximumA / p2026.akPercentageA = 24900000 / 2081 ∧ p2026.akGrensB = 11965
     ∧ (11965 : ℚ) &lt; 24900000 / 2081 ∧ (24900000 : ℚ) / 2081 &lt; 11965.41</code></pre></details>
@@ -577,7 +577,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="arbeidskorting_two_segments_iff">
   <h3>Above 11.965 the arbeidskorting is 8,324% of the whole arbeidsinkomen plus 31,009% of the part above 11.965 up to 996 / 8,324%, and nowhere further up.</h3>
   <p>Exact claim: for <code>x &gt; 11965</code> the formula holds iff <code>x ≤ 996 / 8,324%</code>, and above that the credit is strictly smaller (art. 8.11 lid 2, first sentence).</p>
-  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L487">NlTax/Theorems/Heffingskortingen.lean, line 487</a></p>
+  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L488">NlTax/Theorems/Heffingskortingen.lean, line 488</a></p>
   <details><summary>Lean statement <code>arbeidskorting_two_segments_iff</code></summary><pre><code>theorem arbeidskorting_two_segments_iff {x : Euro} (h : 11965 &lt; x) :
     (arbeidskorting p2026 x = pct 8.324 * x + pct 31.009 * (x - 11965) ↔ x ≤ 996 / pct 8.324)
     ∧ (996 / pct 8.324 &lt; x →
@@ -586,7 +586,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="arbeidskorting_slope_in_window">
   <h3>In the window every extra euro of arbeidsinkomen adds 39,333 cents of arbeidskorting.</h3>
   <p>Exact claim: for <code>11965 &lt; x ≤ y ≤ 996 / 8,324%</code> the difference is <code>(8,324% + 31,009%) × (y − x)</code> (art. 8.11 lid 2 a and b).</p>
-  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L497">NlTax/Theorems/Heffingskortingen.lean, line 497</a></p>
+  <p class="meta">Rests on art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L498">NlTax/Theorems/Heffingskortingen.lean, line 498</a></p>
   <details><summary>Lean statement <code>arbeidskorting_slope_in_window</code></summary><pre><code>theorem arbeidskorting_slope_in_window {x y : Euro} (hx : 11965 &lt; x) (hxy : x ≤ y)
     (hy : y ≤ 996 / pct 8.324) :
     arbeidskorting p2026 y - arbeidskorting p2026 x = (pct 8.324 + pct 31.009) * (y - x)</code></pre></details>
@@ -594,7 +594,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="employee_due_falls_in_window">
   <h3>In the window a higher wage means LESS tax and premium after credits: each extra euro lowers what the employee owes by 3,583 cents (8,10% + 27,65% − 8,324% − 31,009%).</h3>
   <p>Exact claim: for <code>11965 &lt; x &lt; y ≤ 996 / 8,324%</code> the employee owes <code>3,583% × (y − x)</code> less at <code>y</code>, and the rate is <code>gecombineerdHeffingspercentage − akPercentageA − akPercentageB</code> (art. 2.10 lid 1, Wfsv 10, art. 8.10, 8.11 lid 2 a and b, 8.8). The wage-tax floor of art. 8.11 lid 2, second sentence, which is left out, can remove the fall.</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10, art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L509">NlTax/Theorems/Heffingskortingen.lean, line 509</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10, art. 8.11 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L510">NlTax/Theorems/Heffingskortingen.lean, line 510</a></p>
   <details><summary>Lean statement <code>employee_due_falls_in_window</code></summary><pre><code>theorem employee_due_falls_in_window {x y : Euro} (hx : 11965 &lt; x) (hxy : x &lt; y)
     (hy : y ≤ 996 / pct 8.324) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -612,7 +612,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="employee_marginal_rate_around_window">
   <h3>On both sides of the window the employee&#x27;s net levy rises again: by 27,426 cents per euro just below it (35,75% − 8,324%) and 4,741 cents just above it (35,75% − 31,009%).</h3>
   <p>Exact claim: the first rate on <code>[3115 / (35,75% − 8,324%) ; 11965]</code> (from 11.357,84, where something is first due), the second on <code>[996 / 8,324% ; 11965 + 4304 / 31,009%]</code> (to 25.844,84) (art. 2.10 lid 1, Wfsv 10, art. 8.10, 8.11 lid 2 a and b, 8.8).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L530">NlTax/Theorems/Heffingskortingen.lean, line 530</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L531">NlTax/Theorems/Heffingskortingen.lean, line 531</a></p>
   <details><summary>Lean statement <code>employee_marginal_rate_around_window</code></summary><pre><code>theorem employee_marginal_rate_around_window :
     (∀ x y : Euro, 3115 / (pct 35.75 - pct 8.324) ≤ x → x &lt; y → y ≤ 11965 →
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -630,14 +630,14 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="algemeneHeffingskorting_eq_zero_iff">
   <h3>The algemene heffingskorting is nil exactly from 29.736 + 3.115 / 6,398% = 78.423,0897..., and positive below it.</h3>
   <p>Exact claim: <code>algemeneHeffingskorting p2026 v = 0 ↔ 29736 + 3115 / 6,398% ≤ v</code> (art. 8.10 lid 2).</p>
-  <p class="meta">Rests on art. 8.10 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L581">NlTax/Theorems/Heffingskortingen.lean, line 581</a></p>
+  <p class="meta">Rests on art. 8.10 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L582">NlTax/Theorems/Heffingskortingen.lean, line 582</a></p>
   <details><summary>Lean statement <code>algemeneHeffingskorting_eq_zero_iff</code></summary><pre><code>theorem algemeneHeffingskorting_eq_zero_iff (v : Euro) :
     algemeneHeffingskorting p2026 v = 0 ↔ 29736 + 3115 / pct 6.398 ≤ v</code></pre></details>
 </article>
 <article class="thm" id="ahk_zero_point_value">
   <h3>The zero point lies 2,91 euro before 78.426, where the Belastingdienst tables end the phase-out and the top bracket starts.</h3>
   <p>Exact claim: <code>29736 + 3115 / 6,398% = 35839352/457</code> and <code>78426 − 35839352/457 = 1330/457</code> (art. 8.10 lid 2, art. 2.10 lid 1).</p>
-  <p class="meta">Rests on art. 8.10 lid 2, art. 2.10 lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L597">NlTax/Theorems/Heffingskortingen.lean, line 597</a></p>
+  <p class="meta">Rests on art. 8.10 lid 2, art. 2.10 lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L598">NlTax/Theorems/Heffingskortingen.lean, line 598</a></p>
   <details><summary>Lean statement <code>ahk_zero_point_value</code></summary><pre><code>theorem ahk_zero_point_value :
     29736 + 3115 / pct 6.398 = 35839352 / 457
     ∧ (78426 : ℚ) - 35839352 / 457 = 1330 / 457
@@ -646,7 +646,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="employee_marginal_rate_before_ahk_zero">
   <h3>From 45.592 to the zero point an employee pays 50,468% on each extra euro: 37,56% tax, 6,398% lost algemene heffingskorting and 6,51% lost arbeidskorting.</h3>
   <p>Exact claim: for <code>45592 ≤ x &lt; y ≤ 29736 + 3115 / 6,398%</code> the difference is <code>(37,56% + 6,398% + 6,51%) × (y − x)</code> (art. 2.10 lid 1, Wfsv 8 lid 3, art. 8.10, 8.11 lid 2 d, 8.8).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L608">NlTax/Theorems/Heffingskortingen.lean, line 608</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L609">NlTax/Theorems/Heffingskortingen.lean, line 609</a></p>
   <details><summary>Lean statement <code>employee_marginal_rate_before_ahk_zero</code></summary><pre><code>theorem employee_marginal_rate_before_ahk_zero {x y : Euro} (hx : 45592 ≤ x) (hxy : x &lt; y)
     (hy : y ≤ 29736 + 3115 / pct 6.398) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -658,7 +658,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="employee_marginal_rate_dip">
   <h3>From the zero point to 78.426 the employee&#x27;s marginal rate DIPS to 44,07% (37,56% tax plus 6,51% lost arbeidskorting): the phase-out has ended and the top bracket has not begun.</h3>
   <p>Exact claim: for <code>29736 + 3115 / 6,398% ≤ x &lt; y ≤ 78426</code> the difference is <code>(37,56% + 6,51%) × (y − x)</code> (art. 2.10 lid 1, Wfsv 8 lid 3, art. 8.10, 8.11 lid 2 d, 8.8).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L631">NlTax/Theorems/Heffingskortingen.lean, line 631</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L632">NlTax/Theorems/Heffingskortingen.lean, line 632</a></p>
   <details><summary>Lean statement <code>employee_marginal_rate_dip</code></summary><pre><code>theorem employee_marginal_rate_dip {x y : Euro} (hx : 29736 + 3115 / pct 6.398 ≤ x)
     (hxy : x &lt; y) (hy : y ≤ 78426) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -670,7 +670,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="employee_marginal_rate_top">
   <h3>Above 78.426, while some arbeidskorting is left, the employee&#x27;s marginal rate is 56,01%: 49,50% tax plus 6,51% lost arbeidskorting.</h3>
   <p>Exact claim: for <code>78426 &lt; x &lt; y ≤ 45592 + 5685 / 6,51%</code> (132.919,19) the difference is <code>(49,50% + 6,51%) × (y − x)</code> (art. 2.10 lid 1, Wfsv 8 lid 3, art. 8.10, 8.11 lid 2 d, 8.8).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L655">NlTax/Theorems/Heffingskortingen.lean, line 655</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L656">NlTax/Theorems/Heffingskortingen.lean, line 656</a></p>
   <details><summary>Lean statement <code>employee_marginal_rate_top</code></summary><pre><code>theorem employee_marginal_rate_top {x y : Euro} (hx : 78426 &lt; x) (hxy : x &lt; y)
     (hy : y ≤ 45592 + 5685 / pct 6.51) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -682,7 +682,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="iack_cliff_at_partner_income">
   <h3>Earning more than the partner instead of less costs the whole IACK at once: one euro of extra arbeidsinkomen can cost 3.032.</h3>
   <p>Exact claim: for <code>6239 &lt; a &lt; b &lt; a&#x27;</code> the IACK at <code>a</code> minus that at <code>a&#x27;</code> is <code>min (11,45% × (a − 6239)) 3032</code>; and for a partner income <code>b ≥ 7492731/229 + 1/2</code> (32.719,85) the IACK at <code>b − 1/2</code> is 3.032 and at <code>b + 1/2</code> nil (art. 8.14a lid 1 c and lid 2).</p>
-  <p class="meta">Rests on art. 8.14a lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L682">NlTax/Theorems/Heffingskortingen.lean, line 682</a></p>
+  <p class="meta">Rests on art. 8.14a lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L683">NlTax/Theorems/Heffingskortingen.lean, line 683</a></p>
   <details><summary>Lean statement <code>iack_cliff_at_partner_income</code></summary><pre><code>theorem iack_cliff_at_partner_income (o k : Bool) :
     (∀ a a&#x27; b : Euro, 6239 &lt; a → a &lt; b → b &lt; a&#x27; →
       inkomensafhankelijkeCombinatiekorting p2026 a (iackRecht p2026 a true [⟨b, o, k⟩])
@@ -697,7 +697,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="parent_due_jumps_when_crossing_partner">
   <h3>For a parent earning between 45.592 and 78.423, crossing the partner&#x27;s arbeidsinkomen raises what he owes by the whole 3.032 on top of the normal 50,468% marginal rate.</h3>
   <p>Exact claim: for <code>45592 ≤ a &lt; b &lt; a&#x27; ≤ 29736 + 3115 / 6,398%</code>, with the IACK right from <code>iackRecht</code>, the parent owes <code>3032 + (37,56% + 6,398% + 6,51%) × (a&#x27; − a)</code> more at <code>a&#x27;</code> (art. 8.14a lid 1 c and lid 2, art. 2.10, Wfsv 10, art. 8.10, 8.11, 8.8).</p>
-  <p class="meta">Rests on art. 8.14a lid 1, art. 2.10, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L707">NlTax/Theorems/Heffingskortingen.lean, line 707</a></p>
+  <p class="meta">Rests on art. 8.14a lid 1, art. 2.10, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L708">NlTax/Theorems/Heffingskortingen.lean, line 708</a></p>
   <details><summary>Lean statement <code>parent_due_jumps_when_crossing_partner</code></summary><pre><code>theorem parent_due_jumps_when_crossing_partner {a a&#x27; b : Euro} (o k : Bool) (ha : 45592 ≤ a)
     (hab : a &lt; b) (hba : b &lt; a&#x27;) (ha&#x27; : a&#x27; ≤ 29736 + 3115 / pct 6.398) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -711,7 +711,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="parent_due_jump_example">
   <h3>With a partner earning 50.000, a parent who earns 50.000,50 instead of 49.999,50 owes 3.032,50468 more.</h3>
   <p>Exact claim: the difference of <code>Inkomstenbelasting.verschuldigd jaar2026</code> between the two wages is 3.032,50468, an instance of <code>parent_due_jumps_when_crossing_partner</code> (art. 8.14a, 2.10, 8.10, 8.11, 8.8).</p>
-  <p class="meta">Rests on art. 8.14a. <a href="../NlTax/Theorems/Heffingskortingen.lean#L734">NlTax/Theorems/Heffingskortingen.lean, line 734</a></p>
+  <p class="meta">Rests on art. 8.14a. <a href="../NlTax/Theorems/Heffingskortingen.lean#L735">NlTax/Theorems/Heffingskortingen.lean, line 735</a></p>
   <details><summary>Lean statement <code>parent_due_jump_example</code></summary><pre><code>theorem parent_due_jump_example (o k : Bool) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
         { overigInkomenWerkEnWoning := 50000.5, arbeidsinkomen := 50000.5,
@@ -724,7 +724,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="iack_couple_total">
   <h3>For the couple the IACK does not jump when one partner overtakes the other: it moves to the other partner and is always the IACK on the lower of the two arbeidsinkomens, if both have the child in their household.</h3>
   <p>If the other partner has no qualifying child, it is lost. Exact claim: (1) the two IACKs, with exactly one partner the older, add up to the IACK on <code>min a b</code>; (2) if B&#x27;s child condition fails and <code>b &lt; a</code>, both are nil (art. 8.14a lid 1 to 3). Partners born on the same day (the law is silent) are not covered.</p>
-  <p class="meta">Rests on art. 8.14a lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L752">NlTax/Theorems/Heffingskortingen.lean, line 752</a></p>
+  <p class="meta">Rests on art. 8.14a lid 1. <a href="../NlTax/Theorems/Heffingskortingen.lean#L753">NlTax/Theorems/Heffingskortingen.lean, line 753</a></p>
   <details><summary>Lean statement <code>iack_couple_total</code></summary><pre><code>theorem iack_couple_total (a b : Euro) (o kA kB : Bool) :
     inkomensafhankelijkeCombinatiekorting p2026 a (iackRecht p2026 a true [⟨b, o, kA⟩])
       + inkomensafhankelijkeCombinatiekorting p2026 b (iackRecht p2026 b true [⟨a, !o, kB⟩])
@@ -736,7 +736,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="due_after_credits_nonneg">
   <h3>Credits never make what is due negative, and nothing is due exactly when the credit covers the levy, for any parameters, person and levy.</h3>
   <p>Exact claim: <code>0 ≤ verschuldigd p q heffing</code>, and it is nil iff <code>heffing ≤ gecombineerdeHeffingskortingVoorMaximum p q</code> (art. 8.8, 2.7, Wfsv 9). The increase of art. 8.9 is separate (<code>verhogingMinstverdienendePartner</code>).</p>
-  <p class="meta">Rests on art. 8.8, art. 8.9. <a href="../NlTax/Theorems/Heffingskortingen.lean#L780">NlTax/Theorems/Heffingskortingen.lean, line 780</a></p>
+  <p class="meta">Rests on art. 8.8, art. 8.9. <a href="../NlTax/Theorems/Heffingskortingen.lean#L781">NlTax/Theorems/Heffingskortingen.lean, line 781</a></p>
   <details><summary>Lean statement <code>due_after_credits_nonneg</code></summary><pre><code>theorem due_after_credits_nonneg (p : Parameters) (q : Persoon) (heffing : Euro) :
     0 ≤ verschuldigd p q heffing
     ∧ (verschuldigd p q heffing = 0 ↔ heffing ≤ gecombineerdeHeffingskortingVoorMaximum p q)</code></pre></details>
@@ -744,7 +744,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="split_over_tax_and_premium_irrelevant">
   <h3>Income tax and premium computed separately, each with its own share of the credit and the cross-offsets, add up to the capped total, for every person, premium liability and split of the levy into tax and premium.</h3>
   <p>Exact claim: <code>verschuldigdeInkomstenbelasting + verschuldigdePremie = verschuldigd p q (B + P)</code> (art. 2.7 lid 3, Wfsv 9 lid 2, art. 8.8). Rests on the model&#x27;s reading that each offset stops at nil (<code>verschuldigdeInkomstenbelasting</code>).</p>
-  <p class="meta">Rests on art. 2.7 lid 3, art. 8.8. <a href="../NlTax/Theorems/Heffingskortingen.lean#L794">NlTax/Theorems/Heffingskortingen.lean, line 794</a></p>
+  <p class="meta">Rests on art. 2.7 lid 3, art. 8.8. <a href="../NlTax/Theorems/Heffingskortingen.lean#L795">NlTax/Theorems/Heffingskortingen.lean, line 795</a></p>
   <details><summary>Lean statement <code>split_over_tax_and_premium_irrelevant</code></summary><pre><code>theorem split_over_tax_and_premium_irrelevant (p : Parameters) (q : Persoon) (B P : Euro) :
     verschuldigdeInkomstenbelasting B (heffingskortingInkomstenbelasting p (kortingen p q)) P
         (heffingskortingVolksverzekeringen p (kortingen p q) q.premieplicht)
@@ -755,7 +755,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="total_due_full_premium_liability">
   <h3>For someone liable for all three premiums all year, income tax plus premium due is the levy minus the plain sum of the seven credits, or nil: the split over tax and premium is irrelevant.</h3>
   <p>Exact claim: with <code>q.premieplicht = ⟨1, 1, 1⟩</code>, tax plus premium due is <code>max 0 (B + P − standaardheffingskorting p2026 q)</code> (art. 8.2 to 8.8, 2.7, Wfsv 9 and 12).</p>
-  <p class="meta">Rests on art. 8.2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L807">NlTax/Theorems/Heffingskortingen.lean, line 807</a></p>
+  <p class="meta">Rests on art. 8.2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L808">NlTax/Theorems/Heffingskortingen.lean, line 808</a></p>
   <details><summary>Lean statement <code>total_due_full_premium_liability</code></summary><pre><code>theorem total_due_full_premium_liability (q : Persoon) (hq : q.premieplicht = ⟨1, 1, 1⟩)
     (B P : Euro) :
     verschuldigdeInkomstenbelasting B (heffingskortingInkomstenbelasting p2026 (kortingen p2026 q))
@@ -768,7 +768,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="assessment_due_between_nil_and_levy">
   <h3>In the whole 2026 assessment, what is due is never negative and never more than the levy: the credits only lower it, and at most to nil.</h3>
   <p>Exact claim: <code>0 ≤ verschuldigd jaar2026 a ≤ max 0 (gecombineerdeInkomensheffing jaar2026 a)</code> for every return <code>a</code> (art. 8.8, 2.7, Wfsv 9 and 12). The payout of art. 8.9 is left out of the assessment.</p>
-  <p class="meta">Rests on art. 8.8, art. 8.9. <a href="../NlTax/Theorems/Heffingskortingen.lean#L823">NlTax/Theorems/Heffingskortingen.lean, line 823</a></p>
+  <p class="meta">Rests on art. 8.8, art. 8.9. <a href="../NlTax/Theorems/Heffingskortingen.lean#L824">NlTax/Theorems/Heffingskortingen.lean, line 824</a></p>
   <details><summary>Lean statement <code>assessment_due_between_nil_and_levy</code></summary><pre><code>theorem assessment_due_between_nil_and_levy (a : Inkomstenbelasting.Aangifte) :
     0 ≤ Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026 a
     ∧ Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026 a
@@ -777,13 +777,13 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="ouderenkorting_eq_zero_iff">
   <h3>The ouderenkorting is nil exactly from a verzamelinkomen of 59.782.</h3>
   <p>Exact claim: <code>ouderenkorting p2026 v = 0 ↔ 59782 ≤ v</code> (art. 8.17 lid 2).</p>
-  <p class="meta">Rests on art. 8.17 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L842">NlTax/Theorems/Heffingskortingen.lean, line 842</a></p>
+  <p class="meta">Rests on art. 8.17 lid 2. <a href="../NlTax/Theorems/Heffingskortingen.lean#L843">NlTax/Theorems/Heffingskortingen.lean, line 843</a></p>
   <details><summary>Lean statement <code>ouderenkorting_eq_zero_iff</code></summary><pre><code>theorem ouderenkorting_eq_zero_iff (v : Euro) : ouderenkorting p2026 v = 0 ↔ 59782 ≤ v</code></pre></details>
 </article>
 <article class="thm" id="pensioner_marginal_rate_in_overlap">
   <h3>Where the ouderenkorting phases out (46.002 to 59.782), a pensioner pays 55,7545% on each extra euro: 37,56% tax, 15% lost ouderenkorting and 3,1945% lost algemene heffingskorting.</h3>
   <p>Exact claim: for <code>46002 ≤ x &lt; y ≤ 59782</code> the difference is <code>(37,56% + 15% + 6,398% × 17,85/35,75) × (y − x)</code>, and that rate is <code>19932243/35750000</code> (art. 2.10 lid 1, Wfsv 10 lid 2, art. 8.7, 8.10, 8.17, 8.8, Wfsv 12 lid 1 a).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.7. <a href="../NlTax/Theorems/Heffingskortingen.lean#L858">NlTax/Theorems/Heffingskortingen.lean, line 858</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.7. <a href="../NlTax/Theorems/Heffingskortingen.lean#L859">NlTax/Theorems/Heffingskortingen.lean, line 859</a></p>
   <details><summary>Lean statement <code>pensioner_marginal_rate_in_overlap</code></summary><pre><code>theorem pensioner_marginal_rate_in_overlap {x y : Euro} (hx : 46002 ≤ x) (hxy : x &lt; y)
     (hy : y ≤ 59782) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -798,7 +798,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="pensioner_marginal_rate_outside_overlap">
   <h3>On either side of the ouderenkorting phase-out the pensioner&#x27;s marginal rate is 15 points lower: 40,7545% (37,56% tax and 3,1945% lost algemene heffingskorting).</h3>
   <p>Exact claim: for <code>38883 &lt; x &lt; y ≤ 46002</code> and for <code>59782 ≤ x &lt; y ≤ 29736 + 3115 / 6,398%</code> the difference is <code>(37,56% + 6,398% × 357/715) × (y − x)</code>, and that rate is <code>14569743/35750000</code> (art. 2.10 lid 1, Wfsv 10 lid 2, art. 8.10, 8.17, 8.8, Wfsv 12 lid 1 a).</p>
-  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L885">NlTax/Theorems/Heffingskortingen.lean, line 885</a></p>
+  <p class="meta">Rests on art. 2.10 lid 1, art. 8.10. <a href="../NlTax/Theorems/Heffingskortingen.lean#L886">NlTax/Theorems/Heffingskortingen.lean, line 886</a></p>
   <details><summary>Lean statement <code>pensioner_marginal_rate_outside_overlap</code></summary><pre><code>theorem pensioner_marginal_rate_outside_overlap :
     (∀ x y : Euro, 38883 &lt; x → x &lt; y → y ≤ 46002 →
       Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -817,7 +817,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="reading_i_raises_pensioner_above_own_credit">
   <h3>Under toetsniveau reading (i), a pensioner with no ouderenkorting left whose levy is below his credit is raised, from his partner&#x27;s room, to his FULL algemene heffingskorting: more than his credit with no cap at all, by 17,90/35,75 of it.</h3>
   <p>Under reading (ii) he is raised exactly to his own credit, so under (i) his net result jumps when his levy crosses it. Exact claim, for <code>59782 ≤ v &lt; 29736 + 3115 / 6,398%</code>, a levy <code>h</code> below the credit <code>k</code>, enough partner room, and the birth-year and six-month conditions of art. 8.9 met: (1) capped credit plus increase is <code>algemeneHeffingskorting p2026 v</code>; (2) <code>k</code> is that minus its 17,90/35,75 share, so (3) strictly less; (4) under reading (ii) the sum is <code>k</code>; (5) for a levy <code>h&#x27; ≥ k</code> there is no increase (art. 8.8, 8.9 lid 1, 8.10, 8.17, Wfsv 12 lid 1 a).</p>
-  <p class="meta">Rests on art. 8.9, art. 8.8. <a href="../NlTax/Theorems/Heffingskortingen.lean#L933">NlTax/Theorems/Heffingskortingen.lean, line 933</a></p>
+  <p class="meta">Rests on art. 8.9, art. 8.8. <a href="../NlTax/Theorems/Heffingskortingen.lean#L934">NlTax/Theorems/Heffingskortingen.lean, line 934</a></p>
   <details><summary>Lean statement <code>reading_i_raises_pensioner_above_own_credit</code></summary><pre><code>theorem reading_i_raises_pensioner_above_own_credit {v h hp kp : Euro} (hv1 : 59782 ≤ v)
     (hv2 : v &lt; 29736 + 3115 / pct 6.398)
     (hh : h &lt; gecombineerdeHeffingskortingVoorMaximum p2026
@@ -862,7 +862,7 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
 <article class="thm" id="reading_i_example_with_losses">
   <h3>A pensioner with box 1 income 70.000 and 69.700 of losses carried forward has a verzamelinkomen of 70.000 but a levy of 53,55 and a credit of 269,08.</h3>
   <p>Under reading (i) the increase lifts him to 538,91 and he receives 485,36 net, under reading (ii) 215,53. Exact claim: for that return and a partner with levy 20.000 and credit 5.000, the credit is <code>k = 92495487/343750</code>, the assessment nil, the toetsniveau 538,90928, and the increase 485,35928 under (i) and <code>k − 53,55</code> under (ii) (art. 2.18, 3.1, 3.150, 8.8, 8.9, 8.10, Wfsv 12).</p>
-  <p class="meta">Rests on art. 2.18. <a href="../NlTax/Theorems/Heffingskortingen.lean#L1016">NlTax/Theorems/Heffingskortingen.lean, line 1016</a></p>
+  <p class="meta">Rests on art. 2.18. <a href="../NlTax/Theorems/Heffingskortingen.lean#L1017">NlTax/Theorems/Heffingskortingen.lean, line 1017</a></p>
   <details><summary>Lean statement <code>reading_i_example_with_losses</code></summary><pre><code>theorem reading_i_example_with_losses :
     let a : Inkomstenbelasting.Aangifte</code></pre></details>
 </article>
@@ -1679,6 +1679,328 @@ lid 1. <a href="../NlTax/Theorems/Tarief.lean#L811">NlTax/Theorems/Tarief.lean, 
   <p class="meta"><a href="../NlTax/Theorems/Eigenwoningschuld.lean#L619">NlTax/Theorems/Eigenwoningschuld.lean, line 619</a></p>
   <details><summary>Lean statement <code>gezamenlijkeSchuld_binnen_ruimte</code></summary><pre><code>theorem gezamenlijkeSchuld_binnen_ruimte (E P N K : Euro) :
     eigenwoningschuldMetGezamenlijkeSchuld E N K (E + P) + P ≤ max K (E + P)</code></pre></details>
+</article>
+</section>
+<section class="box" id="box2">
+  <h2>Box 2: aanmerkelijk belang</h2>
+  <p class="intro">Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split of art. 2.17, the 5% line between box 2 and box 3, and loss set-off.</p>
+  
+<article class="thm" id="marginaal_tarief_eerste_schijf">
+  <h3>In the first bracket every extra euro of box 2 income costs exactly 24,5 cents.</h3>
+  <p>For <code>0 ≤ x ≤ y ≤ 68.843</code>: <code>T y − T x = 24,5% · (y − x)</code> (art. 2.12, first row).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L153">NlTax/Theorems/Box2.lean, line 153</a></p>
+  <details><summary>Lean statement <code>marginaal_tarief_eerste_schijf</code></summary><pre><code>theorem marginaal_tarief_eerste_schijf {x y : Euro} (h0 : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 68843) :
+    belastingAanmerkelijkBelang p2026 y - belastingAanmerkelijkBelang p2026 x =
+      pct 24.5 * (y - x)</code></pre></details>
+</article>
+<article class="thm" id="marginaal_tarief_tweede_schijf">
+  <h3>Above € 68.843 every extra euro of box 2 income costs exactly 31 cents.</h3>
+  <p>For <code>68.843 &lt; x ≤ y</code>: <code>T y − T x = 31% · (y − x)</code> (art. 2.12, second row).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L161">NlTax/Theorems/Box2.lean, line 161</a></p>
+  <details><summary>Lean statement <code>marginaal_tarief_tweede_schijf</code></summary><pre><code>theorem marginaal_tarief_tweede_schijf {x y : Euro} (hx : 68843 &lt; x) (hxy : x ≤ y) :
+    belastingAanmerkelijkBelang p2026 y - belastingAanmerkelijkBelang p2026 x =
+      pct 31 * (y - x)</code></pre></details>
+</article>
+<article class="thm" id="belasting_sprong_bij_grens">
+  <h3>Crossing € 68.843 the tax first drops by € 0,535 and then rises by 31%.</h3>
+  <p>For every <code>ε &gt; 0</code>: <code>T(68.843 + ε) = T(68.843) − 0,535 + 31% · ε</code> (art. 2.12, kolom III printed as € 16.866 where 24,5% of € 68.843 is € 16.866,535).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L170">NlTax/Theorems/Box2.lean, line 170</a></p>
+  <details><summary>Lean statement <code>belasting_sprong_bij_grens</code></summary><pre><code>theorem belasting_sprong_bij_grens {ε : Euro} (h : 0 &lt; ε) :
+    belastingAanmerkelijkBelang p2026 (68843 + ε) =
+      belastingAanmerkelijkBelang p2026 68843 - 107 / 200 + pct 31 * ε</code></pre></details>
+</article>
+<article class="thm" id="belasting_lager_boven_grens_iff">
+  <h3>Box 2 income just above € 68.843 pays less tax than € 68.843 itself, up to about € 1,73 above it.</h3>
+  <p>For <code>ε &gt; 0</code>: <code>T(68.843 + ε) &lt; T(68.843)</code> exactly when <code>ε &lt; 107/62</code> (≈ 1,7258) (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L179">NlTax/Theorems/Box2.lean, line 179</a></p>
+  <details><summary>Lean statement <code>belasting_lager_boven_grens_iff</code></summary><pre><code>theorem belasting_lager_boven_grens_iff {ε : Euro} (h : 0 &lt; ε) :
+    belastingAanmerkelijkBelang p2026 (68843 + ε) &lt; belastingAanmerkelijkBelang p2026 68843 ↔
+      ε &lt; 107 / 62</code></pre></details>
+</article>
+<article class="thm" id="belasting_niet_monotoon">
+  <h3>FINDING: more box 2 income does not always mean more tax.</h3>
+  <p><code>¬ Monotone T</code>; witness <code>T(68.844) = 16.866,31 &lt; T(68.843) = 16.866,535</code> (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L188">NlTax/Theorems/Box2.lean, line 188</a></p>
+  <details><summary>Lean statement <code>belasting_niet_monotoon</code></summary><pre><code>theorem belasting_niet_monotoon : ¬ Monotone (belastingAanmerkelijkBelang p2026)</code></pre></details>
+</article>
+<article class="thm" id="belasting_bijna_monotoon_scherp">
+  <h3>No margin below € 0,535 bounds how much less a higher box 2 income can pay.</h3>
+  <p>For every <code>c &lt; 0,535</code> there are <code>x ≤ y</code> with <code>T y + c &lt; T x</code>; <code>belasting_bijna_monotoon</code> gives <code>T x ≤ T y + 0,535</code> for all <code>x ≤ y</code> (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L197">NlTax/Theorems/Box2.lean, line 197</a></p>
+  <details><summary>Lean statement <code>belasting_bijna_monotoon_scherp</code></summary><pre><code>theorem belasting_bijna_monotoon_scherp {c : Euro} (hc : c &lt; 107 / 200) :
+    ∃ x y : Euro, x ≤ y ∧
+      belastingAanmerkelijkBelang p2026 y + c &lt; belastingAanmerkelijkBelang p2026 x</code></pre></details>
+</article>
+<article class="thm" id="belasting_monotoon_per_schijf">
+  <h3>Within each bracket, from an income of nil up, more income always costs more tax.</h3>
+  <p><code>T</code> is monotone up to € 68.843, strictly increasing from nil to € 68.843 and strictly increasing above € 68.843 (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L210">NlTax/Theorems/Box2.lean, line 210</a></p>
+  <details><summary>Lean statement <code>belasting_monotoon_per_schijf</code></summary><pre><code>theorem belasting_monotoon_per_schijf :
+    MonotoneOn (belastingAanmerkelijkBelang p2026) (Set.Iic 68843) ∧
+      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Icc 0 68843) ∧
+      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Ioi 68843)</code></pre></details>
+</article>
+<article class="thm" id="belasting_continu_iff">
+  <h3>FINDING: box 2 tax is continuous at every income except exactly € 68.843.</h3>
+  <p><code>ContinuousAt T x ↔ x ≠ 68.843</code>. Just above € 68.843 the tax tends to € 16.866, while at € 68.843 it is € 16.866,535 (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L235">NlTax/Theorems/Box2.lean, line 235</a></p>
+  <details><summary>Lean statement <code>belasting_continu_iff</code></summary><pre><code>theorem belasting_continu_iff (x : Euro) :
+    ContinuousAt (belastingAanmerkelijkBelang p2026) x ↔ x ≠ 68843</code></pre></details>
+</article>
+<article class="thm" id="belasting_hele_euro_monotoon">
+  <h3>Rounded down to whole euros, as the return form allows, box 2 tax never falls when income rises.</h3>
+  <p><code>Monotone (heleEuroOmlaag ∘ T)</code>: kolom III (€ 16.866) is 24,5% of € 68.843 rounded down. The rounding is practice («U mag afronden in uw voordeel», toelichting C-biljet 2025), not law.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Box2.lean#L268">NlTax/Theorems/Box2.lean, line 268</a></p>
+  <details><summary>Lean statement <code>belasting_hele_euro_monotoon</code></summary><pre><code>theorem belasting_hele_euro_monotoon :
+    Monotone (fun x =&gt; heleEuroOmlaag (belastingAanmerkelijkBelang p2026 x))</code></pre></details>
+</article>
+<article class="thm" id="belasting_tussen">
+  <h3>For any positive income, box 2 tax lies between 24,5% of it minus € 0,535 and 31% of it.</h3>
+  <p>For <code>0 &lt; x</code>: <code>24,5% · x − 0,535 ≤ T x &lt; 31% · x</code> (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L287">NlTax/Theorems/Box2.lean, line 287</a></p>
+  <details><summary>Lean statement <code>belasting_tussen</code></summary><pre><code>theorem belasting_tussen {x : Euro} (h : 0 &lt; x) :
+    pct 24.5 * x - 107 / 200 ≤ belastingAanmerkelijkBelang p2026 x ∧
+      belastingAanmerkelijkBelang p2026 x &lt; pct 31 * x</code></pre></details>
+</article>
+<article class="thm" id="belasting_onder_eerste_tarief_iff">
+  <h3>FINDING: just above € 68.843 box 2 tax is less than 24,5% of the income.</h3>
+  <p>For <code>0 ≤ x</code>: <code>T x &lt; 24,5% · x</code> exactly when <code>68.843 &lt; x &lt; 68.843 + 107/13</code> (≈ 68.851,23) (art. 2.12).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L296">NlTax/Theorems/Box2.lean, line 296</a></p>
+  <details><summary>Lean statement <code>belasting_onder_eerste_tarief_iff</code></summary><pre><code>theorem belasting_onder_eerste_tarief_iff {x : Euro} (h0 : 0 ≤ x) :
+    belastingAanmerkelijkBelang p2026 x &lt; pct 24.5 * x ↔ 68843 &lt; x ∧ x &lt; 68843 + 107 / 13</code></pre></details>
+</article>
+<article class="thm" id="besparing_gelijke_verdeling">
+  <h3>Against one partner taking all, the equal split saves a couple nothing up to € 68.843, costs up to almost € 0,535 more just above it, then saves a growing amount, and above € 137.686 a fixed € 4.475,33.</h3>
+  <p>For <code>J ≥ 0</code>: <code>T J − 2 · T(J/2)</code> is 0 for <code>J ≤ 68.843</code>, <code>6,5% · (J − 68.843) − 0,535</code> up to <code>2 · 68.843</code>, and <code>4.475,33 = 6,5% · 68.843 + 0,535</code> above (art. 2.12, 2.17 lid 2, 3, 5 b).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L314">NlTax/Theorems/Box2.lean, line 314</a></p>
+  <details><summary>Lean statement <code>besparing_gelijke_verdeling</code></summary><pre><code>theorem besparing_gelijke_verdeling {J : Euro} (hJ : 0 ≤ J) :
+    belastingAanmerkelijkBelang p2026 J - belastingPartners aandeelZonderKeuze J =
+      if J ≤ 68843 then 0
+      else if J ≤ 2 * 68843 then pct 6.5 * (J - 68843) - 107 / 200
+      else 447533 / 100</code></pre></details>
+</article>
+<article class="thm" id="gelijke_verdeling_sprong">
+  <h3>With the equal split the couple&#x27;s tax drops by € 1,07 when the joint income passes € 137.686: both halves cross the bracket limit at once.</h3>
+  <p>For <code>ε &gt; 0</code>: <code>2 · T(68.843 + ε/2) = 2 · T(68.843) − 1,07 + 31% · ε</code> (art. 2.12, 2.17 lid 3).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L325">NlTax/Theorems/Box2.lean, line 325</a></p>
+  <details><summary>Lean statement <code>gelijke_verdeling_sprong</code></summary><pre><code>theorem gelijke_verdeling_sprong {ε : Euro} (h : 0 &lt; ε) :
+    belastingPartners aandeelZonderKeuze (2 * 68843 + ε) =
+      belastingPartners aandeelZonderKeuze (2 * 68843) - 107 / 100 + pct 31 * ε</code></pre></details>
+</article>
+<article class="thm" id="partnerbesparing_hoogstens">
+  <h3>No split of the joint box 2 income saves a couple more than € 4.475,33 against one partner taking all of it.</h3>
+  <p>For <code>0 ≤ a ≤ 1</code> and <code>J ≥ 0</code>: <code>T J − (T(a · J) + T((1 − a) · J)) ≤ 4.475,33</code> (art. 2.12, 2.17 lid 2).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L337">NlTax/Theorems/Box2.lean, line 337</a></p>
+  <details><summary>Lean statement <code>partnerbesparing_hoogstens</code></summary><pre><code>theorem partnerbesparing_hoogstens {a J : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hJ : 0 ≤ J) :
+    belastingAanmerkelijkBelang p2026 J - belastingPartners a J ≤ 447533 / 100</code></pre></details>
+</article>
+<article class="thm" id="goedkoopste_verdeling_boven_dubbele_grens">
+  <h3>Above € 137.686 the cheapest splits are exactly those that leave each partner more than € 68.843; they save € 4.475,33 against one partner taking all.</h3>
+  <p>For <code>J &gt; 137.686</code> and <code>0 ≤ a ≤ 1</code>: <code>T J − 4.475,33 ≤ T(a · J) + T((1 − a) · J)</code>, with equality exactly when both parts exceed € 68.843 (art. 2.12, 2.17 lid 2).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L350">NlTax/Theorems/Box2.lean, line 350</a></p>
+  <details><summary>Lean statement <code>goedkoopste_verdeling_boven_dubbele_grens</code></summary><pre><code>theorem goedkoopste_verdeling_boven_dubbele_grens {a J : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (hJ : 2 * 68843 &lt; J) :
+    belastingAanmerkelijkBelang p2026 J - 447533 / 100 ≤ belastingPartners a J ∧
+      (belastingPartners a J = belastingAanmerkelijkBelang p2026 J - 447533 / 100 ↔
+        68843 &lt; toegerekendInkomen a J ∧ 68843 &lt; toegerekendInkomen (1 - a) J)</code></pre></details>
+</article>
+<article class="thm" id="verdeling_infimum">
+  <h3>For a joint income between € 68.843 and € 137.686 every split costs more than 24,5% of it minus € 0,535, and some split comes within any margin of that.</h3>
+  <p>For <code>68.843 &lt; J ≤ 137.686</code>: <code>24,5% · J − 0,535 &lt; T(a · J) + T((1 − a) · J)</code> for every <code>0 ≤ a ≤ 1</code>, and for every <code>ε &gt; 0</code> some <code>a</code> costs less than <code>24,5% · J − 0,535 + ε</code> (art. 2.12, 2.17 lid 2).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L378">NlTax/Theorems/Box2.lean, line 378</a></p>
+  <details><summary>Lean statement <code>verdeling_infimum</code></summary><pre><code>theorem verdeling_infimum {J : Euro} (h1 : 68843 &lt; J) (h2 : J ≤ 2 * 68843) :
+    (∀ a, 0 ≤ a → a ≤ 1 → pct 24.5 * J - 107 / 200 &lt; belastingPartners a J) ∧
+      ∀ ε &gt; 0, ∃ a, 0 ≤ a ∧ a ≤ 1 ∧ belastingPartners a J &lt; pct 24.5 * J - 107 / 200 + ε</code></pre></details>
+</article>
+<article class="thm" id="geen_goedkoopste_verdeling">
+  <h3>FINDING: for a joint income between € 68.843 and € 137.686 there is no cheapest split.</h3>
+  <p>Every split is beaten by another one; the infimum <code>24,5% · J − 0,535</code> is never reached (<code>verdeling_infimum</code>; art. 2.12, 2.17 lid 2). This needs exact shares, which «onderlinge verhouding» allows; with whole-euro shares a cheapest split exists (<code>goedkoopste_verdeling_hele_euro</code>).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L407">NlTax/Theorems/Box2.lean, line 407</a></p>
+  <details><summary>Lean statement <code>geen_goedkoopste_verdeling</code></summary><pre><code>theorem geen_goedkoopste_verdeling {J : Euro} (h1 : 68843 &lt; J) (h2 : J ≤ 2 * 68843) :
+    ¬ ∃ a, 0 ≤ a ∧ a ≤ 1 ∧
+      ∀ b, 0 ≤ b → b ≤ 1 → belastingPartners a J ≤ belastingPartners b J</code></pre></details>
+</article>
+<article class="thm" id="goedkoopste_verdeling_hele_euro">
+  <h3>With shares in whole euros, as the return form asks, a cheapest split does exist for a joint income between € 68.844 and € 137.686: one partner takes exactly € 68.844, one euro above the bracket limit, and the other the rest.</h3>
+  <p>It costs 24,5% of the joint income minus € 0,47. For whole euros <code>68.844 ≤ J ≤ 137.686</code> and <code>0 ≤ x ≤ J</code>: <code>T 68.844 + T(J − 68.844) = 24,5% · J − 0,47 ≤ T x + T(J − x)</code> (art. 2.12, 2.17 lid 2; the tax itself exact).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L421">NlTax/Theorems/Box2.lean, line 421</a></p>
+  <details><summary>Lean statement <code>goedkoopste_verdeling_hele_euro</code></summary><pre><code>theorem goedkoopste_verdeling_hele_euro {J x : ℤ} (hJ1 : 68844 ≤ J) (hJ2 : J ≤ 2 * 68843)
+    (hx0 : 0 ≤ x) (hxJ : x ≤ J) :
+    belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) =
+        pct 24.5 * J - 47 / 100 ∧
+      belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) ≤
+        belastingAanmerkelijkBelang p2026 x + belastingAanmerkelijkBelang p2026 ((J : ℚ) - x)</code></pre></details>
+</article>
+<article class="thm" id="partners_als_alleenstaanden">
+  <h3>Partners can always pay exactly what they would pay as two singles: each takes their own income.</h3>
+  <p>For <code>u, v ≥ 0</code> there is <code>0 ≤ a ≤ 1</code> with <code>T(a · (u + v)) + T((1 − a) · (u + v)) = T u + T v</code> (art. 2.17 lid 2: «in de onderlinge verhouding die zij daarvoor ieder jaar [...] kiezen»).</p>
+  <p class="meta">Rests on art. 2.17 lid 2. <a href="../NlTax/Theorems/Box2.lean#L451">NlTax/Theorems/Box2.lean, line 451</a></p>
+  <details><summary>Lean statement <code>partners_als_alleenstaanden</code></summary><pre><code>theorem partners_als_alleenstaanden {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    ∃ a, 0 ≤ a ∧ a ≤ 1 ∧ belastingPartners a (u + v) =
+      belastingAanmerkelijkBelang p2026 u + belastingAanmerkelijkBelang p2026 v</code></pre></details>
+</article>
+<article class="thm" id="partners_goedkoper_iff">
+  <h3>FINDING: a couple can pay less box 2 tax than two singles exactly when their joint income is above € 68.843 and at least one of them is at or below it.</h3>
+  <p>When both are at or below it, the saving is less than € 0,535 (<code>verdeling_infimum</code>) and comes only from kolom III. For <code>u, v ≥ 0</code>: some split <code>0 ≤ a ≤ 1</code> has <code>T(a · (u + v)) + T((1 − a) · (u + v)) &lt; T u + T v</code> exactly when <code>68.843 &lt; u + v</code> and (<code>u ≤ 68.843</code> or <code>v ≤ 68.843</code>) (art. 2.12, 2.17 lid 2).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L468">NlTax/Theorems/Box2.lean, line 468</a></p>
+  <details><summary>Lean statement <code>partners_goedkoper_iff</code></summary><pre><code>theorem partners_goedkoper_iff {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    (∃ a, 0 ≤ a ∧ a ≤ 1 ∧ belastingPartners a (u + v) &lt;
+        belastingAanmerkelijkBelang p2026 u + belastingAanmerkelijkBelang p2026 v) ↔
+      68843 &lt; u + v ∧ (u ≤ 68843 ∨ v ≤ 68843)</code></pre></details>
+</article>
+<article class="thm" id="gelijke_verdeling_duurder_iff">
+  <h3>FINDING: the equal split, which applies when partners choose none, can cost a couple more than two singles, by less than € 0,535; e.g.</h3>
+  <p>€ 68.844 and nil pay € 0,47 more. For <code>0 ≤ v ≤ u</code>: <code>T u + T v &lt; 2 · T((u + v)/2)</code> exactly when <code>68.843 &lt; u &lt; 68.843 + 107/13</code> and <code>u + v ≤ 137.686</code> (art. 2.12, 2.17 lid 3).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L523">NlTax/Theorems/Box2.lean, line 523</a></p>
+  <details><summary>Lean statement <code>gelijke_verdeling_duurder_iff</code></summary><pre><code>theorem gelijke_verdeling_duurder_iff {u v : Euro} (hv : 0 ≤ v) (hvu : v ≤ u) :
+    belastingAanmerkelijkBelang p2026 u + belastingAanmerkelijkBelang p2026 v &lt;
+        belastingPartners aandeelZonderKeuze (u + v) ↔
+      68843 &lt; u ∧ u &lt; 68843 + 107 / 13 ∧ u + v ≤ 2 * 68843</code></pre></details>
+</article>
+<article class="thm" id="gelijke_verdeling_duurder_voorbeeld">
+  <h3>The example behind <code>gelijke_verdeling_duurder_iff</code>: € 68.844 and nil pay € 16.866,31 as singles and € 16.866,78 with the equal split (art.</h3>
+  <p>2.12, 2.17 lid 3).</p>
+  <p class="meta">Rests on art. 2.12. <a href="../NlTax/Theorems/Box2.lean#L549">NlTax/Theorems/Box2.lean, line 549</a></p>
+  <details><summary>Lean statement <code>gelijke_verdeling_duurder_voorbeeld</code></summary><pre><code>theorem gelijke_verdeling_duurder_voorbeeld :
+    belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 0 = 16866.31 ∧
+      belastingPartners aandeelZonderKeuze (68844 + 0) = 16866.78</code></pre></details>
+</article>
+<article class="thm" id="vijftigste_aandeel">
+  <h3>One share more moves the whole holding from box 3 to box 2.</h3>
+  <p>A company has 1.000 shares, each worth € 2.000 on 1 January 2026, paying € 100 dividend in 2026 and not changing in value; the holder has nothing else, and no partner or relative has an aanmerkelijk belang in it. With 49 shares (4,9%) the holding is box 3 and costs € 834,6888: 36% of the forfait of € 2.318,58, because the actual return of € 4.900 is higher. With 50 shares (5%) it is box 2 and the € 5.000 dividend costs € 1.225, so € 390,3112 more. Art. 4.6 a, 2.14 lid 2, 2.12, 5.2, 5.25, 2.13; box 3 with <code>Box3.p2026Wettekst</code> (only the 6%, € 59.357 and 36% matter here).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Box2.lean#L564">NlTax/Theorems/Box2.lean, line 564</a></p>
+  <details><summary>Lean statement <code>vijftigste_aandeel</code></summary><pre><code>theorem vijftigste_aandeel :
+    behoortTotAanmerkelijkBelang [{ aandelen := 50, geplaatst := 1000 }] false false ∧
+      ¬ behoortTotAanmerkelijkBelang [{ aandelen := 49, geplaatst := 1000 }] false false ∧
+      Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, 49 * 2000, 0⟩ = 2318.58 ∧
+      Box3.belastingBox3 Box3.p2026Wettekst
+          (Box3.belastbaarInkomenSparenEnBeleggen
+            (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, 49 * 2000, 0⟩)
+            (some (49 * 100)) 0) = 834.6888 ∧
+      belastingAanmerkelijkBelang p2026 (50 * 100) = 1225 ∧
+      belastingAanmerkelijkBelang p2026 (50 * 100) -
+          Box3.belastingBox3 Box3.p2026Wettekst
+            (Box3.belastbaarInkomenSparenEnBeleggen
+              (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, 49 * 2000, 0⟩)
+              (some (49 * 100)) 0) = 390.3112</code></pre></details>
+</article>
+<article class="thm" id="box3_kost_van_beleggingen">
+  <h3>On the box 3 forfait, every extra euro of overige bezittingen above the heffingvrij vermogen costs 2,16 cents a year, whatever it earns; only the tegenbewijsregeling can lower that, when the actual return on all box 3 wealth is below the forfait.</h3>
+  <p>For <code>O ≥ 59.357</code> and <code>S ≥ 0</code> (no bank balances, no debts): box 3 tax on <code>O + S</code> minus box 3 tax on <code>O</code> is <code>2,16% · S</code> = 36% · 6% · S (art. 2.13, 5.2, 5.5; the tegenbewijsregeling of art. 5.25 is not applied).</p>
+  <p class="meta">Rests on art. 2.13, art. 5.25. <a href="../NlTax/Theorems/Box2.lean#L588">NlTax/Theorems/Box2.lean, line 588</a></p>
+  <details><summary>Lean statement <code>box3_kost_van_beleggingen</code></summary><pre><code>theorem box3_kost_van_beleggingen {O S : Euro} (hO : 59357 ≤ O) (hS : 0 ≤ S) :
+    Box3.belastingBox3 Box3.p2026Wettekst
+        (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O + S, 0⟩) -
+      Box3.belastingBox3 Box3.p2026Wettekst
+        (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O, 0⟩) = pct 2.16 * S</code></pre></details>
+</article>
+<article class="thm" id="box2_of_box3_dividendgrens">
+  <h3>Against the box 3 forfait, a holding that pays a dividend of more than about 8,82% of its value costs more tax that year in box 2; below that, box 2 is cheaper (it taxes value growth only at a real or deemed sale).</h3>
+  <p>For a holding worth <code>S ≥ 0</code> paying dividend <code>0 ≤ D ≤ 68.843</code>, held by someone whose other box 3 wealth is overige bezittingen <code>O ≥ 59.357</code> and who has no other box 2 income: <code>T D + box3(O) − box3(O + S) = 24,5% · D − 2,16% · S</code>, so box 2 costs more exactly when <code>D &gt; 108/1225 · S</code> (art. 2.12, 2.13, 2.14 lid 2, 5.2; the box 3 forfait without art. 5.25).</p>
+  <p class="meta">Rests on art. 2.12, art. 5.25. <a href="../NlTax/Theorems/Box2.lean#L604">NlTax/Theorems/Box2.lean, line 604</a></p>
+  <details><summary>Lean statement <code>box2_of_box3_dividendgrens</code></summary><pre><code>theorem box2_of_box3_dividendgrens {D S O : Euro} (hD0 : 0 ≤ D) (hD : D ≤ 68843) (hS : 0 ≤ S)
+    (hO : 59357 ≤ O) :
+    belastingAanmerkelijkBelang p2026 D +
+          Box3.belastingBox3 Box3.p2026Wettekst
+            (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O, 0⟩) -
+        Box3.belastingBox3 Box3.p2026Wettekst
+          (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O + S, 0⟩) =
+        pct 24.5 * D - pct 2.16 * S ∧
+      (Box3.belastingBox3 Box3.p2026Wettekst
+          (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O + S, 0⟩) &lt;
+        belastingAanmerkelijkBelang p2026 D +
+          Box3.belastingBox3 Box3.p2026Wettekst
+            (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O, 0⟩) ↔
+        108 / 1225 * S &lt; D)</code></pre></details>
+</article>
+<article class="thm" id="groei_voor_aanmerkelijk_belang_onbelast">
+  <h3>Growth from before a holding became a substantial interest (e.g.</h3>
+  <p>reached 5%) is not taxed in box 2: the holding enters box 2 at its market value then. For a lot <code>k</code> of shares that becomes box 2 when worth <code>waarde</code> and is later sold for <code>verkoopprijs</code> (no costs): the gain is <code>verkoopprijs − waarde</code>, whatever was paid for it (art. 4.23, 4.19 lid 1, 4.21 lid 2).</p>
+  <p class="meta">Rests on art. 4.23. <a href="../NlTax/Theorems/Box2.lean#L630">NlTax/Theorems/Box2.lean, line 630</a></p>
+  <details><summary>Lean statement <code>groei_voor_aanmerkelijk_belang_onbelast</code></summary><pre><code>theorem groei_voor_aanmerkelijk_belang_onbelast (k : Pakket) (waarde verkoopprijs : Euro)
+    (h : k.aantal ≠ 0) :
+    vervreemdingsvoordeel verkoopprijs
+        ((k.naarAanmerkelijkBelang waarde).verkrijgingsprijsVan k.aantal) =
+      verkoopprijs - waarde</code></pre></details>
+</article>
+<article class="thm" id="verlopen_verlies_vervalt">
+  <h3>A loss whose term has passed is lost for set-off: it reduces nothing.</h3>
+  <p>If every loss <code>v</code> held has <code>v.jaar + termijnVoorwaarts v.jaar</code> before the year, then for income <code>≥ 0</code> nothing is set off and the belastbaar inkomen is the whole income (art. 4.49 lid 1, 4.1). The losses stay on the list, where only the belastingkorting of art. 4.53 can still use them.</p>
+  <p class="meta">Rests on art. 4.49 lid 1, art. 4.53. <a href="../NlTax/Theorems/Box2.lean#L643">NlTax/Theorems/Box2.lean, line 643</a></p>
+  <details><summary>Lean statement <code>verlopen_verlies_vervalt</code></summary><pre><code>theorem verlopen_verlies_vervalt (s : Verliesstand) {inkomen : Euro} (h0 : 0 ≤ inkomen)
+    (h : ∀ v ∈ s.verliezen, v.jaar + termijnVoorwaarts v.jaar &lt; s.jaar + 1) :
+    (verrekenJaar s inkomen).verrekend = 0 ∧
+      (verrekenJaar s inkomen).stand.verliezen = s.verliezen ∧
+      belastbaarInkomen inkomen (verrekenJaar s inkomen).verrekend = inkomen</code></pre></details>
+</article>
+<article class="thm" id="verlies_2019_vervallen_2020_niet">
+  <h3>A 2019 loss can no longer reduce 2026 income, a 2020 loss can.</h3>
+  <p>With 2026 income of € 10.000 and an unused loss of € 10.000: from 2019 (term ended 2025) the 2026 tax is € 2.450, from 2020 (term ends 2026) it is nil (art. 4.49 lid 1, 4.1, 2.12).</p>
+  <p class="meta">Rests on art. 4.49 lid 1. <a href="../NlTax/Theorems/Box2.lean#L654">NlTax/Theorems/Box2.lean, line 654</a></p>
+  <details><summary>Lean statement <code>verlies_2019_vervallen_2020_niet</code></summary><pre><code>theorem verlies_2019_vervallen_2020_niet :
+    belastingAanmerkelijkBelang p2026
+        (belastbaarInkomen 10000 (verrekenJaar ⟨2025, 0, [⟨2019, 10000⟩]⟩ 10000).verrekend) =
+      2450 ∧
+    belastingAanmerkelijkBelang p2026
+        (belastbaarInkomen 10000 (verrekenJaar ⟨2025, 0, [⟨2020, 10000⟩]⟩ 10000).verrekend) =
+      0</code></pre></details>
+</article>
+<article class="thm" id="verlies_2018_overleeft_verlies_2019">
+  <h3>FINDING: a 2018 loss outlives a 2019 loss by two years.</h3>
+  <p>Losses of 2018 and earlier keep nine years (to 2027), later ones six (a 2019 loss to 2025): in 2027 a 2018 loss still sets off € 10.000, in 2026 a 2019 loss sets off nothing (art. 4.49 lid 1; the nine years rest on the MvT, Kamerstuk 35 026, nr. 3, model choice <code>termijnVoorwaarts</code>).</p>
+  <p class="meta">Rests on art. 4.49 lid 1. <a href="../NlTax/Theorems/Box2.lean#L667">NlTax/Theorems/Box2.lean, line 667</a></p>
+  <details><summary>Lean statement <code>verlies_2018_overleeft_verlies_2019</code></summary><pre><code>theorem verlies_2018_overleeft_verlies_2019 :
+    2018 + termijnVoorwaarts 2018 = 2027 ∧ 2019 + termijnVoorwaarts 2019 = 2025 ∧
+      (verrekenJaar ⟨2026, 0, [⟨2018, 10000⟩]⟩ 10000).verrekend = 10000 ∧
+      (verrekenJaar ⟨2025, 0, [⟨2019, 10000⟩]⟩ 10000).verrekend = 0</code></pre></details>
+</article>
+<article class="thm" id="volgorde_bepaalt_wat_vervalt">
+  <h3>The order of set-off decides whether a loss expires.</h3>
+  <p>Losses of € 10.000 from 2017 and 2019, income of € 10.000 in 2025 and in 2026: in the order of Belastingplan 2019 art. XXXVI (2019 first) both are used; oldest first, the 2019 loss would expire after 2025 and 2026 would pay € 2.450 (art. 4.49 lid 1 and 3, art. XXXVI, 2.12). The 2017 loss reaches 2026 only with the nine years of <code>termijnVoorwaarts</code> (model choice, MvT).</p>
+  <p class="meta">Rests on art. 4.49 lid 1. <a href="../NlTax/Theorems/Box2.lean#L678">NlTax/Theorems/Box2.lean, line 678</a></p>
+  <details><summary>Lean statement <code>volgorde_bepaalt_wat_vervalt</code></summary><pre><code>theorem volgorde_bepaalt_wat_vervalt :
+    voegVerliesToe ⟨2019, 10000⟩ [⟨2017, 10000⟩] = [⟨2019, 10000⟩, ⟨2017, 10000⟩] ∧
+      (verrekenJaren ⟨2024, 0, [⟨2019, 10000⟩, ⟨2017, 10000⟩]⟩ [10000, 10000]).map
+          Jaarverrekening.verrekend = [10000, 10000] ∧
+      (verrekenJaren ⟨2024, 0, [⟨2017, 10000⟩, ⟨2019, 10000⟩]⟩ [10000, 10000]).map
+          Jaarverrekening.verrekend = [10000, 0] ∧
+      belastingAanmerkelijkBelang p2026 (belastbaarInkomen 10000
+          (verrekenJaar (verrekenJaar ⟨2024, 0, [⟨2017, 10000⟩, ⟨2019, 10000⟩]⟩ 10000).stand
+            10000).verrekend) = 2450</code></pre></details>
+</article>
+<article class="thm" id="verlies_een_jaar_terug">
+  <h3>A loss goes back one year only: what it takes back is at most the belastbaar inkomen of the year just before, whatever earlier years earned.</h3>
+  <p>For income <code>x₁ ≥ 0</code> in one year and a loss <code>x₂ &lt; 0</code> the next: the carry-back is <code>min (−x₂) (x₁ − losses set off in that year)</code> (art. 4.49 lid 1, 4.1).</p>
+  <p class="meta">Rests on art. 4.49 lid 1. <a href="../NlTax/Theorems/Box2.lean#L693">NlTax/Theorems/Box2.lean, line 693</a></p>
+  <details><summary>Lean statement <code>verlies_een_jaar_terug</code></summary><pre><code>theorem verlies_een_jaar_terug (s : Verliesstand) {x₁ x₂ : Euro} (h1 : 0 ≤ x₁) (h2 : x₂ &lt; 0) :
+    (verrekenJaar (verrekenJaar s x₁).stand x₂).achterwaarts =
+      min (-x₂) (belastbaarInkomen x₁ (verrekenJaar s x₁).verrekend)</code></pre></details>
+</article>
+<article class="thm" id="tweede_verliesjaar_niet_terug">
+  <h3>A loss right after another loss year cannot go back at all.</h3>
+  <p>For <code>x₁ &lt; 0</code> and <code>x₂ &lt; 0</code> in two consecutive years: the carry-back of the second is nil (art. 4.49 lid 1).</p>
+  <p class="meta">Rests on art. 4.49 lid 1. <a href="../NlTax/Theorems/Box2.lean#L701">NlTax/Theorems/Box2.lean, line 701</a></p>
+  <details><summary>Lean statement <code>tweede_verliesjaar_niet_terug</code></summary><pre><code>theorem tweede_verliesjaar_niet_terug (s : Verliesstand) {x₁ x₂ : Euro} (h1 : x₁ &lt; 0)
+    (h2 : x₂ &lt; 0) :
+    (verrekenJaar (verrekenJaar s x₁).stand x₂).achterwaarts = 0</code></pre></details>
+</article>
+<article class="thm" id="belastingkorting_termijn">
+  <h3>The belastingkorting for a leftover loss is gone if the conversion comes more than nine years after the loss.</h3>
+  <p>The last year of use is at most loss year + 9, and it falls before the year of conversion exactly when the conversion is later than loss year + 9 (art. 4.53 lid 4).</p>
+  <p class="meta">Rests on art. 4.53 lid 4. <a href="../NlTax/Theorems/Box2.lean#L711">NlTax/Theorems/Box2.lean, line 711</a></p>
+  <details><summary>Lean statement <code>belastingkorting_termijn</code></summary><pre><code>theorem belastingkorting_termijn (omzettingsjaar verliesjaar : ℕ) :
+    laatsteJaarBelastingkorting omzettingsjaar verliesjaar ≤ verliesjaar + 9 ∧
+      (laatsteJaarBelastingkorting omzettingsjaar verliesjaar &lt; omzettingsjaar ↔
+        verliesjaar + 9 &lt; omzettingsjaar)</code></pre></details>
+</article>
+<article class="thm" id="verrekening_tegenover_belastingkorting">
+  <h3>A loss set off against box 2 income above € 68.843 saves 31%; turned into the belastingkorting in 2026 it is at most 24,5% of the loss, the same as set off against income up to € 68.843.</h3>
+  <p>For a loss <code>L ≥ 0</code> and income <code>x</code> with <code>x − L &gt; 68.843</code>: <code>T x − T(x − L) = 31% · L</code>, and the belastingkorting is <code>24,5% · L</code> (art. 2.12, 4.49, 4.53 lid 2; first bracket: <code>marginaal_tarief_eerste_schijf</code>). The korting reduces only box 1 tax (art. 2.11a), so it is worth less when that tax is too small in the years of art. 4.53 lid 4.</p>
+  <p class="meta">Rests on art. 2.12, art. 2.11a, art. 4.53 lid 4. <a href="../NlTax/Theorems/Box2.lean#L724">NlTax/Theorems/Box2.lean, line 724</a></p>
+  <details><summary>Lean statement <code>verrekening_tegenover_belastingkorting</code></summary><pre><code>theorem verrekening_tegenover_belastingkorting {x L : Euro} (hL : 0 ≤ L) (h : 68843 &lt; x - L) :
+    belastingAanmerkelijkBelang p2026 x - belastingAanmerkelijkBelang p2026 (x - L) =
+        pct 31 * L ∧
+      belastingkortingVerlies p2026 L = pct 24.5 * L</code></pre></details>
 </article>
 </section>
 <section class="box" id="box3">
@@ -3511,7 +3833,7 @@ lid 3, art. 10.6b lid 2. <a href="../NlTax/Theorems/Indexatie.lean#L506">NlTax/T
 </section>
 
   <footer>
-    <p>300 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
+    <p>334 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
     The README lists where the model departs from the law. This is not tax advice, and the
     Wet werkelijk rendement box 3 is adopted but not in force.</p>
   </footer>

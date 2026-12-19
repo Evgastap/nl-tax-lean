@@ -1,7 +1,7 @@
 # nl-tax-lean
 
-A Lean 4 model of Dutch income tax box 1 and box 3 for tax year 2026, with machine-checked
-theorems about its cliffs and edge cases. Wages, profit and pensions go in as amounts.
+A Lean 4 model of Dutch income tax boxes 1, 2 and 3 for tax year 2026, with machine-checked
+theorems about its cliffs and edge cases. Wages, profit, pensions and dividends go in as amounts.
 
 Every definition cites the article it encodes, or is marked as a helper or modelling choice:
 
@@ -21,7 +21,8 @@ Status on 19 December 2026: a local draft. Nothing is published, and this is not
 ## What the theorems show
 
 A selection. Figures are exact 2026 amounts for one person, rounded to cents, without toeslagen.
-Box 3 figures use the 1.37% bank rate.
+Box 3 figures use the 1.37% bank rate. Box 2 and box 3 figures are before credits, and the box 2 ones
+assume no personal deductions or earlier losses.
 
 - **An employee's top marginal rate is 56.01%, not 49.50%.** Under AOW age with only a wage, each
   euro from €78,426 to €132,919.19 costs 49.50% tax plus 6.51% of lost arbeidskorting, and no wage
@@ -62,6 +63,24 @@ Box 3 figures use the 1.37% bank rate.
   in full once it is worth more than €8,904. For a single person whose other box 3 wealth is
   €59,357 or more in investments, going from €8,904 to €8,905 costs €192
   (`uitvaartverzekering_klif_2026`).
+- **The box 2 table drops too, so some partners have no cheapest split.** Kolom III prints €16,866
+  where 24.5% of €68,843 is €16,866.535, so €68,844 of box 2 income is taxed €0.225 less than
+  €68,843 (`belasting_niet_monotoon`). Full-year partners may split their joint box 2 income in any
+  ratio. If it is above €68,843 and at most €137,686, every split can be beaten by another
+  (`geen_goedkoopste_verdeling`). In whole euros the cheapest split gives one partner €68,844
+  (`goedkoopste_verdeling_hele_euro`).
+- **Splitting box 2 saves partners at most €4,475.33** against one of them taking it all
+  (`partnerbesparing_hoogstens`). The equal split, which applies when they choose none, can cost
+  up to about half a euro more than two singles (`gelijke_verdeling_duurder_iff`). €68,844 and nil
+  pay €0.47 more (`gelijke_verdeling_duurder_voorbeeld`).
+- **One share can move a holding from box 3 to box 2.** Take a company with 1,000 shares of €2,000
+  that each pay €100 and keep their value. For a holder with nothing else, 49 shares cost €834.69 in
+  box 3. With 50 shares (5%) the dividend costs €1,225 in box 2 (`vijftigste_aandeel`). Both are
+  before credits, and with nothing else the algemene heffingskorting would cover either one.
+- **A high dividend makes box 2 dearer than the box 3 forfait.** Take someone whose other box 3
+  wealth is €59,357 or more in investments, and whose only box 2 income is a dividend of at most
+  €68,843. Box 2 costs more in a year once the dividend is above about 8.82% of the holding's value
+  (`box2_of_box3_dividendgrens`).
 - **The Wet werkelijk rendement taxes a gain followed by an equal loss**, if the gain is above
   €1,800, because losses only carry forward, and only above €500 (`gain_then_loss_pays_tax`).
   €18,000 in one year costs €5,751; €1,800 a year for ten years costs nothing (`bunching_examples`).
@@ -74,11 +93,12 @@ Box 3 figures use the 1.37% bank rate.
 | Premie volksverzekeringen | Wfsv art. 7, 8, 10, 11; Regeling Wfsv art. 2.4-2.7 | `Box1/Tarief.lean` |
 | Own home, repayment curve, reserve | Afdeling 3.6, 3.6a | `Box1/EigenWoning.lean` |
 | Credits, their split and cap | Hoofdstuk 8; Wfsv art. 9, 12 | `Heffingskortingen.lean` |
+| Box 2: the 5% test, benefits, disposals, losses, rate | Hoofdstuk 4 in part, art. 2.12, 2.17 lid 5 b | `Box2/AanmerkelijkBelang.lean` |
 | Box 3 forfait, exemptions, arbitrage, let homes | Afdeling 5.1-5.5, art. 2.13, 2.17; UB IB 2001 art. 17a, 17b | `Box3/Forfaitair.lean` |
 | Tegenbewijsregeling | Art. 5.25-5.32a | `Box3/Tegenbewijs.lean` |
 | Wet werkelijk rendement (not in force) | Kamerstuk 36 748, 37 053, 37 022 art. LXIA | `Box3/WerkelijkRendement.lean` |
-| Assessment for one taxpayer | Art. 2.7, 2.14 lid 3 a, 2.18, 3.1, 6.2, 8.8 | `Inkomstenbelasting.lean` |
-| Indexation check of the 2026 figures | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
+| Assessment for one taxpayer | Art. 2.7, 2.12, 2.14 lid 3 a, 2.18, 3.1, 4.1, 6.2, 8.8 | `Inkomstenbelasting.lean` |
+| Indexation check of the 2026 figures, except box 2 | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
 
 Results are in `NlTax/Theorems/`, examples and tables in `NlTax/Tests/`. 2025 is there for
 comparison. We found no Staatsblad publication of the adopted 2027 figures by 19 December, so only
@@ -130,6 +150,13 @@ The tests record each gap, and the cause where one was found.
 - For a let home the Belastingdienst's test ("10% of meer lager") is stricter than the statute's
   ("ten minste 10% hoger") between 90% and 90.9% of the table value
   (`marktwaardeplafond_strenger_bij_belastingdienst`).
+- Fiscale informatie 2026 has an example of a box 2 loss from 2024, turned into a belastingkorting in
+  2026. One chapter lets it be used until 2032. Another says 2033, but sets it off against 2024
+  first. Art. 4.53 lid 4 gives 2026 to 2033.
+- The Belastingdienst's 2027 box 2 example uses €16,178 as the tax on the first €68,843. In art. 2.12
+  the adopted 2027 text changes only the rates. Read literally, kolom III stays €16,866 and the tax
+  jumps by €687.90 just above €68,843. The model has no 2027 box 2 table, only a test of this
+  example.
 - Fiscale informatie 2026 lets mortgage arrears from 2022, caused by a mistake, be made up until
   1 January 2026. Art. 3.119e lid 2 b says 31 December 2024.
 
@@ -155,12 +182,20 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
 - Peildatumarbitrage (art. 5.24) is capped at what was moved and came back, and borrowed money comes
   off the bank balance, as the explanatory memorandum and the Belastingdienst describe.
 - At a 0% rate the formula of art. 3.119c is 0/0, so the model uses its limit, a linear schedule.
+- In box 2, partners split one joint sum, as the return form does. Shares and options are tested
+  apart for the 5% line. A relative's interest counts under art. 4.10 only if it passes the 5% test
+  itself. Losses from 2018 and earlier keep nine years. The explanatory memorandum and the
+  Belastingdienst say so, but we found no article that does. A loss past its term stays on the list,
+  because art. 4.53 can still turn it into a credit.
 - For werkelijk rendement the model keeps the nil floor on negative income that the adopted art. 2.13
   dropped, and does not index the €1,800 and €500.
 
 ## Out of scope, and why
 
-- **Box 2 and the rest of box 1.** Profit, wages, pensions and box 2 income and tax are inputs.
+- **The rest of box 1.** Profit, wages and pensions are inputs.
+- **Parts of box 2:** emigration, share mergers and the dividend tax credit. What counts as a
+  disposal, market values and which debts count are inputs. The whole assessment takes box 2 income
+  as one amount. The box 2 rules that are in scope but not modelled are under "Coverage".
 - **Non-residents and part-year residence** (apart from box 3 proration), double-tax relief, te
   conserveren inkomen.
 - **Questions of fact:** main residence, whether a loan qualifies, who is a partner, what is a
@@ -173,7 +208,7 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
 
 ## Coverage
 
-The coverage table in [docs/coverage.md](docs/coverage.md) has 282 rows, one per article or group of leden: 167 covered, 7 partial, 1 missing and 107 out of scope (facts, procedure, valuation, box 2, cross-border, debts from before 2013).
+The coverage table in [docs/coverage.md](docs/coverage.md) has 380 rows, one per article or group of leden: 198 covered, 9 partial, 24 missing and 149 out of scope (facts, procedure, valuation, cross-border, debts from before 2013).
 
 Partial, all small:
 
@@ -184,13 +219,26 @@ Partial, all small:
 - mid-year values of let homes in the tegenbewijs (5.31 lid 4-5)
 - prepaid interest in the year of death (3.120 lid 4)
 - a home sold during a payment postponement (3.119e lid 5)
+- a sale of part of the rights in a share (4.19 lid 1)
+- the box 2 loss credit in the year of death (4.53 lid 4)
 
-Missing: an aflossingsstand used by the partner (3.119d lid 4).
+Missing: an aflossingsstand used by the partner (3.119d lid 4), and 23 box 2 rows, each a few
+definitions:
+
+- taking the loss credit of art. 4.53 off the box 1 tax (2.11a lid 1-2)
+- the 5% test on profit-sharing certificates, cooperatives and other bodies (4.6 c-f)
+- the forfait for investment companies (4.14 lid 1-3 and 9, 4.16 lid 7, 4.27, 10.6ter lid 1)
+- bonus shares (4.13 lid 1 e and lid 2, 4.26)
+- instalment prices, later price changes and options (4.28 to 4.32)
+- dividends, losses and the loss credit after a death (4.12a, 4.49 lid 4, 4.53 lid 5)
+- excessive borrowing through a partnership or with a part-year partner (4.14a lid 7, 4.14b lid 6)
+- prepaid interest (4.45)
+- rare cases (4.17a lid 13, 4.24a, 4.33a, 4.34 lid 4-5)
 
 Covered means a module has the rule. The whole assessment does not apply every one. See "Out of scope, and why" above.
 
-On 19 December 2026 the audit counts 566 definitions and fields and 611 theorems and lemmas, 300 of
-them on the walkthrough page. The tests hold 413 facts.
+On 19 December 2026 the audit counts 661 definitions and fields and 674 theorems and lemmas, 334 of
+them on the walkthrough page. The tests hold 461 facts.
 
 ## Build
 

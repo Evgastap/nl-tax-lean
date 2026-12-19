@@ -42,6 +42,9 @@ SECTIONS = [
     ("Eigenwoningschuld", "Home debt over the years",
      "Art. 3.119a to 3.119e: the repayment curve across refinancing, the aflossingsstand, the "
      "eigenwoningreserve and what happens when a debt falls behind its curve."),
+    ("Box2", "Box 2: aanmerkelijk belang",
+     "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
+     "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),
     ("Box3", "Box 3 in 2026",
      "Hoofdstuk 5 as it applies to 2026: the deemed return and the tegenbewijsregeling of "
      "art. 5.25."),
@@ -260,8 +263,8 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nl-tax-lean: Dutch box 1 and box 3 in Lean 4</title>
-<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax box 1 and box 3 for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
+<title>nl-tax-lean: Dutch boxes 1, 2 and 3 in Lean 4</title>
+<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax boxes 1, 2 and 3 for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
 <style>
 :root {{
   color-scheme: light;

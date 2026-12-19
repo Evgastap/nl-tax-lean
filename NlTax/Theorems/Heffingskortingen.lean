@@ -391,6 +391,7 @@ lemma due_only_box1_income (x w : Euro) (s : AowStatus) (r : Bool) :
   have hb3t : Box3.belastingBox3 Box3.p2026Wettekst 0 = 0 := by decide +kernel
   rw [Inkomstenbelasting.verschuldigd, verschuldigd_eq]
   simp only [Inkomstenbelasting.inkomenAanmerkelijkBelangNaAftrek_of_zero,
+    Inkomstenbelasting.belastingAanmerkelijkBelang_of_zero,
     Inkomstenbelasting.gecombineerdeInkomensheffing, Inkomstenbelasting.heffingBox1,
     Inkomstenbelasting.belastingSparenEnBeleggen,
     Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen,

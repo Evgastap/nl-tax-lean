@@ -1,11 +1,12 @@
 import NlTax.Box1.Tarief
 import NlTax.Box1.EigenWoning
 import NlTax.Heffingskortingen
+import NlTax.Box2.AanmerkelijkBelang
 import NlTax.Box3.Forfaitair
 import NlTax.Box3.Tegenbewijs
 
 /-!
-# The whole assessment for one taxpayer (art. 2.7, 2.18, 3.1, 6.2, 8.8)
+# The whole assessment for one taxpayer (art. 2.7, 2.12, 2.18, 3.1, 4.1, 6.2, 8.8)
 
 In this file
 * `Jaar`, the parameters of every module for one year: `jaar2026` (box 3 as in the statute text),
@@ -19,18 +20,24 @@ In this file
   2. box 1 tax with the correction of art. 2.10 lid 2, plus the premie volksverzekeringen (Wfsv);
   3. box 3 income (art. 5.1, 5.25) after the rest of the persoonsgebonden aftrek (art. 6.2
      lid 2), and its tax (art. 2.13);
-  4. the verzamelinkomen (art. 2.18), with box 2 income after what is still left of the
-     persoonsgebonden aftrek (art. 6.2 lid 3);
-  5. the credits (hoofdstuk 8) on the verzamelinkomen and arbeidsinkomen, capped by the total
+  4. box 2 income after what is still left of the persoonsgebonden aftrek (art. 4.12, 6.2
+     lid 3), the loss set-off of the year (art. 4.1, 4.49) and the box 2 tax (art. 2.12);
+  5. the verzamelinkomen (art. 2.18), with the box 2 income after the aftrek and before the
+     losses;
+  6. the credits (hoofdstuk 8) on the verzamelinkomen and arbeidsinkomen, capped by the total
      levy (art. 8.8), and what is due (art. 2.7 with Wfsv art. 9).
 * Art. 2.14 lid 3 a: home debt that is not eigenwoningschuld moves to box 3
   (`Aangifte.metSchuldEigenWoningInBox3`).
 * Results: the credit and tariff modules agree on the rates they both carry; the persoonsgebonden
-  aftrek is used at most once over the three boxes; moving home debt to box 3 leaves box 1 alone
-  and changes nothing while the debts stay under the box 3 threshold.
+  aftrek is used at most once over the three boxes; the box 2 tax of the official 2026 example;
+  moving home debt to box 3 leaves box 1 alone and changes nothing while the debts stay under the
+  box 3 threshold.
 
 Left out
-* Box 2: its income and tax are inputs (art. 2.12 and 4.1 are not modelled).
+* Box 2 benefits: the caller passes the income before the aftrek (reguliere voordelen minus
+  costs plus vervreemdingsvoordelen), worked out with `NlTax.Box2`, and for a partner his share
+  of the joint sum (art. 2.17 lid 5 b). The belastingkorting voor verlies (art. 4.53) and the
+  dividend tax as a voorheffing (art. 9.2) are not in the assessment.
 * The partner allocation of art. 2.17: the caller passes each partner's own amounts.
 * The payout of art. 8.9, part-year residence and insurance, double-tax relief, te conserveren
   inkomen (art. 2.18, 6.2 lid 4) and the assessment thresholds of art. 9.4.
@@ -53,12 +60,15 @@ structure Jaar where
   eigenWoning : EigenWoning.Parameters
   /-- Tax credits. -/
   kortingen : Heffingskortingen.Parameters
+  /-- Box 2 table (art. 2.12) and the amount of art. 4.14a and 4.14b. -/
+  box2 : Box2.Parameters
   /-- Box 3 percentages, threshold, heffingvrij vermogen and rate. -/
   box3 : Box3.Parameters
 
 attribute [modelkeuze "box 1-parameters van het jaar"] Jaar.box1
 attribute [modelkeuze "eigenwoningparameters van het jaar"] Jaar.eigenWoning
 attribute [modelkeuze "heffingskortingparameters van het jaar"] Jaar.kortingen
+attribute [modelkeuze "box 2-parameters van het jaar"] Jaar.box2
 attribute [modelkeuze "box 3-parameters van het jaar"] Jaar.box3
 
 /-- 2026, with the box 3 percentages of the statute text as it applies to 2026 today
@@ -69,6 +79,7 @@ def jaar2026 : Jaar where
   box1 := Box1.jaar2026
   eigenWoning := EigenWoning.p2026
   kortingen := Heffingskortingen.p2026
+  box2 := Box2.p2026
   box3 := Box3.p2026Wettekst
 
 /-- 2026 with the Belastingdienst's provisional box 3 percentages (1,28% / 6% / 2,70%). -/
@@ -77,13 +88,15 @@ def jaar2026Voorlopig : Jaar := { jaar2026 with box3 := Box3.p2026Voorlopig }
 
 /-- 2025, all figures law: the 2025 tables and premium percentages (`Box1.jaar2025`), the
 own-home figures of the text in force on 1 January 2025 (`EigenWoning.p2025`), the 2025 credits
-(`Heffingskortingen.p2025`) and the final 2025 box 3 figures (`Box3.p2025`: 1,37% / 5,88% /
-2,70%, € 57.684). For comparison with 2026; the model year is 2026. -/
+(`Heffingskortingen.p2025`), the 2025 box 2 table (`Box2.p2025`: 24,5% up to € 67.804) and the
+final 2025 box 3 figures (`Box3.p2025`: 1,37% / 5,88% / 2,70%, € 57.684). For comparison with
+2026; the model year is 2026. -/
 @[modelkeuze "parameters 2025 van alle modules; alle cijfers zijn wet"]
 def jaar2025 : Jaar where
   box1 := Box1.jaar2025
   eigenWoning := EigenWoning.p2025
   kortingen := Heffingskortingen.p2025
+  box2 := Box2.p2025
   box3 := Box3.p2025
 
 /-- The AOW position as the tariff module needs it (month of reaching the AOW age), from the
@@ -96,7 +109,7 @@ def aowPositie : Heffingskortingen.AowStatus → Box1.AowPositie
   | .bereiktVoorHetJaar => .erboven
 
 /-- What one taxpayer brings to the assessment. Amounts that other parts of the law determine
-(wages, profit, WOZ value, deductible interest, box 2) are inputs. -/
+(wages, profit, WOZ value, deductible interest, the box 2 benefits) are inputs. -/
 @[modelkeuze "invoer van één belastingplichtige; bedragen buiten het model zijn invoer"]
 structure Aangifte where
   /-- Born before 1 January 1946 (art. 2.10a, Wfsv art. 8 lid 3). -/
@@ -126,10 +139,15 @@ structure Aangifte where
   terbeschikkingstellingsvrijstelling : Euro := 0
   /-- Resultaat uit werkzaamheden (condition of art. 2.10 lid 3 c). -/
   resultaatUitWerkzaamheden : Euro := 0
-  /-- Inkomen uit aanmerkelijk belang (box 2), an input. -/
+  /-- Inkomen uit aanmerkelijk belang before the persoonsgebonden aftrek: reguliere voordelen
+  minus aftrekbare kosten plus vervreemdingsvoordelen (art. 4.12 a and b,
+  `Box2.Voordelen.inkomenVoorPersoonsgebondenAftrek`); for a partner his share of the joint sum
+  (art. 2.17 lid 5 b, `Box2.toegerekendInkomen`). Negative for a loss; nil means no box 2. -/
   inkomenAanmerkelijkBelang : Euro := 0
-  /-- Tax on box 2, an input (art. 2.12 is not modelled). -/
-  belastingAanmerkelijkBelang : Euro := 0
+  /-- The box 2 loss position at the end of the year before (`Box2.Verliesstand`): that year,
+  its income still open to a carry-back, and the unused losses in the order of set-off. The
+  default has no losses; its year (2025) only matters for losses in the list. -/
+  verliezenAanmerkelijkBelang : Box2.Verliesstand := ⟨2025, 0, []⟩
   /-- Box 3 wealth on 1 January, after exemptions. -/
   vermogen : Box3.Vermogen := ⟨0, 0, 0⟩
   /-- Actual box 3 return when the taxpayer invokes the tegenbewijsregeling (art. 5.25). -/
@@ -159,8 +177,8 @@ attribute [artikel "Wet IB 2001" "2.10 lid 3 b"] Aangifte.mkbWinstvrijstelling
   Aangifte.winstNaOndernemersaftrek
 attribute [artikel "Wet IB 2001" "2.10 lid 3 c"] Aangifte.terbeschikkingstellingsvrijstelling
   Aangifte.resultaatUitWerkzaamheden
-attribute [artikel "Wet IB 2001" "4.12"] Aangifte.inkomenAanmerkelijkBelang
-attribute [artikel "Wet IB 2001" "2.12"] Aangifte.belastingAanmerkelijkBelang
+attribute [artikel "Wet IB 2001" "4.12 a en b, 2.17 lid 5 b"] Aangifte.inkomenAanmerkelijkBelang
+attribute [artikel "Wet IB 2001" "4.47, 4.49 lid 1 en 3"] Aangifte.verliezenAanmerkelijkBelang
 attribute [artikel "Wet IB 2001" "5.3"] Aangifte.vermogen
 attribute [artikel "Wet IB 2001" "5.25"] Aangifte.werkelijkRendement
 attribute [artikel "Wet IB 2001" "8.14a lid 1 en 3"] Aangifte.iackRecht
@@ -240,12 +258,12 @@ def belastbaarInkomenSparenEnBeleggen : Euro :=
 def belastingSparenEnBeleggen : Euro :=
   Box3.belastingBox3 j.box3 (belastbaarInkomenSparenEnBeleggen j a)
 
-/-! ## Art. 6.2 lid 3: the rest of the persoonsgebonden aftrek reduces box 2 income
+/-! ## Box 2: the rest of the persoonsgebonden aftrek, the losses and the tax
 
 What box 1 and box 3 cannot absorb reduces the box 2 income (art. 6.2 lid 3, art. 4.12), and so
-the verzamelinkomen. `Aangifte.inkomenAanmerkelijkBelang` is the box 2 income BEFORE the aftrek;
-`Aangifte.belastingAanmerkelijkBelang` stays an input, which the caller computes on
-`inkomenAanmerkelijkBelangNaAftrek`. -/
+the verzamelinkomen. `Aangifte.inkomenAanmerkelijkBelang` is the box 2 income BEFORE the aftrek.
+The earlier losses then give the belastbaar inkomen (art. 4.1), taxed by the table of art. 2.12;
+they do not lower the verzamelinkomen. -/
 
 /-- The part of the persoonsgebonden aftrek that box 3 absorbs: box 3 income before the aftrek
 minus the belastbaar inkomen uit sparen en beleggen after it.
@@ -273,12 +291,11 @@ def restantPersoonsgebondenAftrek : Euro :=
 «Voorzover de persoonsgebonden aftrek het inkomen uit werk en woning en het belastbaar inkomen uit
 sparen en beleggen van het kalenderjaar niet vermindert, vermindert de aftrek het inkomen uit
 aanmerkelijk belang van het jaar, maar niet verder dan tot nihil.»
-The same form as `persoonsgebondenAftrekBox1` (art. 6.2 lid 1): the rest, but no more than the
-box 2 income, and nothing when that income is nil or negative. Te conserveren inkomen (lid 4) is
-left out. -/
+The rule of the box 2 module (`Box2.persoonsgebondenAftrekBox2`) on what box 1 and box 3 left:
+the rest, but no more than the box 2 income, and nothing when that income is nil or negative. -/
 @[artikel "Wet IB 2001" "6.2 lid 3"]
 def persoonsgebondenAftrekAanmerkelijkBelang : Euro :=
-  min (restantPersoonsgebondenAftrek j a) (max 0 a.inkomenAanmerkelijkBelang)
+  Box2.persoonsgebondenAftrekBox2 (restantPersoonsgebondenAftrek j a) a.inkomenAanmerkelijkBelang
 
 /-- Inkomen uit aanmerkelijk belang after the persoonsgebonden aftrek.
 
@@ -289,6 +306,34 @@ aftrek (onderdelen a and b), minus the part of art. 6.2 lid 3. -/
 @[artikel "Wet IB 2001" "4.12, 6.2 lid 3"]
 def inkomenAanmerkelijkBelangNaAftrek : Euro :=
   a.inkomenAanmerkelijkBelang - persoonsgebondenAftrekAanmerkelijkBelang j a
+
+/-- The loss set-off of the year (`Box2.verrekenJaar`) on the box 2 income after the aftrek.
+
+Art. 4.49 lid 1: «Het verlies uit aanmerkelijk belang wordt verrekend met de inkomens uit
+aanmerkelijk belang van het voorafgaande kalenderjaar en de zes volgende kalenderjaren.» Lid 3:
+«De verrekening vindt plaats in de volgorde waarin de verliezen zijn ontstaan en de inkomens zijn
+genoten.» A positive income takes the earlier losses in order; a negative one is a new loss
+(art. 4.47), carried back first. `.stand` is the position for the next year; the carry-back
+(`.achterwaarts`) reduces last year's assessment, not this one. -/
+@[artikel "Wet IB 2001" "4.47, 4.49 lid 1 en 3"]
+def verliesverrekeningAanmerkelijkBelang : Box2.Jaarverrekening :=
+  Box2.verrekenJaar a.verliezenAanmerkelijkBelang (inkomenAanmerkelijkBelangNaAftrek j a)
+
+/-- «Belastbaar inkomen uit aanmerkelijk belang is het inkomen uit aanmerkelijk belang
+verminderd met de te verrekenen verliezen uit aanmerkelijk belang (afdeling 4.10).» The income
+after the aftrek minus the losses used this year. -/
+@[artikel "Wet IB 2001" "4.1"]
+def belastbaarInkomenAanmerkelijkBelang : Euro :=
+  Box2.belastbaarInkomen (inkomenAanmerkelijkBelangNaAftrek j a)
+    (verliesverrekeningAanmerkelijkBelang j a).verrekend
+
+/-- «De belasting op het belastbare inkomen uit aanmerkelijk belang (afdeling 4.1 respectievelijk
+afdeling 7.3) wordt bepaald aan de hand van de volgende tabel.» The table of the year
+(`Box2.belastingAanmerkelijkBelang`, nil for a belastbaar inkomen of nil or less) on the
+belastbaar inkomen uit aanmerkelijk belang. -/
+@[artikel "Wet IB 2001" "2.12"]
+def belastingAanmerkelijkBelang : Euro :=
+  Box2.belastingAanmerkelijkBelang j.box2 (belastbaarInkomenAanmerkelijkBelang j a)
 
 /-- «Verzamelinkomen is het gezamenlijke bedrag van: a. het inkomen uit werk en woning; b. het
 inkomen uit aanmerkelijk belang en c. het belastbare inkomen uit sparen en beleggen, verminderd
@@ -303,7 +348,7 @@ def verzamelinkomen : Euro :=
 volksverzekeringen, before credits. -/
 @[artikel "Wet IB 2001" "8.1 lid 1 b, 2.7 lid 1"]
 def gecombineerdeInkomensheffing : Euro :=
-  heffingBox1 j a + a.belastingAanmerkelijkBelang + belastingSparenEnBeleggen j a
+  heffingBox1 j a + belastingAanmerkelijkBelang j a + belastingSparenEnBeleggen j a
 
 /-- The taxpayer as the credit module sees him. -/
 @[modelkeuze "koppeling van de aangifte aan de invoer van hoofdstuk 8"]
@@ -381,8 +426,38 @@ lemma persoonsgebondenAftrekAanmerkelijkBelang_bounds :
 persoonsgebonden aftrek (art. 2.18, 6.2 lid 3). -/
 @[simp] lemma inkomenAanmerkelijkBelangNaAftrek_of_zero (h : a.inkomenAanmerkelijkBelang = 0) :
     inkomenAanmerkelijkBelangNaAftrek j a = 0 := by
-  simp [inkomenAanmerkelijkBelangNaAftrek, persoonsgebondenAftrekAanmerkelijkBelang, h,
-    restantPersoonsgebondenAftrek_nonneg]
+  simp [inkomenAanmerkelijkBelangNaAftrek, persoonsgebondenAftrekAanmerkelijkBelang,
+    Box2.persoonsgebondenAftrekBox2, h, restantPersoonsgebondenAftrek_nonneg]
+
+/-- The losses used in a year add up to nil or more: only positive parts are taken (art. 4.49). -/
+lemma verrekend_nonneg (s : Box2.Verliesstand) (x : Euro) :
+    0 ≤ (Box2.verrekenJaar s x).verrekend := by
+  have key : ∀ (jaar : ℕ) (l : List Box2.Verlies) (r : Euro),
+      0 ≤ Box2.som (Box2.verrekenMetVerliezen jaar r l).1 := by
+    intro jaar l
+    induction l with
+    | nil => intro r; simp [Box2.verrekenMetVerliezen, Box2.som]
+    | cons v rest ih =>
+      intro r
+      have h1 := ih (r - min r v.bedrag)
+      have h2 := ih r
+      simp only [Box2.verrekenMetVerliezen]
+      split_ifs <;> simp only [Box2.som, List.map_append, List.sum_append, List.map_cons,
+        List.map_nil, List.sum_cons, List.sum_nil, zero_add] at h1 h2 ⊢ <;> linarith
+  unfold Box2.verrekenJaar Box2.Jaarverrekening.verrekend
+  split_ifs
+  · exact key _ _ _
+  · simp [Box2.som]
+
+/-- Without box 2 income the box 2 tax is nil, whatever the persoonsgebonden aftrek and the
+losses carried forward (art. 2.12, 4.1, 6.2 lid 3). -/
+@[simp] lemma belastingAanmerkelijkBelang_of_zero (h : a.inkomenAanmerkelijkBelang = 0) :
+    belastingAanmerkelijkBelang j a = 0 := by
+  have hv := verrekend_nonneg a.verliezenAanmerkelijkBelang (inkomenAanmerkelijkBelangNaAftrek j a)
+  unfold belastingAanmerkelijkBelang belastbaarInkomenAanmerkelijkBelang Box2.belastbaarInkomen
+    verliesverrekeningAanmerkelijkBelang
+  rw [inkomenAanmerkelijkBelangNaAftrek_of_zero j a h] at hv ⊢
+  exact ite_eq_left (by linarith)
 
 /-- The verzamelinkomen is box 1 plus box 2 plus box 3 income minus the part of the
 persoonsgebonden aftrek that box 2 absorbs (art. 2.18, 6.2 lid 3). -/
@@ -496,6 +571,34 @@ theorem verzamelinkomen_box2_voorbeeld :
       verzamelinkomen jaar2026 t = 60000 ∧
       Heffingskortingen.algemeneHeffingskorting jaar2026.kortingen
         (persoon jaar2026 t).verzamelinkomen = 1178.70928 := by
+  decide +kernel
+
+/-! ## Box 2 tax in the assessment: examples -/
+
+/-- The Belastingdienst's 2026 example through the whole assessment: € 70.000 of dividend and
+nothing else gives € 17.224,67 of box 2 tax; the page prints € 17.224, rounded down (art. 2.12,
+4.1, 4.12; box2-testcases B01). -/
+theorem belastingAanmerkelijkBelang_b01 :
+    let t : Aangifte :=
+      { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, inkomenAanmerkelijkBelang := 70000 }
+    belastingAanmerkelijkBelang jaar2026 t = 17224.67 ∧
+      heleEuroOmlaag (belastingAanmerkelijkBelang jaar2026 t) = 17224 := by
+  decide +kernel
+
+/-- The persoonsgebonden aftrek and an earlier loss both lower the box 2 tax, but only the aftrek
+lowers the verzamelinkomen. In `verzamelinkomen_box2_voorbeeld` the tax is 24,5% of the € 60.000
+left after the aftrek, € 14.700, not € 26.524,67. € 70.000 of box 2 income with a € 10.000 loss
+of 2023 is also taxed as € 60.000, while the verzamelinkomen stays € 70.000 (art. 2.12, 2.18
+b, 4.1, 4.49, 6.2 lid 3; 2026 figures). Model numbers, not an official example. -/
+theorem belastingAanmerkelijkBelang_aftrek_en_verlies :
+    let t : Aangifte :=
+      { overigInkomenWerkEnWoning := 10000, arbeidsinkomen := 0,
+        persoonsgebondenAftrek := 50000, inkomenAanmerkelijkBelang := 100000 }
+    let u : Aangifte :=
+      { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, inkomenAanmerkelijkBelang := 70000,
+        verliezenAanmerkelijkBelang := ⟨2025, 0, [⟨2023, 10000⟩]⟩ }
+    belastingAanmerkelijkBelang jaar2026 t = 14700 ∧
+      belastingAanmerkelijkBelang jaar2026 u = 14700 ∧ verzamelinkomen jaar2026 u = 70000 := by
   decide +kernel
 
 /-! ## Art. 2.14 lid 3 a: properties -/
