@@ -222,9 +222,9 @@ def rendementsgrondslag (p : Parameters) (s : Situatie) (v : Vermogen) : Euro :=
 
 /-- The rendement: the deemed return in euros, never negative.
 
-Art. 5.2 lid 2, second and third sentence: «Het rendement is de som van 1,44% van de waarde van de
-banktegoeden op de peildatum en 6% van de waarde van de overige bezittingen op de peildatum,
-verminderd met 2,61% van de waarde van de schulden op de peildatum. Indien het ingevolge de
+Art. 5.2 lid 2, second and third sentence (text since Stcrt. 2026, 3708): «Het rendement is de som
+van 1,37% van de waarde van de banktegoeden op de peildatum en 6% van de waarde van de overige
+bezittingen op de peildatum, verminderd met 2,70% van de waarde van de schulden op de peildatum. Indien het ingevolge de
 tweede zin berekende rendement negatief is, wordt het rendement op nihil gesteld.»
 The percentages come from `p`. For partners (`metPartner`) the values are those of both together
 (art. 5.2 lid 5, third sentence). -/
