@@ -15,16 +15,16 @@ Status values:
 - **out of scope**: facts or classification rather than arithmetic, profit determination, procedure, cross-border, transitional rules that need older records, or valuation that the model takes as input.
 - **repealed**: vervallen in the 2026 text, listed so the chapter has no gaps.
 
-No module was found wrong against the text. Everything below is about what is absent. The counts do not check the arithmetic of the definitions; the reviews of each module did that.
+The last review (December 2026) corrected two rules to follow court rulings, art. 8.9 and Regeling Wfsv 2.6a, and fixed a few rows below. Everything below is about what is absent. The counts do not check the arithmetic of the definitions; the reviews of each module did that.
 
 ## Summary
 
-Row counts, repealed rows excluded: covered 326, partial 11, missing 35, out of scope 264, together 636. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
+Row counts, repealed rows excluded: covered 327, partial 10, missing 36, out of scope 265, together 638. A row is one article, one lid or a small group of leden with the same status, so the counts say how many rows have a status, not how much of the law they hold.
 
 | Part | Covered | Partial | Missing | Out of scope |
 |---|---|---|---|---|
 | Hoofdstuk 2 | 20 | 0 | 1 | 15 |
-| Profit (afdeling 3.2) | 22 | 1 | 1 | 28 |
+| Profit (afdeling 3.2) | 23 | 0 | 1 | 28 |
 | Wages and other work (afdeling 3.3 and 3.4) | 6 | 0 | 3 | 14 |
 | Periodic payments (afdeling 3.5) | 5 | 0 | 0 | 7 |
 | Eigen woning (3.1, afdeling 3.6 and 3.6a) | 39 | 3 | 1 | 21 |
@@ -38,11 +38,11 @@ Row counts, repealed rows excluded: covered 326, partial 11, missing 35, out of 
 | Hoofdstuk 10 and 10bis | 8 | 0 | 1 | 6 |
 | Hoofdstuk 10a, the cited articles | 10 | 0 | 1 | 7 |
 | Wfsv and Regeling Wfsv | 13 | 0 | 0 | 4 |
-| Other laws: AWR, UR AWR, UR IB, Wet LB, Belastingplan 2023, Besluit Stcrt. 2026, 18302 | 16 | 1 | 0 | 6 |
+| Other laws: AWR, UR AWR, UR IB, Wet LB, Belastingplan 2023, Besluit Stcrt. 2026, 18302 | 17 | 1 | 0 | 6 |
 | Toeslagen: Awir, Wzt, Wkb, Wht, Wko, Besluit kinderopvangtoeslag | 24 | 1 | 1 | 22 |
-| Wet werkelijk rendement box 3 | 34 | 0 | 0 | 29 |
+| Wet werkelijk rendement box 3 | 33 | 0 | 1 | 30 |
 
-Earlier counts on the same day: 131 covered of 278 rows at first, 167 of 282 after the first gaps were filled, and 198 of 380 after box 2 was added. The rest of box 1 income took the table from 380 to 588 rows, and the toeslagen to 636. This recount also moved 2.17 lid 5 c from partial to covered, because `PersoonsgebondenAftrek.toegerekendeAftrek` now does the split.
+Earlier counts on the same day: 131 covered of 278 rows at first, 167 of 282 after the first gaps were filled, and 198 of 380 after box 2 was added. The rest of box 1 income took the table from 380 to 588 rows, the toeslagen to 636, and the last review to 638. This recount also moved 2.17 lid 5 c from partial to covered, because `PersoonsgebondenAftrek.toegerekendeAftrek` now does the split.
 
 A covered row means the rule is a definition in its own module. It does not mean the whole assessment uses it. `Inkomstenbelasting` takes one taxpayer, with a full-year main home of one owner.
 - `Aangifte.metFeiten` works out the ondernemersaftrek, the MKB-winstvrijstelling, the terbeschikkingstellingsvrijstelling, the deduction for lijfrente premiums, the persoonsgebonden aftrek and the box 1 loss set-off. It starts from the profit and hours, the premiums paid and last year's income, the care costs, gifts and alimony, and the losses still open.
@@ -104,7 +104,7 @@ Model names without a module are in `NlTax/Box1/Winst.lean`. `Aangifte.metFeiten
 | 3.3 lid 2-6 | out of scope | | Which rights and loans count, and how their benefits are worked out: facts, profit determination. | |
 | 3.4, 3.5 | out of scope | | Who is an ondernemer: a fact. | |
 | 3.6 lid 1, 5 | covered | `urencriterium`, `haaltUren`, `Ondernemer.uren` | More than half is strict. The hours missed during pregnancy leave are part of the hours input. | |
-| 3.6 lid 2 | partial | `Ondernemer.uren` | Excluded hours are left out of both tests. The text leaves them out of the 1225 hours only, not the more-than-half test. | small |
+| 3.6 lid 2 | covered | `Ondernemer.uitgeslotenUren`, `haaltUren` | Excluded hours do not count towards the 1225 hours but do count in the more-than-half test. Which hours are excluded is an input. | |
 | 3.6 lid 3, 4 | out of scope | | Who is a relative, and which partnerships count: facts behind the hours input. | |
 | 3.7 | repealed | | | |
 | 3.8 | covered | `Ondernemer.winst` | Fixes what the input holds. | |
@@ -151,7 +151,7 @@ Model names without a module are in `NlTax/Box1/Winst.lean`. `Aangifte.metFeiten
 | 3.75 | covered | `Ondernemer` | Fixes what the inputs hold: all businesses together. | |
 | 3.76 lid 1-5, 7, 10 | covered | `volledigeZelfstandigenaftrek`, `zelfstandigenaftrekVanHetJaar`, `nietGerealiseerd`, `verhogingUitTegoed`, `tegoedNaJaar`, `zelfstandigenaftrek` | Set-off cannot skip a year (model choice). The caller carries `tegoedNaJaar` to the next year. Theorem `gebruikt_of_bewaard`. | |
 | 3.76 lid 6, 8, 9 | out of scope | | Decisions on the unused amount and its set-off: procedure. | |
-| Besluit BLKB2016/66, onderdeel 2 and 4 | covered | `verrekeningBijOverlijden` | Policy, not statute: set-off at death, in place of `verhogingUitTegoed`. `metFeiten` does not apply it. | |
+| Besluit BLKB2016/66, onderdeel 2 and 4 | covered | `verrekeningBijOverlijden` | Policy, not statute: set-off at death, in place of `verhogingUitTegoed`. Only unused amounts of the last nine years count (art. 3.76 lid 7). `metFeiten` does not apply it. | |
 | 3.77 lid 1-3 | covered | `soAftrek` | The own hours and the years with an S&O-verklaring are inputs. | |
 | 3.77 lid 4 | out of scope | | A ministerial regulation may change the amount: delegation. | |
 | 3.78 | covered | `meewerkaftrek`, `meewerkpercentage`, `meewerkwinst` | A negative profit gives nil (model choice). `metFeiten` takes the profit of lid 3 as an input, which `meewerkwinst` works out. | |
@@ -215,7 +215,7 @@ Model names without a module are in `NlTax/Box1/Inkomensvoorzieningen.lean`. `me
 | 3.106 lid 2-3 | out of scope | | Foreign provisions: cross-border. | |
 | 3.107 | out of scope | | Payments on a right already taxed under 3.106. Goes with it. | |
 | 3.107a lid 1 | covered | `belasteTermijn`, `saldoNaTermijn`, `belasteTermijnen` | Payments are untaxed until the saldo is used up. Theorem `totaal_belaste_termijnen`. Not in `metFeiten`. | |
-| 3.107a lid 2 | covered | `maximumNietAfgetrokken`, `nietAfgetrokkenInAanmerking`, `saldoNietAfgetrokken` | Premiums from before 2001 are capped too (model choice). Not in `metFeiten`. | |
+| 3.107a lid 2 | covered | `maximumNietAfgetrokken`, `nietAfgetrokkenInAanmerking`, `saldoNietAfgetrokken` | Premiums from before 2001 follow older law (Invoeringswet Wet IB 2001, hoofdstuk 2, art. I, onderdeel O), which is not modelled; they count in full, as the Belastingdienst says (model choice). Not in `metFeiten`. | |
 | 3.108 | covered | `belastbarePeriodiekeUitkeringen` | The usual amount of costs is an input. Not in `metFeiten`. | |
 | 3.109 | out of scope | | Which costs do not count, such as interest: classification. The caller leaves them out. | |
 | 3.109a | repealed | | Never entered into force. | |
@@ -267,13 +267,13 @@ Model names without a module are in `NlTax/Box1/Inkomensvoorzieningen.lean`. `me
 | 3.119c lid 4 | out of scope | | Debts from before 2013. | |
 | 3.119c lid 5 | covered | `kortsteLooptijdEerst`, `nieuweEigenwoningschuld` | | |
 | 3.119c lid 7 | covered | | The test moment fixes x; an input. | |
-| 3.119c lid 8-11 | out of scope | | Definitions, schedule passing on marriage or inheritance, delegation. | |
+| 3.119c lid 8-11 | out of scope | | Definitions, schedule passing on marriage or inheritance, delegation. The rule made under lid 11 is UR IB 2001 art. 17aa (row below, under UR IB 2001). | |
 | 3.119d lid 1-3 | covered | `Aflossingsstand`, `schulddeelOpToetsmoment`, `nieuweEigenwoningschuld` | Amount and remaining months kept after a sale, reused later, rest kept. The order of the parts is a model choice (shortest term first). | |
 | 3.119d lid 4 | missing | | A home debt taken on jointly with the partner: an aflossingsstand also counts as used as far as the partner used it for his share of that debt. Arithmetic on two persons; the module names it as left out. | small |
 | 3.119d lid 5 | out of scope | | Decision on the aflossingsstand: procedure. | |
-| 3.119e lid 1-4 | covered | `aflossingstoetsEindeJaar`, `behoortTotEigenwoningschuldPerJaar`, `aflossingsschemaNaBetalingsproblemen`, `aftrekbareRentePerJaar` | The excuses of lid 2 and 3 are Bool inputs. The order of the excuses, and a debt that left staying out for good, are model choices. Theorem `een_euro_boven_curve_klif`. | |
-| 3.119e lid 5 | partial | `eigenwoningschuldOpToetsmomentBTotD` | The cut of the first sentence is there. The second sentence is not: no cut when lid 3 (payment postponement) applies and the home is sold before the fourth year is over. `schulddeelOpToetsmoment` always cuts. | small |
-| 3.119e lid 6 | out of scope | | Delegation. | |
+| 3.119e lid 1-4 | covered | `aflossingstoetsEindeJaar`, `behoortTotEigenwoningschuldPerJaar`, `aflossingsschemaNaBetalingsproblemen`, `aftrekbareRentePerJaar` | The excuses of lid 2 and 3 are Bool inputs. The order of the excuses, and a debt that left staying out for good, are model choices. A debt back on its curve during postponed payment is on schedule again without a new schedule (model choice, following Kamerstuk 33 405 nr. 3). Theorem `een_euro_boven_curve_klif`. | |
+| 3.119e lid 5 | partial | `eigenwoningschuldTotDeCurve` | The cut of the first sentence is there. The second sentence is not: no cut when lid 3 (payment postponement) applies and the home is sold before the fourth year is over. `schulddeelOpToetsmoment` always cuts. | small |
+| 3.119e lid 6 | out of scope | | Delegation. The rule made under it is UR IB 2001 art. 17aa (row below, under UR IB 2001). | |
 | 3.119f | out of scope | | Two homes at once: a sequence of re-determinations over the debt history. | |
 | 3.119g | out of scope | | Information duty. | |
 | 3.120 lid 1 a | covered | cost input; `renteEigenwoningschuld`, `renteNaSaldering` | Both helpers are marked model choices. | |
@@ -414,11 +414,11 @@ Model names without a module are in `NlTax/Box2/AanmerkelijkBelang.lean`. The wh
 | 4.16 lid 7 | missing | | No loss when shares start to fall under the forfait of 4.14. | small |
 | 4.17 | out of scope | | Transfer by marriage, or division within two years after a divorce: facts. | |
 | 4.17a lid 1, 3-5, 7-12, 14-16 | out of scope | | Whether the roll-over at death applies and which assets are business assets (lid 8 c: from € 103.000 per asset): facts. Delegation. | |
-| 4.17a lid 2, 6 | covered | `ondernemingsvermogen` | Business assets plus investments up to 5% of them. Lid 2 has no definition of its own: the untaxed part of the price is this amount. Both amounts are inputs, for the shares transferred. Not wired in. | |
+| 4.17a lid 2, 6 | covered | `ondernemingsvermogen` | Business assets plus investments up to 5% of them. A negative business value leaves no room for investments. Lid 2 has no definition of its own: the untaxed part of the price is this amount. Both amounts are inputs, for the shares transferred. Not wired in. | |
 | 4.17a lid 13 | missing | | The part of a claim from a sale of shares before 2010 that counts as business assets: V × O/T, at most O. | small |
 | 4.17b | out of scope | | Division of the estate within two years: facts. Delegation. | |
 | 4.17c lid 1, 4 | out of scope | | Whether the roll-over for a gift applies: facts. Delegation. | |
-| 4.17c lid 2, 3 | covered | `nietVervreemdBijSchenking`, `ondernemingsvermogen` | From the leden that lid 3 refers to, the model has 4.17a lid 6. The others are facts. Not wired in. | |
+| 4.17c lid 2, 3 | covered | `nietVervreemdBijSchenking`, `ondernemingsvermogen` | Nil, not negative, when the donee pays more than the overdrachtsprijs. From the leden that lid 3 refers to, the model has 4.17a lid 6. The others are facts. Not wired in. | |
 | 4.18 | out of scope | | Emigration within eight years of arrival: cross-border. | |
 | 4.19 lid 1 | partial | `vervreemdingsvoordeel` | The first sentence is there. The second sentence is not: a sale of part of the rights in a share takes a proportional part of the verkrijgingsprijs. Not wired in. | small |
 | 4.19 lid 2 | covered | `verkrijgingsprijsBijDoorschuiving` | Not wired in. | |
@@ -479,7 +479,7 @@ Model names without a module are in `NlTax/Box2/AanmerkelijkBelang.lean`. The wh
 |---|---|---|---|---|
 | 5.1 | covered | `Box3.belastbaarInkomenSparenEnBeleggen` | | |
 | 5.2 lid 1 | covered | `voordeelUitSparenEnBeleggen`, `grondslagSparenEnBeleggen` | | |
-| 5.2 lid 2 | covered | `rendement`, `effectiefRendementspercentage`; `p2026Wettekst`, `p2026WettekstPer20260101`, `p2026Voorlopig` | Final 2026 bank and debt rates are not set yet (10.6ter lid 2, 4); three parameter sets with their status. | |
+| 5.2 lid 2 | covered | `rendement`, `effectiefRendementspercentage`; `p2026Wettekst`, `p2026Voorlopig` | Final 2026 bank and debt rates are not set yet (10.6ter lid 2, 4); two parameter sets for 2026 with their status. | |
 | 5.2 lid 3, 4 | out of scope | `Vermogen.banktegoeden` | What counts as a bank balance or a debt: classification. | |
 | 5.2 lid 5 | covered | `Vermogen.tezamen`, `voordeelUitSparenEnBeleggenPartner` | | |
 | 5.2 lid 6 | covered | `naarTijdsgelang` | | |
@@ -528,7 +528,7 @@ Model names without a module are in `NlTax/Box2/AanmerkelijkBelang.lean`. The wh
 | 5.29, 5.30 | covered | `stortingen`, `onttrekkingen` | Classification is the caller's. | |
 | 5.31 lid 1, 3 | out of scope | | Valuation under afdeling 5.4; WOZ without the improvement. | |
 | 5.31 lid 2 | covered | `waardeWoningOpTijdstip` | Values a and b are inputs. | |
-| 5.31 lid 4, 5 | partial | `waardeVerhuurdeWoning`, `wozNaErfpacht` | Helpers exist and tests T72 and T73 combine them by hand, but no function applies the leegwaarderatio (with the rent at that moment) or the ground rent to the mid-year value of `waardeWoningOpTijdstip`. | small |
+| 5.31 lid 4, 5 | partial | `waardeVerhuurdeWoning`, `wozNaErfpacht` | Helpers exist and tests `mvt36706_art531_vb3` and `mvt36706_art531_vb4` combine them by hand, but no function applies the leegwaarderatio (with the rent at that moment) or the ground rent to the mid-year value of `waardeWoningOpTijdstip`. | small |
 | 5.31a | covered | `werkelijkRendementUitvaartverzekering` | All or nothing, read like 5.10 a. Theorem `uitvaartverzekering_tegenbewijs_klif`. | |
 | 5.31b | covered | `werkelijkRendementContantGeld`, `werkelijkRendementNaarRato` | A loss is left out pro rata too, as the text has no sign condition. | |
 | 5.32 | covered | `werkelijkRendementGroeneBeleggingen` | | |
@@ -618,7 +618,7 @@ Model names without a module are in `NlTax/PersoonsgebondenAftrek.lean`. `metFei
 | 8.3-8.6 | covered | `heffingskortingInkomstenbelasting`, `heffingskortingAow`, `heffingskortingAnw`, `heffingskortingWlz` | Theorem `som_delen`. | |
 | 8.7 | covered | `deelZonderAowDeel` | | |
 | 8.8 | covered | `gecombineerdeHeffingskorting` | | |
-| 8.9 lid 1-2 | covered | `verhogingMinstverdienendePartner`, `toetsniveau` | Toetsniveau reading (i) is a model choice. Not wired into `Inkomstenbelasting`. | |
+| 8.9 lid 1-2 | covered | `verhogingMinstverdienendePartner`, `toetsniveau` | The toetsniveau is the algemene heffingskorting that applies to the partner, without its AOW part (ECLI:NL:GHARL:2021:4512, ECLI:NL:RBZWB:2025:6274). Not wired into `Inkomstenbelasting`. | |
 | 8.9 lid 3 | covered | | Death rule folded into the Bool input. | |
 | 8.9a | out of scope | | Non-premieplichtig taxpayers: cross-border. | |
 | 8.10 | covered | `algemeneHeffingskorting` | | |
@@ -661,7 +661,7 @@ The 2026 figures are in the parameter sets as printed. `NlTax/Theorems/Indexatie
 | 10.7 | covered | `arbeidskorting_percentages_2026`, `minimumloonbedragen_2026`, `aftrekbedrag_10_7_lid7_2026` | | |
 | 10.3a, 10.4, 10.6a, 10.7a | repealed | | | |
 | 10.8-10.11 | out of scope | | Information duties, landed estates, BES assets, pension experiment. | |
-| 10bis.1, 10bis.9, 10bis.10 | out of scope | | Bestaande eigenwoningschuld from before 2013. The 30-year limit cannot bite before 2031 (notes). | |
+| 10bis.1, 10bis.9, 10bis.10 | out of scope | | Bestaande eigenwoningschuld from before 2013. The 30-year limit cannot bite before 2031. | |
 | 10bis.2-10bis.8, 10bis.11, 10bis.11a, 10bis.12 | out of scope | | KEW, SEW and BEW products from before 2013. `voordelenUitEigenWoning` says the 10bis.3 benefit is left out. The € 207.500 cap of 10bis.6 would be a small addition if ever wanted. | |
 
 ## Wet IB 2001 hoofdstuk 10a (transitional articles that the box 1 and hoofdstuk 6 modules cite)
@@ -708,7 +708,7 @@ Model names without a module are in `NlTax/Box1/Inkomensvoorzieningen.lean`.
 | Regeling Wfsv 2.4 | covered | `premieInkomenDeeljaar` | | |
 | Regeling Wfsv 2.5 | covered | `premieInkomenDeeljaar` | Day count is an input. | |
 | Regeling Wfsv 2.6 | covered | `premiepercentage`, `afgerondOpHonderdstenNaarBeneden` | | |
-| Regeling Wfsv 2.6a | covered | `premieplichtAowFractie` | Reading (a) by day; reading (b) kept as `premieplichtAowFractieMaandlezing`. | |
+| Regeling Wfsv 2.6a | covered | `premieplichtAowFractie` | Whole months: premium liability for the AOW ends on the first day of the month of the AOW age (Wfsv 10 lid 2; ECLI:NL:GHARL:2024:1290, ECLI:NL:RBNNE:2023:3585, ECLI:NL:RBZWB:2025:6274). | |
 | Regeling Wfsv 2.7 | covered | `premieplichtAowFractie`, `premieInkomenDeeljaar` | | |
 
 ## AWR (revisierente and the interest in its counter-proof)
@@ -733,12 +733,13 @@ Model names in this section and the next are in `NlTax/Box1/Inkomensvoorzieninge
 | UR AWR 31 lid 2 | covered | `tegenbewijs` | Rounded down to whole euros per premium year. | |
 | UR AWR 31 lid 3 | out of scope | | Interest paid to the taxpayer. | |
 
-## UR IB 2001 art. 36 to 40 (zorgkosten, weekenduitgaven)
+## UR IB 2001 art. 17aa and 36 to 40 (aflossing, zorgkosten, weekenduitgaven)
 
-Model names are in `NlTax/PersoonsgebondenAftrek.lean`. None of these rules is in `metFeiten`: the caller passes the results.
+Model names for art. 36 to 40 are in `NlTax/PersoonsgebondenAftrek.lean`. None of these rules is in `metFeiten`: the caller passes the results.
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
+| 17aa | covered | `schuldNaAflossingEersteWerkdagen` | An instalment paid in the first five working days of the next month is taken off the debt on the last day of the month. Which days are working days is an input. | |
 | 36 | repealed | | | |
 | 37 lid 1 | covered | `Dieet`, `dieetbedrag2026` | One amount per diet. The caller checks that the table lists the diet for the disease. | |
 | 37 lid 2, 5 | out of scope | | Definitions of the diets, contents of the prescription. | |
@@ -791,7 +792,7 @@ The texts in force on 1 January 2026. Model names are in `NlTax/Toeslagen/`, one
 | 8 lid 3-7 | missing | | On request: the partner's or medebewoner's income after the partnership ends (lid 3, 4), and profit from forgiven debts (lid 7). After a death: income scaled to a full year, or last year's income (lid 5, 6). Needs income by part of the year as input. | small |
 | 8a, 9, 9a, 10 | out of scope | | Income not taxable in the Netherlands, residence status, the exclusion of an uitreiziger (9a), minors. | |
 | 14 lid 4, 5 | covered | `Awir.afgerond`, `Awir.tegemoetkoming` | The yearly amount is rounded once, then nil below € 24. Testing after rounding is a model choice. | |
-| 11-13b, 14 lid 1-3 and 6-7, 15-26b, 28, 29, 30-34 | out of scope | | Applications, advances, changes, revision, payment and recovery. 13a is not yet in force. | |
+| 11-13b, 14 lid 1-3 and 6-7, 15-26b, 28, 29, 30-34 | out of scope | | Applications, advances, changes, revision, payment and recovery. 13a (how messages are sent) came into force on 1 October 2026. | |
 | 35-42, 43-48, 50, 51 | out of scope | | Objection, exchange of data, fines, supervision, the hardship clause and final articles. | |
 | 27, 29a, 42a, 49, 49a-49j, 49bis | repealed | | | |
 
@@ -827,7 +828,7 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 |---|---|---|---|---|
 | 1, 8-11, 23, 1a lid 1-2, 7 lid 2 | out of scope | `Huurtoeslag.Woning.voorwaarden` | Facts: an adult tenant registered at the address, an independent home, one toeslag per home, moving. The model takes one yes or no per month. Also definitions and who carries the law out. | |
 | 2, 1a lid 3 | covered | `Huurtoeslag.aantalPersonen`, `Huurtoeslag.meerpersoonshuishouden` | A partner counts only when registered at the tenant's address: the caller gives the household. | |
-| 5 lid 1 | covered | `Huurtoeslag.Woning.rekenhuur` | Rent and the service costs that count are one input. | |
+| 5 lid 1 | covered | `Huurtoeslag.Woning.rekenhuur` | The bare rent per month, plus the pitch rent of a caravan. Service costs no longer count from 2026. | |
 | 5 lid 2 | out of scope | | A lower rent after advice of the huurcommissie: the caller passes the rent. | |
 | 13 | covered | `Huurtoeslag.maximaleHuurgrens` | € 932,93, or € 498,20 for young households (lid 1 b). | |
 | 16, 17 | covered | `Huurtoeslag.basishuur`, `Huurtoeslag.minimumInkomensijkpunt` | With the reduction of Wet verlaging eigen bijdrage huurtoeslag art. 1 and the 2026 ijkpunten of the Regeling huurtoeslaggrenzen art. 3. | |
@@ -864,12 +865,12 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 
 ## Wet werkelijk rendement box 3 (adopted, not in force)
 
-Article numbers as renumbered by 36 748 A with the novelle 37 053 A and Belastingplan 2027 art. LXIA, as listed in `notes/werkelijk-rendement.md`.
+Article numbers as renumbered by 36 748 A with the novelle 37 053 A and Belastingplan 2027 art. LXIA, as used in `Box3/WerkelijkRendement.lean`.
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
 | 2.13 (LXIA text) | covered | `tabel`, `belasting`, `tariefAangenomen` | Floor at nil for negative income is a model choice on an open question. | |
-| 2.17 lid 2-3 (amended) | covered | `inkomenPartner`, `standaardAandeel`, `jaarPartners` | | |
+| 2.17 lid 2-3 (amended) | covered | `inkomenPartner`, `aandeelZonderKeuze`, `jaarPartners` | | |
 | 2.17 lid 8 (amended) | out of scope | | Part-year partners who migrate together. | |
 | 2.18 c (amended) | covered | `WerkelijkRendement.verzamelinkomen` | Income before set-off of carried losses. There is no full assessment with credits for a year under the new regime. | |
 | 5.1 | covered | `belastbaarInkomen`, `verrekendVerlies` | Set-off stops at nil (model choice). | |
@@ -930,7 +931,8 @@ Article numbers as renumbered by 36 748 A with the novelle 37 053 A and Belastin
 | 10a.30 | out of scope | | Valuation of loans between persons at the start. | |
 | 10a.31 lid 1 | covered | `Positie.bijAanvang` | | |
 | 10a.31 lid 2 | out of scope | | Opening WOZ value of homes: valuation input. | |
-| 36 748 art. VI, VII, IX | covered | `Parameters.startjaar` | | |
+| 36 748 art. VI, VII, IX | out of scope | | Start date, set by royal decree; described in the header of `Box3/WerkelijkRendement.lean`. | |
+| 37 053 A art. II onderdeel C (5.25a, 5.25b) | missing | | Costs on real estate deducted from the actual return in the tegenbewijsregeling, from a date set by royal decree. | small |
 
 ## Still open, by priority
 
@@ -950,29 +952,28 @@ All are small: a few definitions each.
 12. 3.120 lid 4, second sentence: the rest of prepaid interest counts in the year of death.
 13. 3.150 lid 6: an unused box 1 loss that passes to the partner when the taxpayer dies.
 14. 3.9: the limit on the total loss of a medegerechtigde.
-15. 3.6 lid 2: excluded hours still count in the more-than-half test.
-16. 4.14 lid 1-3 and 9, with 4.16 lid 7, 4.27 and 10.6ter lid 1: the forfait for shares in a vrijgestelde beleggingsinstelling or a foreign investment company.
-17. 4.45: prepaid interest on a loan for the shares. The functions for 3.120 can do the sum.
-18. 4.28 and 4.29: a price in open instalments, and a later change of the price.
-19. 4.12a: dividends an heir receives within 24 months of the death.
-20. 4.49 lid 4, 4.53 lid 4 second sentence and 4.53 lid 5: box 2 losses and the loss credit when the taxpayer dies.
-21. 4.14a lid 7 and 4.14b lid 6: excessive borrowing through a partnership, and the maximum when fiscal partners start or stop during the year.
-22. 4.19 lid 1, second sentence: a sale of part of the rights in a share.
-23. 4.6 c-f: the 5% test on winstbewijzen, votes in a cooperative and stakes in other bodies.
-24. 4.30, 4.31 and 4.32: options.
-25. 4.13 lid 1 e and lid 2 with 4.26: bonus shares of a beleggingsinstelling.
-26. UR AWR 31 lid 1: the day count of the interest in the counter-proof, one day more in the last December.
-27. Besluit kinderopvangtoeslag 8a: two kinds of care for one child in one month.
-28. Awir 8 lid 3-7: the income that counts after a partnership ends, after a death or after debts are forgiven.
-29. Rare: 3.95b lid 4-6 (indirect lucratief belang), 3.150 lid 3-4 (eight years back for a conscientious objector), 3.150 lid 7 (a loss taken over from a former bv), 4.24a and 4.34 lid 4-5 (geruisloze terugkeer), 4.33a (a written-down claim on the company), 4.17a lid 13 (a claim from before 2010).
+15. 4.14 lid 1-3 and 9, with 4.16 lid 7, 4.27 and 10.6ter lid 1: the forfait for shares in a vrijgestelde beleggingsinstelling or a foreign investment company.
+16. 4.45: prepaid interest on a loan for the shares. The functions for 3.120 can do the sum.
+17. 4.28 and 4.29: a price in open instalments, and a later change of the price.
+18. 4.12a: dividends an heir receives within 24 months of the death.
+19. 4.49 lid 4, 4.53 lid 4 second sentence and 4.53 lid 5: box 2 losses and the loss credit when the taxpayer dies.
+20. 4.14a lid 7 and 4.14b lid 6: excessive borrowing through a partnership, and the maximum when fiscal partners start or stop during the year.
+21. 4.19 lid 1, second sentence: a sale of part of the rights in a share.
+22. 4.6 c-f: the 5% test on winstbewijzen, votes in a cooperative and stakes in other bodies.
+23. 4.30, 4.31 and 4.32: options.
+24. 4.13 lid 1 e and lid 2 with 4.26: bonus shares of a beleggingsinstelling.
+25. UR AWR 31 lid 1: the day count of the interest in the counter-proof, one day more in the last December.
+26. Besluit kinderopvangtoeslag 8a: two kinds of care for one child in one month.
+27. Awir 8 lid 3-7: the income that counts after a partnership ends, after a death or after debts are forgiven.
+28. Rare: 3.95b lid 4-6 (indirect lucratief belang), 3.150 lid 3-4 (eight years back for a conscientious objector), 3.150 lid 7 (a loss taken over from a former bv), 4.24a and 4.34 lid 4-5 (geruisloze terugkeer), 4.33a (a written-down claim on the company), 4.17a lid 13 (a claim from before 2010).
 
 ## Not checked
 
 - Correctness of the existing definitions and their docstring quotes against the statute. That was the work of the module reviews, not of this table.
-- Most of the rows added in the last round. I compared about 30 of them with the statute text and the code, and fixed their notes where needed. For the others I checked only that the names in the table exist in the code, that every article of hoofdstuk 3 and 6 has a row, and that the repealed ones are marked.
+- Most of the rows added in the last round. About 30 of them were compared with the statute text and the code, and their notes fixed where needed. For the others the check was only that the names in the table exist in the code, that every article of hoofdstuk 3 and 6 has a row, and that the repealed ones are marked.
 - Articles of hoofdstuk 10a that no module cites. They have no row.
-- The toeslagen rows against the full text. I checked by script that every article of the six laws has a row and that the names exist in the code, and read the text of about 20 articles and leden.
+- The toeslagen rows against the full text. A script checked that every article of the six laws has a row and that the names exist in the code, and about 20 articles and leden were read in full.
 - The 2026 amounts of the later box 1 and hoofdstuk 6 modules and of box 2 against the indexation rules. `Theorems/Indexatie.lean` covers the earlier modules only.
-- The werkelijk-rendement articles outside the consolidated appendix of the notes (5.41, 5.43-5.53, 5.56, 5.59, 5.60, 5.68, 7.7, 10a.30). I classified them from the notes' description, not from the bill text.
+- The werkelijk-rendement articles 5.41, 5.43-5.53, 5.56, 5.59, 5.60, 5.68, 7.7 and 10a.30. They were classified from a summary of the bill, not from its text.
 - Belastingplan 2019 art. XXXVI comes from the quote in the docstring of `Box2.volgorde`, not from the Staatsblad.
 - The order of the list above is an estimate of how often a rule matters, not a count from data.
