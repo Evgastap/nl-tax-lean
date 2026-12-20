@@ -1,31 +1,29 @@
 import NlTax.Box1.Tarief
 
 /-!
-# The persoonsgebonden aftrek in 2026 (hoofdstuk 6 Wet IB 2001)
+# Personal deductions in 2026: the persoonsgebonden aftrek (hoofdstuk 6 Wet IB 2001)
 
-How large the personal deduction of a year is. `NlTax.Inkomstenbelasting` then sets it off against
-box 1, box 3 and box 2 (art. 6.2): the result here is its input `persoonsgebondenAftrek`.
+How much someone can deduct for alimony, care costs and gifts. `NlTax.Inkomstenbelasting` then
+subtracts it from the income of box 1, box 3 and box 2 (art. 6.2).
 
 In this file
-* `Parameters` with `p2026` and `p2025` (all law), and `p2026Goedgekeurd`: 2026 with the € 0,25
-  per kilometre that the Staatssecretaris approved.
-* Onderhoudsverplichtingen (art. 6.3): the full amount, and the value of housing for an ex-partner.
-* Specifieke zorgkosten: the amounts per category (art. 6.17, with the diet and clothing amounts
-  of UR IB 2001 art. 37 and 38), the increase of 40% or 113% (art. 6.19) and the threshold
-  (art. 6.20).
-* Weekenduitgaven voor gehandicapten (art. 6.26, UR IB 2001 art. 40).
-* Giften: periodieke giften (art. 6.38), andere giften (art. 6.39), volunteers (art. 6.36) and the
-  25% increase for cultural institutions (art. 6.39a).
-* The total with what earlier years left (art. 6.1), the split between partners (art. 2.17) and
-  what is left for next year.
+1. The figures of the year: `p2026`, `p2025`, and `p2026Goedgekeurd` with the € 0,25 per kilometre
+   that the Staatssecretaris approved.
+2. Onderhoudsverplichtingen, such as partner alimony (art. 6.3).
+3. Specifieke zorgkosten: the amount per kind of cost (art. 6.17; UR IB 2001 art. 37 and 38), the
+   increase of 40% or 113% (art. 6.19) and the threshold (art. 6.20).
+4. Weekenduitgaven, the cost of having a disabled person at home (art. 6.26; UR IB 2001 art. 40).
+5. Giften: periodieke giften (art. 6.38), andere giften (art. 6.39), volunteers (art. 6.36) and the
+   extra 25% for cultural institutions (art. 6.39a).
+6. The total with what earlier years left (art. 6.1), the split between partners (art. 2.17) and
+   what is left for next year.
 
 How to use it
-* All income tests use the verzamelinkomen BEFORE the persoonsgebonden aftrek, so nothing is
-  circular. In the assessment it is
-  `Inkomstenbelasting.verzamelinkomen j { a with persoonsgebondenAftrek := 0 }`.
+* Every income test uses the verzamelinkomen before this aftrek, so nothing is circular
+  (`NlTax.Inkomstenbelasting.drempelinkomen`).
 * With a partner all year (or by the choice of art. 2.17 lid 7), every amount and the
-  verzamelinkomen are the SUM of both partners. Otherwise each person is computed alone.
-* Amounts are never negative, belong to the calendar year (art. 6.40) and are net of
+  verzamelinkomen are the sum of both partners. Otherwise each person is computed alone.
+* Amounts are never negative, belong to the year in which they were paid (art. 6.40) and are net of
   reimbursements received or obtainable (art. 6.1 lid 1 a: «drukkende»).
 
 Left out (the caller decides these facts)
@@ -35,7 +33,7 @@ Left out (the caller decides these facts)
   foreign taxpayers, and the tegemoetkoming specifieke zorgkosten.
 * Two ended items that survive only for old cases: scholingsuitgaven for study years up to
   2014/2015 (art. 10a.16) and losses on durfkapitaal loans from before 2011 (art. 10a.9 lid 2).
-* 2027 (no published law on 19 December 2026) and the changes of 2028.
+* The figures of 2027 and later.
 
 Open legal questions (the docstring named gives the choice made)
 * € 0,23 or € 0,25 per kilometre in 2026 (`p2026Goedgekeurd`).
@@ -49,7 +47,7 @@ Rounding: hoofdstuk 6 has none, except UR IB 2001 art. 40 lid 2 (`weekenduitgave
 
 namespace NlTax.PersoonsgebondenAftrek
 
-/-! ## Parameters -/
+/-! ## 1. The figures of the year -/
 
 /-- The diets of the table of UR IB 2001 art. 37 lid 1 (text 2026). In the 2025 and 2026 tables
 the amount depends only on the diet, not on the disease. The caller checks that the table lists
@@ -309,7 +307,7 @@ attribute [artikel "Wet IB 2001" "6.19 lid 2 en 3, 6.20 lid 2, 2.17 lid 7"] Huis
 attribute [artikel "Wet IB 2001" "6.19 lid 1 a"] Huishouden.aowLeeftijd
 attribute [artikel "Wet IB 2001" "6.19 lid 2, tweede volzin"] Huishouden.aowLeeftijdPartner
 
-/-! ## Onderhoudsverplichtingen (afdeling 6.2) -/
+/-! ## 2. Onderhoudsverplichtingen (afdeling 6.2) -/
 
 /-- The value of housing the taxpayer provides to the ex-partner in a home he (partly) owns.
 
@@ -335,7 +333,9 @@ So partner alimony counts and child alimony does not. `uitkeringen` holds onderd
 def aftrekOnderhoudsverplichtingen (uitkeringen afkoopsommen huisvesting : Euro) : Euro :=
   uitkeringen + afkoopsommen + huisvesting
 
-/-! ## Specifieke zorgkosten: the amount per category (art. 6.17) -/
+/-! ## 3. Specifieke zorgkosten (afdeling 6.5)
+
+### The amount per kind of cost (art. 6.17) -/
 
 /-- Part of a full-year amount when the conditions are met for some months only.
 
@@ -458,7 +458,7 @@ attribute [artikel "Wet IB 2001" "6.17 lid 1 g"] Zorgkosten.dieet
 attribute [artikel "Wet IB 2001" "6.17 lid 1 h"] Zorgkosten.kleding
 attribute [artikel "Wet IB 2001" "6.17 lid 1 i"] Zorgkosten.ziekenbezoek
 
-/-! ## Specifieke zorgkosten: the increase and the threshold (art. 6.19, 6.20) -/
+/-! ### The increase and the threshold (art. 6.19, 6.20) -/
 
 /-- The percentage by which most care costs are increased: 113% from the AOW age (of the taxpayer
 or the full-year partner), else 40%, and nothing above the income limit.
@@ -513,7 +513,7 @@ samen, na toepassing van de verhoging ingevolge artikel 6.19, meer bedragen dan:
 def aftrekZorgkosten (p : Parameters) (h : Huishouden) (z : Zorgkosten) : Euro :=
   voorZoverMeerDan (z.naVerhoging p h) (drempelZorgkosten p h.partner h.verzamelinkomen)
 
-/-! ## Weekenduitgaven voor gehandicapten (afdeling 6.6) -/
+/-! ## 4. Weekenduitgaven voor gehandicapten (afdeling 6.6) -/
 
 /-- The deduction for caring at home for one seriously disabled person of 21 or older who usually
 lives in an institution. No threshold.
@@ -522,8 +522,8 @@ UR IB 2001 art. 40 lid 1: «a. € 13 per dag van verzorging van de gehandicapte
 belastingplichtige, alsmede b. € 0,23 per kilometer voor het vervoer per auto van de gehandicapte
 door de belastingplichtige over de reisafstand tussen de plaats waar de gehandicapte doorgaans
 verblijft en de plaats waar de belastingplichtige doorgaans verblijft.» The days of fetching and
-bringing back count too. The caller subtracts any reimbursement from the result (art. 6.1 lid 1 a,
-«drukkende»), as the Belastingdienst worksheet does. -/
+bringing back count too. The caller subtracts any reimbursement from the result, as the
+Belastingdienst worksheet does. -/
 @[artikel "Wet IB 2001" "6.26; UR IB 2001 40 lid 1"]
 def weekenduitgaven (p : Parameters) (dagen : ℕ) (kilometers : ℚ) : Euro :=
   p.weekendDagbedrag * dagen + p.kilometerbedrag * kilometers
@@ -540,7 +540,7 @@ naar boven af te ronden op een geheel getal.» -/
 @[artikel "UR IB 2001" "40 lid 2"]
 def weekenduitgavenHelft (bedrag : Euro) : Euro := ⌈bedrag / 2⌉
 
-/-! ## Giften (afdeling 6.9) -/
+/-! ## 5. Giften (afdeling 6.9) -/
 
 /-- The value of gifts in kind that counts, for one kind of gift (periodieke or andere) in a year.
 
@@ -604,15 +604,18 @@ or a lower deduction (`periodiek_eerst_is_nooit_slechter`). -/
 def Giften.verhogingAndereGiften (g : Giften) : Euro :=
   min (pct 25 * g.andereCultureel) (1250 - g.verhogingPeriodiek)
 
-/-- The deduction for periodieke giften: no threshold, at most € 1.500.000 plus the increase. The
-maximum is the same for one person and for partners together (lid 5).
+/-- The deduction for periodieke giften: no threshold, at most € 1.500.000 plus the cultural
+increase. The maximum is the same for one person and for partners together (lid 5).
 
 Art. 6.38 lid 4: «Voor de toepassing van het eerste lid worden periodieke giften in aanmerking
 genomen tot het gezamenlijke bedrag van ten hoogste € 1.500.000 per kalenderjaar.»
+The increase comes on top, which art. 6.38 and 6.39a do not say. The explanatory memorandum does,
+about the maximum of that time: «dat het plafond van € 250.000 exclusief de multiplier voor giften
+aan culturele ANBI’s als bedoeld in artikel 6.39a Wet IB 2001 is» (Kamerstuk 36 202, nr. 15).
 Belastingplan 2023 art. LIIa: «Voor periodieke giften die berusten op een vóór 4 oktober 2022, 16.00
 uur, aangegane verplichting [...] blijft artikel 6.38 van die wet zoals dat luidde op 31 december
 2022, van toepassing tot en met 31 december 2026.» That text had no maximum, and these gifts do not
-use up the maximum of the others (Kamerstuk 36 202, nr. 15). -/
+use up the maximum of the others (the same Kamerstuk). -/
 @[artikel "Wet IB 2001" "6.38 lid 4 en 5; Belastingplan 2023 LIIa"]
 def aftrekPeriodiekeGiften (p : Parameters) (g : Giften) : Euro :=
   g.periodiekOudeVerplichting + min g.periodiek p.maximumPeriodiekeGiften + g.verhogingPeriodiek
@@ -645,7 +648,7 @@ def aftrekGiften (p : Parameters) (verzamelinkomen : Euro) (g : Giften) : Euro :
   aftrekPeriodiekeGiften p g
     + aftrekAndereGiften verzamelinkomen g.andere g.verhogingAndereGiften
 
-/-! ## The persoonsgebonden aftrek (art. 6.1) and its split (art. 2.17) -/
+/-! ## 6. The persoonsgebonden aftrek (art. 6.1) and its split (art. 2.17) -/
 
 /-- The items of the year; with a partner all year, of both together.
 
@@ -715,9 +718,7 @@ lemma verhoging_samen (g : Giften) (h : 0 ≤ g.andereCultureel) :
       = min (pct 25 * (g.periodiekCultureel + g.andereCultureel)) 1250 := by
   have h' : 0 ≤ pct 25 * g.andereCultureel := by unfold pct; positivity
   unfold Giften.verhogingAndereGiften Giften.verhogingPeriodiek
-  rw [mul_add]
-  simp only [min_def]
-  split_ifs <;> linarith
+  grind
 
 /-- Above the threshold, the cultural increase is added in full, also when the 10% maximum
 applies. -/
@@ -726,37 +727,34 @@ lemma aftrekAndereGiften_verhoging (verzamelinkomen giften verhoging : Euro)
     aftrekAndereGiften verzamelinkomen giften verhoging
       = aftrekAndereGiften verzamelinkomen giften 0 + verhoging := by
   unfold aftrekAndereGiften voorZoverMeerDan
-  rw [max_eq_right (show 0 ≤ giften + verhoging - drempelAndereGiften verzamelinkomen by linarith),
-    max_eq_right (show 0 ≤ giften + 0 - drempelAndereGiften verzamelinkomen by linarith),
-    ← min_add_add_right]
-  congr 1 <;> ring
+  grind
 
 /-! ## Results -/
 
-/-- Earning one euro more can LOWER the threshold for care costs: at € 9.680 it is € 166, at
+/-- Earning one euro more can lower the threshold for care costs: at € 9.680 it is € 166, at
 € 9.681 only € 159,74. Partners: € 332 at € 19.360 and € 319,46 at € 19.361 (art. 6.20). -/
 theorem drempelZorgkosten_daalt :
     drempelZorgkosten p2026 false 9681 = 159.7365 ∧ drempelZorgkosten p2026 false 9680 = 166 ∧
       drempelZorgkosten p2026 true 19361 = 319.4565 ∧ drempelZorgkosten p2026 true 19360 = 332 := by
   decide +kernel
 
-/-- Apart from that dip of at most € 12,56, a higher verzamelinkomen never lowers the threshold for
-care costs (art. 6.20, 2026). -/
+/-- A higher verzamelinkomen never lowers the threshold for care costs by more than € 12,56, the dip
+for partners just above € 19.360 (art. 6.20, 2026). -/
 theorem drempelZorgkosten_bijna_monotoon (partner : Bool) (x y : Euro) (h : x ≤ y) :
     drempelZorgkosten p2026 partner x ≤ drempelZorgkosten p2026 partner y + 12.56 := by
   cases partner <;> unfold drempelZorgkosten <;> dsimp only <;> split_ifs <;>
     norm_num [p2026, pct] at * <;> linarith
 
-/-- Two partners with € 40.000 each have a joint threshold of € 2.492,15; apart they would have
-€ 660 each. The limit of € 51.411 does not double (art. 6.20 lid 2). -/
+/-- Two partners with € 40.000 each have a joint threshold for care costs of € 2.492,15; apart they
+would have € 660 each. The limit of € 51.411 does not double (art. 6.20 lid 2). -/
 theorem drempelZorgkosten_partners_hoger :
     drempelZorgkosten p2026 true 80000 = 2492.149 ∧
       drempelZorgkosten p2026 false 40000 = 660 := by
   decide +kernel
 
-/-- One euro of income above € 41.123 costs the whole increase: for someone under the AOW age with
-medicines of `b` (at least € 679) the deduction falls by 40% of `b`, plus € 0,0165 because the
-threshold rises (art. 6.19 lid 1, 6.20). -/
+/-- One euro of income above € 41.123 costs the whole increase of the care costs: for someone under
+the AOW age with medicines of `b` (at least € 679) the deduction falls by 40% of `b`, plus € 0,0165
+because the threshold rises (art. 6.19 lid 1, 6.20). -/
 theorem verhoging_vervalt_boven_grens (b : Euro) (hb : 679 ≤ b) :
     aftrekZorgkosten p2026 { verzamelinkomen := 41123 } { medicijnen := b }
       - aftrekZorgkosten p2026 { verzamelinkomen := 41124 } { medicijnen := b }
@@ -767,15 +765,14 @@ theorem verhoging_vervalt_boven_grens (b : Euro) (hb : 679 ≤ b) :
   rw [max_eq_right (by linarith), max_eq_right (by linarith)]
   ring
 
-/-- Gifts above 11% of the verzamelinkomen add nothing: from € 6.000 of income, andere giften of at
-least 11% of it give exactly the maximum of 10% (art. 6.39 lid 1, no cultural gifts). -/
+/-- From € 6.000 of income, ordinary gifts (andere giften) above 11% of the verzamelinkomen add
+nothing: from there on the deduction is exactly the maximum of 10% (art. 6.39 lid 1, no cultural
+gifts). -/
 theorem andereGiften_maximum_vanaf_elf_procent (verzamelinkomen giften : Euro)
     (hv : 6000 ≤ verzamelinkomen) (hg : pct 11 * verzamelinkomen ≤ giften) :
     aftrekAndereGiften verzamelinkomen giften 0 = pct 10 * verzamelinkomen := by
-  unfold aftrekAndereGiften drempelAndereGiften voorZoverMeerDan
-  norm_num [pct] at *
-  rw [max_eq_right (a := (60 : ℚ)) (by linarith), max_eq_right (a := (0 : ℚ)) (by linarith),
-    max_eq_right (a := (0 : ℚ)) (by linarith), min_eq_right (by linarith)]
+  unfold aftrekAndereGiften drempelAndereGiften voorZoverMeerDan pct at *
+  grind
 
 /-- The cultural increase is at most € 1.250 a year, for periodieke and andere giften together and
 for partners together (art. 6.39a lid 1 and 2). -/
@@ -813,10 +810,7 @@ theorem periodiek_eerst_is_nooit_slechter (verzamelinkomen giften verhoging s : 
     aftrekAndereGiften verzamelinkomen giften (verhoging + s)
       ≤ aftrekAndereGiften verzamelinkomen giften verhoging + s := by
   unfold aftrekAndereGiften voorZoverMeerDan
-  rw [← min_add_add_right]
-  have h1 := le_max_left 0 (giften + verhoging - drempelAndereGiften verzamelinkomen)
-  have h2 := le_max_right 0 (giften + verhoging - drempelAndereGiften verzamelinkomen)
-  exact min_le_min (max_le (by linarith) (by linarith)) (by linarith)
+  grind
 
 /-- When both partners claim the weekend costs for one person, the two rounded halves are never
 less than the whole amount and less than € 2 more (UR IB 2001 art. 40 lid 2). -/

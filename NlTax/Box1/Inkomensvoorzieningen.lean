@@ -1,62 +1,68 @@
 import NlTax.Box1.Tarief
 
 /-!
-# Lijfrente, income provisions and revisierente in 2026 (afdeling 3.5, 3.7 and 3.8 Wet IB 2001)
+# Annuities in 2026: lijfrente premiums, payments and surrender (afdeling 3.5, 3.7, 3.8 Wet IB 2001)
+
+A lijfrente is an annuity someone buys for his old age. The premium can be deducted up to a limit,
+the payments are taxed later, and breaking the conditions costs tax and a penalty of 20%, the
+revisierente.
 
 In this file
-* The figures: `ruimte2016` to `ruimte2026` for the jaarruimte (unused ruimte of an old year keeps
-  the figures of that year), and `p2026` and `p2025` for everything else. All are law; only the
-  nettofactor of 2016 to 2024 is taken from the official tool.
-* Jaarruimte: 30% of last year's capped income above the franchise, minus the reduction for
-  pension build-up in its three forms (art. 3.127 lid 1, 3, 4, 10a.25).
-* Reserveringsruimte: unused jaarruimte of the ten years before, oldest first, with a yearly
-  maximum (art. 3.127 lid 2).
-* Entrepreneurs who stop: the stakingslijfrente (art. 3.129) and the old oudedagsreserve (10a.29).
-* The total deduction (art. 3.124) and the year in which a premium counts (art. 3.130).
-* Periodic payments: costs (art. 3.100, 3.108) and the saldomethode, which leaves payments untaxed
-  up to the premiums that were never deducted (art. 3.107a, 10a.6).
-* Breaking the conditions: the negatieve uitgaven (art. 3.133, 3.137) and the revisierente of 20%
-  with its counter-proof (AWR art. 30i).
+1. The figures of the year (`p2026`, `p2025`) and of older years (`ruimte2016` to `ruimte2026`).
+2. The jaarruimte: 30% of last year's income above the franchise, minus the pension build-up
+   (art. 3.127 lid 1, 3 and 4, 10a.25).
+3. The reserveringsruimte: unused jaarruimte of the ten years before (art. 3.127 lid 2).
+4. Entrepreneurs who stop: the stakingslijfrente (art. 3.129) and the old oudedagsreserve
+   (art. 10a.29).
+5. The total deduction (art. 3.124) and the year in which a premium counts (art. 3.130).
+6. The payments. They are untaxed up to the premiums that were never deducted, which the
+   Belastingdienst calls the saldomethode (art. 3.107a, 10a.6).
+7. Breaking the conditions, for example by a surrender: the negatieve uitgaven (art. 3.133, 3.137).
+8. The revisierente, and the counter-proof that can lower it (AWR art. 30i).
 
-Left out (the caller passes values that already reflect them)
-* Facts: whether a product is a qualifying lijfrente (terms, provider, the yearly maximum of a
-  tijdelijke oudedagslijfrente, art. 3.125 to 3.126a), market values, the pension figures, the
-  degree of disability, whether the taxpayer is below the age limit.
+Place in the assessment
+* `uitgavenVoorInkomensvoorzieningen` is subtracted in box 1 and the negatieve uitgaven are added
+  (art. 3.1 lid 2 i and f), each for the person who paid: partners cannot share them (art. 2.17
+  lid 5), and the correction of art. 2.10 lid 2 does not apply.
+* The revisierente is due on top of the income tax, as a separate amount (AWR art. 30j).
+
+Left out
+* Facts, which are inputs: whether a product is a qualifying lijfrente (art. 3.125 to 3.126a),
+  market values, the pension figures, the degree of disability, whether someone is below the age
+  limit.
+* Premiums paid before 2001. They follow older rules (Invoeringswet Wet IB 2001, hoofdstuk 2,
+  art. I, onderdeel O); `nietAfgetrokkenInAanmerking` counts them in full, as the Belastingdienst
+  does.
 * Refunds of premiums (art. 3.132): the amount itself is a negatieve uitgave, without revisierente.
-* Premiums paid after the death of an entrepreneur (art. 3.131), a lijfrente bought from the
-  successor (art. 3.126 lid 1 a 2°), the choice in the year of emigration (art. 3.130 lid 3) and the
-  approval that leaves balances of at most € 1.000 without revisierente (decree 2026-48474).
-* Emigration (art. 3.136), beroepspensioen (art. 3.135) and te conserveren inkomen.
-* Art. 3.106 lid 1 (value above the negatieve uitgaven): it only matters at emigration. Read
-  literally it would also tax a deducted saldo again after a surrender; practice does not.
-* The exemptions of art. 3.104 (kinds of payments, no amounts) and contracts from before 2001.
-
-Place in the assessment: `uitgavenVoorInkomensvoorzieningen` is subtracted and the negatieve
-uitgaven are added in box 1 (art. 3.1 lid 2 i and f), each for the person who paid: neither is
-shared between partners (art. 2.17 lid 5), and the correction of art. 2.10 lid 2 does not apply. The
-revisierente is due on top of the income tax, as a separate amount (AWR art. 30j).
+* Premiums paid after the death of an entrepreneur (art. 3.131) and a lijfrente bought from the
+  successor (art. 3.126 lid 1 a 2°).
+* Emigration (art. 3.130 lid 3, 3.136, and 3.106 lid 1, which only matters then), beroepspensioen
+  (art. 3.135) and te conserveren inkomen.
+* The approval that leaves balances of at most € 1.000 without revisierente (Stcrt. 2026, 14092).
+* The exemptions of art. 3.104.
 
 Open legal questions (the docstring named gives the choice made)
 * Someone who turns AOW age + 5 exactly on 1 January (`jaarruimte`).
-* Staking profit and the income cap in the year after a staking (`inkomenNaStakingskeuze`).
 * Whether the reserveringsruimte has an age limit (`reserveringsruimte`).
-* Premiums of before 2001 in the saldomethode (`nietAfgetrokkenInAanmerking`).
-* A year with income below the franchise in the disability limit (`grensAfkoopArbeidsongeschikt`).
+* Staking profit and the income cap in the year after a staking (`inkomenNaStakingskeuze`).
 * Whether the return on the excess counts when a pension is improved afterwards
   (`negatieveUitgavenBijPensioenverbetering`).
+* A year with income below the franchise in the disability limit (`grensAfkoopArbeidsongeschikt`).
 * The ten years of the counter-proof when the contract was made on 1 January
   (`revisierenteMetTegenbewijs`).
 
-Notes
-* The law has no rounding rule here, except for interest. The Belastingdienst tool rounds every step
-  to whole euros in the taxpayer's favour, so it prints 35.589 where the law gives 35.588,40.
+Rounding: the law has none here, except for interest (`tegenbewijs`). The Belastingdienst's tool
+rounds every step to whole euros in the taxpayer's favour, so it prints 35.589 where the law gives
+35.588,40.
 -/
 
 namespace NlTax.Inkomensvoorzieningen
 
 open NlTax
 
-/-! ## Figures of the jaarruimte, per year -/
+/-! ## 1. The figures -/
+
+/-! ### The jaarruimte, per year -/
 
 /-- The figures of art. 3.127 and 5.16 lid 4 for one year. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4, 5.16 lid 4"]
@@ -101,69 +107,54 @@ def ruimte2025 : Ruimteparameters where
   factorPensioenaangroei := 6.27
   nettofactor := 1 - Box1.tarief2025.percentageDerdeSchijf
 
-/-! The years 2016 to 2024, from the text of art. 3.127 in force in each year. The nettofactor is
-the one in the Belastingdienst's lijfrente tool. In these years the age limit was the AOW age itself
-up to 2022 (five years more since 2023), and a dotation to the oudedagsreserve also counted
-(`verminderingOudedagsreserve`). -/
+/-! The years 2016 to 2024, from the text of art. 3.127 in force in each year. Unused ruimte of an
+old year keeps the figures of that year. The columns are those of `Ruimteparameters`: percentage,
+maximum income, franchise, factor for the pension growth, nettofactor (the one in the
+Belastingdienst's lijfrente tool).
 
-/-- 2016: 13,8% of income up to 101.519 above 11.996; pension growth counts 6,5 times. -/
+Two other rules differed then. The age limit was the AOW age itself up to 2022, and five years more
+since 2023. A dotation to the oudedagsreserve also counted (`verminderingOudedagsreserve`). -/
+
+/-- The figures of 2016. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2016)"]
-def ruimte2016 : Ruimteparameters :=
-  { percentage := pct 13.8, maximumInkomen := 101519, franchise := 11996,
-    factorPensioenaangroei := 6.5, nettofactor := pct 48 }
+def ruimte2016 : Ruimteparameters := ⟨pct 13.8, 101519, 11996, 6.5, pct 48⟩
 
-/-- 2017: 13,8% of income up to 103.317 above 12.032; pension growth counts 6,5 times. -/
+/-- The figures of 2017. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2017)"]
-def ruimte2017 : Ruimteparameters :=
-  { percentage := pct 13.8, maximumInkomen := 103317, franchise := 12032,
-    factorPensioenaangroei := 6.5, nettofactor := pct 48 }
+def ruimte2017 : Ruimteparameters := ⟨pct 13.8, 103317, 12032, 6.5, pct 48⟩
 
-/-- 2018: 13,3% of income up to 105.075 above 12.129; pension growth counts 6,27 times. -/
+/-- The figures of 2018. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2018)"]
-def ruimte2018 : Ruimteparameters :=
-  { percentage := pct 13.3, maximumInkomen := 105075, franchise := 12129,
-    factorPensioenaangroei := 6.27, nettofactor := pct 48.05 }
+def ruimte2018 : Ruimteparameters := ⟨pct 13.3, 105075, 12129, 6.27, pct 48.05⟩
 
-/-- 2019: 13,3% of income up to 107.593 above 12.275. -/
+/-- The figures of 2019. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2019)"]
-def ruimte2019 : Ruimteparameters :=
-  { percentage := pct 13.3, maximumInkomen := 107593, franchise := 12275,
-    factorPensioenaangroei := 6.27, nettofactor := pct 48.25 }
+def ruimte2019 : Ruimteparameters := ⟨pct 13.3, 107593, 12275, 6.27, pct 48.25⟩
 
-/-- 2020: 13,3% of income up to 110.111 above 12.472. -/
+/-- The figures of 2020. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2020)"]
-def ruimte2020 : Ruimteparameters :=
-  { percentage := pct 13.3, maximumInkomen := 110111, franchise := 12472,
-    factorPensioenaangroei := 6.27, nettofactor := pct 50.5 }
+def ruimte2020 : Ruimteparameters := ⟨pct 13.3, 110111, 12472, 6.27, pct 50.5⟩
 
-/-- 2021: 13,3% of income up to 112.189 above 12.672. -/
+/-- The figures of 2021. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2021)"]
-def ruimte2021 : Ruimteparameters :=
-  { percentage := pct 13.3, maximumInkomen := 112189, franchise := 12672,
-    factorPensioenaangroei := 6.27, nettofactor := pct 50.5 }
+def ruimte2021 : Ruimteparameters := ⟨pct 13.3, 112189, 12672, 6.27, pct 50.5⟩
 
-/-- 2022: 13,3% of income up to 114.866 above 12.837. -/
+/-- The figures of 2022. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst 2022)"]
-def ruimte2022 : Ruimteparameters :=
-  { percentage := pct 13.3, maximumInkomen := 114866, franchise := 12837,
-    factorPensioenaangroei := 6.27, nettofactor := pct 50.5 }
+def ruimte2022 : Ruimteparameters := ⟨pct 13.3, 114866, 12837, 6.27, pct 50.5⟩
 
-/-- 2023: 30% of income up to 128.810 above 13.646. The Wet toekomst pensioenen (Stb. 2023, 216)
-raised 13,3% to 30% on 1 July 2023, for the whole of 2023. -/
+/-- The figures of 2023. The Wet toekomst pensioenen (Stb. 2023, 216) raised 13,3% to 30% for the
+whole year. -/
 @[artikel "Wet IB 2001" "3.127 lid 1, 3 en 4 (tekst per 2023-12-31)"]
-def ruimte2023 : Ruimteparameters :=
-  { percentage := pct 30, maximumInkomen := 128810, franchise := 13646,
-    factorPensioenaangroei := 6.27, nettofactor := pct 50.5 }
+def ruimte2023 : Ruimteparameters := ⟨pct 30, 128810, 13646, 6.27, pct 50.5⟩
 
-/-- 2024: 30% of income up to 137.800 above 17.545. -/
+/-- The figures of 2024. -/
 @[artikel "Wet IB 2001" "3.127 lid 1 en 3, 10a.25 lid 1 (tekst per 2024-01-01)"]
-def ruimte2024 : Ruimteparameters :=
-  { percentage := pct 30, maximumInkomen := 137800, franchise := 17545,
-    factorPensioenaangroei := 6.27, nettofactor := pct 50.5 }
+def ruimte2024 : Ruimteparameters := ⟨pct 30, 137800, 17545, 6.27, pct 50.5⟩
 
-/-! ## The other figures -/
+/-! ### The other limits -/
 
-/-- The year-dependent figures of this module. -/
+/-- The figures of this module that change from year to year. -/
 @[artikel "Wet IB 2001" "3.127 lid 2, 3.129 lid 2, 3.133 lid 2 d en lid 9 c"]
 structure Parameters where
   /-- The jaarruimte figures of the year itself. -/
@@ -223,7 +214,7 @@ def p2025 : Parameters where
   grensKleineAfkoop := 5429
   grensArbeidsongeschikt := 50664
 
-/-! ## Jaarruimte (art. 3.127 lid 1 and 3) -/
+/-! ## 2. The jaarruimte (art. 3.127 lid 1, 3 and 4, 10a.25) -/
 
 /-- The four kinds of income of the PREVIOUS year that count for the jaarruimte.
 
@@ -264,20 +255,21 @@ Model choice: not below nil. The article does not say so, but the official tool 
 def premiegrondslag (r : Ruimteparameters) (inkomen : Euro) : Euro :=
   verminderdTotNihil (min inkomen r.maximumInkomen) r.franchise
 
-/-- The income to use in the year after a staking for which the taxpayer chose the figures of the
-year itself.
+/-- Last year's income for someone who stopped his business last year and already used that year's
+figures then: the stakingswinst comes off.
 
 Art. 3.127 lid 5: an entrepreneur who stops may use the income and pension figures «van het
 kalenderjaar zelf» instead of those of the year before (pass them to `jaarruimte`). «Alsdan wordt
 voor de toepassing van het eerste en tweede lid in het volgende kalenderjaar de premiegrondslag
 verminderd met de daarin begrepen stakingswinst.»
-Model choice: the stakingswinst comes off the income, so before the maximum, as the form notes of
-2014 say. Above the maximum the order matters (`stakingswinst_voor_of_na_maximum`). -/
+Model choice: the stakingswinst comes off the income, so before the maximum, as the notes to the
+2014 tax form say. Above the maximum the order matters (`stakingswinst_voor_of_na_maximum`). -/
 @[artikel "Wet IB 2001" "3.127 lid 5",
   modelkeuze "stakingswinst gaat af vóór het maximum, zoals de toelichting bij de aangifte 2014"]
 def inkomenNaStakingskeuze (inkomen stakingswinst : Euro) : Euro := inkomen - stakingswinst
 
-/-- The jaarruimte: 30% of the premiegrondslag minus the reduction for pension build-up.
+/-- The jaarruimte, what someone with a pension shortfall can deduct this year: 30% of the
+premiegrondslag minus the reduction for pension build-up.
 
 Art. 3.127 lid 1: «Indien de belastingplichtige bij de aanvang van het kalenderjaar nog niet de
 leeftijd heeft bereikt die vijf jaar hoger is dan de pensioengerechtigde leeftijd, [...] kan hij,
@@ -297,7 +289,7 @@ def jaarruimte (r : Ruimteparameters) (onderLeeftijdsgrens : Bool) (inkomen verm
     verminderdTotNihil (r.percentage * premiegrondslag r inkomen) vermindering
   else 0
 
-/-! ## Reduction for pension build-up (art. 3.127 lid 4, 10a.25) -/
+/-! ### The reduction for pension build-up (art. 3.127 lid 4, 10a.25) -/
 
 /-- The highest pension premium per year of service, as a percentage of the pensioengrondslag.
 
@@ -379,7 +371,7 @@ Before 2023 art. 3.127 lid 4 b said the same. -/
 def verminderingOudedagsreserve (toevoeging afneming : Euro) : Euro :=
   voorZoverMeerDan toevoeging afneming
 
-/-! ## Reserveringsruimte (art. 3.127 lid 2) -/
+/-! ## 3. The reserveringsruimte (art. 3.127 lid 2) -/
 
 /-- Amounts with their calendar year, oldest year first: unused jaarruimte, or premiums. -/
 @[modelkeuze "lijst van bedragen met hun kalenderjaar, oudste jaar eerst"]
@@ -420,7 +412,7 @@ def gebruikOudsteEerst : Euro → BedragPerJaar → BedragPerJaar
   | gebruikt, (jaar, bedrag) :: rest =>
     (jaar, bedrag - min gebruikt bedrag) :: gebruikOudsteEerst (gebruikt - min gebruikt bedrag) rest
 
-/-! ## Using both -/
+/-! ### Using the jaarruimte and the reserveringsruimte -/
 
 /-- The ordinary lijfrente premiums that can be deducted: what was paid, up to both together.
 
@@ -433,8 +425,8 @@ def aftrekbareLijfrentepremie (premie jaarruimte reserveringsruimte : Euro) : Eu
 /-- The part taken from the reserveringsruimte when that goes first.
 
 The law leaves the order between the two to the taxpayer (lid 2: «op bij zijn aangifte gedaan
-verzoek»). This is the advice of the Belastingdienst: «Gebruik dan eerst uw reserveringsruimte.»
-Why: `reserveringsruimte_eerst`. -/
+verzoek»). The Belastingdienst advises: «Gebruik dan eerst uw reserveringsruimte.» That keeps the
+most for later (`reserveringsruimte_eerst`). -/
 @[modelkeuze "eerst de reserveringsruimte: advies van de Belastingdienst, geen wettelijke volgorde"]
 def uitReserveringsruimte (premie reserveringsruimte : Euro) : Euro := min premie reserveringsruimte
 
@@ -450,7 +442,7 @@ def onbenutVolgendJaar (jaar : ℕ) (onbenut : BedragPerJaar) (uitReserve onbenu
     BedragPerJaar :=
   gebruikOudsteEerst uitReserve (binnenTienJaar jaar onbenut) ++ [(jaar, onbenutDitJaar)]
 
-/-! ## Entrepreneurs who stop (art. 3.129) and the old oudedagsreserve (art. 10a.29) -/
+/-! ## 4. Entrepreneurs who stop (art. 3.129) and the old oudedagsreserve (art. 10a.29) -/
 
 /-- The facts that decide which maximum of art. 3.129 lid 2 applies. Ages are in whole months at the
 moment of staking. -/
@@ -520,8 +512,9 @@ def Voorzieningen.totaal (v : Voorzieningen) : Euro :=
 Art. 3.129 lid 1: «[...] tot een gezamenlijk bedrag van ten hoogste het bedrag van de winst behaald
 met of bij die staking, maar tot niet meer dan het in het tweede lid aangegeven maximum verminderd
 met het in het derde lid bedoelde bedrag aan reeds opgebouwde voorzieningen.»
-The provisions come off the MAXIMUM, not off the profit. «Fiscale informatie 2026» par. 15.2.3 takes
-them off the profit, which can allow far more than the law (see the tests). -/
+The provisions come off the maximum, not off the profit. «Fiscale informatie 2026» par. 15.2.3 takes
+them off the profit, which can allow far more than the law
+(`NlTax.Theorems.Inkomensvoorzieningen.staking_lezing_fiscale_informatie`). -/
 @[artikel "Wet IB 2001" "3.129 lid 1"]
 def ruimteStakingslijfrente (p : Parameters) (s : Staking) (stakingswinst voorzieningen : Euro) :
     Euro :=
@@ -539,7 +532,7 @@ The same amount is added to the profit (old art. 3.70 lid 2) and can be deducted
 def afnemingOudedagsreserve (gekozen reserve premie : Euro) : Euro :=
   min gekozen (min reserve premie)
 
-/-! ## The deduction as a whole (art. 3.124, 3.130) -/
+/-! ## 5. The deduction as a whole (art. 3.124, 3.130) -/
 
 /-- The premiums of one year, each euro in one place only. What goes where is the taxpayer's
 statement in the return.
@@ -599,7 +592,7 @@ choice. -/
 def aftrekjaar (betaaldInJaar betaaldInMaand : ℕ) (stakingOfReserve keuze : Bool) : ℕ :=
   if stakingOfReserve ∧ keuze ∧ betaaldInMaand ≤ 6 then betaaldInJaar - 1 else betaaldInJaar
 
-/-! ## Periodic payments and the saldomethode (art. 3.100, 3.108, 3.107a) -/
+/-! ## 6. The payments and the saldomethode (art. 3.100, 3.108, 3.107a) -/
 
 /-- The taxed periodic payments of a year, minus their costs.
 
@@ -610,24 +603,27 @@ overtreffen wat gebruikelijk is.» Which payments are taxed, and what is usual, 
 def belastbarePeriodiekeUitkeringen (uitkeringen kosten gebruikelijkeKosten : Euro) : Euro :=
   uitkeringen - min kosten gebruikelijkeKosten
 
-/-- The most per premium year that the saldomethode takes into account. It is not indexed. -/
+/-- The most per premium year that the saldomethode takes into account, for premiums of 2010 and
+later. It is not indexed. -/
 @[artikel "Wet IB 2001" "3.107a lid 2"]
 def maximumNietAfgetrokken : Euro := 2269
 
-/-- The part of one year's premiums that were not deducted and that may later be paid out untaxed.
+/-- Of the premiums paid in one year and not deducted, the part that can later be paid out untaxed:
+at most € 2.269 for a year from 2010 on, everything for an earlier year.
 
 Art. 3.107a lid 2: «Van de in een kalenderjaar betaalde premies en bedragen die niet als uitgave
-voor inkomensvoorziening in aanmerking zijn genomen, kan ten hoogste € 2 269 op de voet van dit
-artikel en artikel 3.137 in mindering worden gebracht, [...]». The maximum is per person, for all
-contracts together. Art. 10a.6 lid 1: it «geldt niet voor hetgeen aan premies en bedragen is betaald
-in de kalenderjaren 2001 tot en met 2009.» For contracts made before 14 September 1999 it holds per
-contract (Invoeringswet Wet IB 2001): call this once per contract.
-Model choice: a premium of before 2001 is capped, as the text says; a page of the Belastingdienst
-has no maximum for «2009 of eerder». -/
+voor inkomensvoorziening in aanmerking zijn genomen, kan ten hoogste € 2 269 [...] in mindering
+worden gebracht, [...]». Art. 10a.6 lid 1: that limit «geldt niet voor hetgeen aan premies en
+bedragen is betaald in de kalenderjaren 2001 tot en met 2009.»
+The limit is for all contracts of a person together. For a contract made before 14 September 1999 it
+holds per contract (Invoeringswet Wet IB 2001, hoofdstuk 2, art. I, onderdeel O, lid 1 d): call this
+once per contract. Premiums paid before 2001 follow the rules of that time (the same onderdeel O,
+lid 1 a to c), which are not modelled. They count in full here, as the Belastingdienst does for
+«2009 of eerder»: «Voor deze premies geldt geen maximumbedrag.» -/
 @[artikel "Wet IB 2001" "3.107a lid 2, 10a.6 lid 1",
-  modelkeuze "premies van vóór 2001 wel begrensd, naar de tekst; de Belastingdienst begrenst niet"]
+  modelkeuze "premies van vóór 2001 (oud recht, niet in het model) tellen hier volledig mee"]
 def nietAfgetrokkenInAanmerking (premiejaar : ℕ) (nietAfgetrokken : Euro) : Euro :=
-  if 2001 ≤ premiejaar ∧ premiejaar ≤ 2009 then nietAfgetrokken
+  if premiejaar ≤ 2009 then nietAfgetrokken
   else min nietAfgetrokken maximumNietAfgetrokken
 
 /-- The saldo: all premiums that were not deducted, as far as they count. Give one entry per premium
@@ -658,7 +654,7 @@ def belasteTermijnen : Euro → List Euro → List Euro
   | saldo, termijn :: rest =>
     belasteTermijn termijn saldo :: belasteTermijnen (saldoNaTermijn saldo termijn) rest
 
-/-! ## Negatieve uitgaven (art. 3.133, 3.137) -/
+/-! ## 7. Negatieve uitgaven (art. 3.133, 3.137) -/
 
 /-- A surrender (afkoop) of a lijfrente, in whole or in part. -/
 @[artikel "Wet IB 2001" "3.133 lid 2 d, 3.137"]
@@ -766,7 +762,7 @@ def termijnArbeidsongeschikt (ontvangen grens : Euro) : Euro := min ontvangen gr
 def negatieveUitgavenArbeidsongeschikt (ontvangen grens : Euro) : Euro :=
   voorZoverMeerDan ontvangen grens
 
-/-! ## Revisierente (AWR art. 30i) -/
+/-! ## 8. Revisierente (AWR art. 30i) -/
 
 /-- The revisierente: 20% of the negatieve uitgaven, so after the saldo is taken off.
 
@@ -862,14 +858,7 @@ lemma belasteTermijn_plus_rest (termijn saldo rest : Euro) (hr : 0 ≤ rest) :
     belasteTermijn termijn saldo + max 0 (rest - saldoNaTermijn saldo termijn)
       = max 0 (termijn + rest - saldo) := by
   unfold belasteTermijn saldoNaTermijn verminderdTotNihil
-  rcases le_total termijn saldo with h | h
-  · rw [max_eq_left (by linarith : termijn - saldo ≤ 0),
-      max_eq_right (by linarith : 0 ≤ saldo - termijn), zero_add]
-    congr 1; ring
-  · rw [max_eq_right (by linarith : 0 ≤ termijn - saldo),
-      max_eq_left (by linarith : saldo - termijn ≤ 0),
-      max_eq_right (by linarith), max_eq_right (by linarith)]
-    ring
+  grind
 
 /-! ## Results -/
 
@@ -879,18 +868,8 @@ theorem maximale_jaarruimte :
     (∀ (b : Bool) (inkomen vermindering : Euro), 0 ≤ vermindering →
       jaarruimte ruimte2026 b inkomen vermindering ≤ 35588.4) ∧
     ∀ inkomen : Euro, 137800 ≤ inkomen → jaarruimte ruimte2026 true inkomen 0 = 35588.4 := by
-  constructor
-  · intro b inkomen vermindering h
-    have h1 := min_le_right inkomen 137800
-    cases b
-    · norm_num [jaarruimte]
-    · simp only [jaarruimte, premiegrondslag, verminderdTotNihil, ruimte2026, pct, ite_true]
-      rcases max_cases (0 : ℚ) (min inkomen 137800 - 19172) with ⟨e, _⟩ | ⟨e, _⟩ <;> rw [e] <;>
-        apply max_le <;> norm_num <;> linarith
-  · intro inkomen h
-    simp only [jaarruimte, premiegrondslag, verminderdTotNihil, ruimte2026, pct, ite_true,
-      min_eq_right h]
-    norm_num
+  simp only [jaarruimte, premiegrondslag, verminderdTotNihil, ruimte2026, pct]
+  grind
 
 /-- Someone whose employer pays the highest age-dependent pension premium loses the same jaarruimte
 at every age: 30% of the pensioengrondslag, as in a scheme with the highest flat premium
@@ -911,13 +890,7 @@ theorem stakingswinst_voor_of_na_maximum (r : Ruimteparameters) (inkomen staking
     verminderdTotNihil (premiegrondslag r inkomen) stakingswinst
       ≤ premiegrondslag r (inkomenNaStakingskeuze inkomen stakingswinst) := by
   unfold premiegrondslag inkomenNaStakingskeuze verminderdTotNihil
-  constructor
-  · intro h
-    rw [min_eq_left h, min_eq_left (by linarith)]
-    simp only [max_def]
-    split_ifs <;> linarith
-  · simp only [max_def, min_def]
-    split_ifs <;> linarith
+  grind
 
 /-- Using a part of the reserveringsruimte lowers what is left by exactly that part: no euro of
 unused jaarruimte can be deducted twice (art. 3.127 lid 2). -/

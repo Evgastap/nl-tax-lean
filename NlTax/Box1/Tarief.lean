@@ -416,20 +416,18 @@ def premieInkomen (j : Jaarparameters) (geborenVoor1946 : Bool) (x : Euro) : Eur
 /-- Where the insured person stands towards the AOW age (pensioengerechtigde leeftijd, AOW
 art. 7a lid 1) in the tax year.
 
-* `onder`: reaches it after the year, so the AOW premium is due all year.
-* `bereiktInMaand m`: reaches it in calendar month `m + 1` of the year (`m = 0` is January,
-  `m = 11` December), so the AOW premium is due for `m` whole months.
-* `erboven`: reached it before the year.
-
-The AOW age itself (67 in 2026 and 2027, Stcrt. 2020, 65110 and Stcrt. 2021, 46409) and the
-birth date that leads to it are outside the model; the caller supplies the position. -/
+The AOW premium stops on the first day of the month in which the AOW age is reached (Wfsv art. 10
+lid 2), so only the month matters. The AOW age itself (67 in 2026 and 2027, Stcrt. 2020, 65110 and
+Stcrt. 2021, 46409) and the birth date that leads to it are outside the model; the caller supplies
+the position. -/
 @[modelkeuze "AOW-positie in het jaar als invoer, niet afgeleid van de geboortedatum"]
 inductive AowPositie where
-  /-- Reaches the AOW age after the year. -/
+  /-- Reaches the AOW age after the year: the AOW premium is due all year. -/
   | onder
-  /-- Reaches the AOW age in calendar month `m + 1` (`0` = January). -/
+  /-- Reaches the AOW age in calendar month `m + 1` of the year (`0` is January, `11` December):
+  the AOW premium is due for `m` whole months. -/
   | bereiktInMaand (m : Fin 12)
-  /-- Reached the AOW age before the year. -/
+  /-- Reached the AOW age before the year or on 1 January: no AOW premium. -/
   | erboven
 
 /-- The age facts that are consistent: someone born before 1 January 1946 reached the AOW age

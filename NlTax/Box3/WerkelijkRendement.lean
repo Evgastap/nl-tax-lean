@@ -1,68 +1,70 @@
 import NlTax.Basic
 
 /-!
-# Wet werkelijk rendement box 3: the future box 3 (adopted, NOT law in force)
+# The future box 3: Wet werkelijk rendement box 3 (adopted, NOT in force)
 
-Status on 19 December 2026: adopted by both Chambers, not in the Staatsblad, not in force. Never
-mix this module into a 2026 calculation. Sources, cited as "Wet werkelijk rendement box 3" with the
-article numbers of the Wet IB 2001 as these texts renumber it:
-* Kamerstuk 36 748, A (gewijzigd voorstel van wet, 12 February 2026), adopted by the Tweede Kamer
-  on 12 February 2026 and the Eerste Kamer on 15 December 2026.
-* Novelle 37 053, A (12 November 2026), adopted on 15 December 2026: realisation taxation of all
-  financial instruments instead of the "startende onderneming" rules.
-* Belastingplan 2027, 37 022, A, art. LXIA, adopted on 15 December 2026: the table of art. 2.13,
-  35,5% up to € 60.000 and 38,5% above (€ 21.300 in kolom III), instead of a flat 36%.
-* Start by royal decree (36 748 art. IX); intended 1 January 2029 (MvT novelle 37 053 nr. 3,
-  par. 1). The text prints "2028" and art. VII puts the real start year in its place (lid 3 in
-  arts. 10a.30 and 10a.31, lid 6 in art. VI), so the start year is a parameter
-  (`Parameters.startjaar`).
+This law taxes the actual return instead of a deemed one. Do not use this file for 2026.
 
-What is in it, per person and calendar year:
-* `resultaat` (5.3): assets and debts by yearly accrual (5.6-5.8), real estate (5.15: rent or the
-  vastgoedbijtelling, plus realised gains), financial instruments (5.16: regular benefits plus
-  realised gains on average cost, 5.26), less costs (5.38).
-* `inkomen` (5.2), the loss above € 500 (`nieuwVerlies`, 5.65), set-off of earlier losses
-  (`belastbaarInkomen`, 5.1, 5.67) and the tax (`belasting`, 2.13); `jaar` and `overJaren` run
-  this over years, `jaarPartners` for partners.
-* Small cash holdings (5.56 d, art. VI lid 2), deemed disposals at market value (5.31, 5.32,
-  5.37 lid 1), options and forwards (5.29-5.30b), the loss of a deceased partner (5.67 lid 3) and
-  the verzamelinkomen (2.18).
-* No rounding: the adopted texts have no rounding rule for result, income, loss or tax. Tests
-  that reproduce whole-euro official figures use `heleEuroOmlaag` from Basic.
+Status on 19 December 2026: adopted by both Chambers, not found in the Staatsblad. A royal decree
+sets the start (36 748 art. IX); the government intends 1 January 2029. The bill prints "2028", and
+art. VII puts the real start year in its place.
 
-Left out (inputs or not modelled):
-* Valuation (market value, WOZ value) and classification (financial instrument or not,
-  improvement or maintenance, business-like terms, "uitsluitend" costs).
-* Usufruct and bare ownership (5.27, 5.28), timing rules (5.62-5.64: amounts are taken as already
-  assigned to the year), loans between natural persons (5.57, 10a.30), cash settlement of options
-  and forwards outside 5.29-5.30b, mergers and liquidations (5.33-5.36), emigration (5.37 lid 2),
-  non-residents and part-year residents (5.12, 7.7), conserved income (2.8, 5.66), the result of
-  minor children (2.15), the crime-costs add-back (5.39 lid 4).
-* Indexation after the start year (10.1) and the exempt assets of afdeling 5.4 other than small
-  cash (among them inheritance claims, 5.41, and net annuities and pensions, 5.43-5.53).
+The texts, with the article numbers the Wet IB 2001 will have
+* Kamerstuk 36 748 A (12 February 2026), the Wet werkelijk rendement box 3. Adopted by the Eerste
+  Kamer on 15 December 2026, like the other two.
+* Kamerstuk 37 053 A (12 November 2026), the novelle: financial instruments are taxed on realised
+  gains.
+* Kamerstuk 37 022 A, Belastingplan 2027, art. LXIA: the rate is 35,5% up to € 60.000 and 38,5%
+  above, instead of a flat 36%.
 
-Open legal questions (each a model choice, explained in the docstring named):
-* Tax on a negative taxable income: LXIA dropped the nil floor of 2.13 lid 2 (`belasting` keeps
-  it; `tabel` is the literal reading).
+In this file, per person and calendar year
+1. The figures (`Parameters`) and the losses carried to the next year (`Jaarstaat`).
+2. The result on savings, debts and other assets, taxed on their yearly growth (5.6 to 5.14).
+3. The result on real estate: rent or the vastgoedbijtelling, plus the gain on a sale (5.15 to
+   5.25).
+4. The result on financial instruments: income plus the gain on a sale at average cost (5.16, 5.26).
+5. From result to tax: costs, heffingsvrij resultaat, losses and rate (`resultaat`, `inkomen`,
+   `nieuwVerlies`, `belastbaarInkomen`, `belasting`).
+6. Years in a row (`jaar`, `overJaren`) and partners (`jaarPartners`).
+7. Special cases: small cash holdings (5.56 d), deemed disposals (5.31, 5.32, 5.37), options and
+   forwards (5.29 to 5.30b), the loss of a deceased partner (5.67 lid 3) and the verzamelinkomen
+   (2.18).
+
+Left out (inputs or not modelled)
+* valuation and classification, for example whether something is a financial instrument, or a cost
+  an improvement or maintenance;
+* usufruct and bare ownership (5.27, 5.28), the year in which an amount counts (5.62 to 5.64), loans
+  between natural persons (5.57, 10a.30), cash settlement of options, mergers and liquidations (5.33
+  to 5.36);
+* emigration (5.37 lid 2), non-residents and part-year residents (5.12, 7.7), conserved income (2.8,
+  5.66), minor children (2.15), the add-back of costs of crimes (5.39 lid 4);
+* indexation after the start year (10.1) and the exempt assets of afdeling 5.4 other than small
+  cash, such as inheritance claims (5.41), net annuities and net pensions (5.43 to 5.53);
+* rounding: the adopted texts have no rule for it, so everything here is exact.
+
+Open legal questions (the docstring named gives the choice made)
+* Tax on a negative taxable income: art. LXIA dropped the floor at nil of 2.13 lid 2 (`belasting`
+  keeps it, `tabel` does not).
 * Whether set-off of carried losses stops at nil (`verrekendVerlies`).
-* The number behind «nagenoeg gehele periode» (`nagenoegGeheelVerhuurd`, the MvT's 90%).
-* Average acquisition price per taxpayer or per institution
-  (`Positie.gemiddeldeVerkrijgingsprijs`).
-* An exercised option or forward: 5.29 lid 1 and 5.30a lid 1 read as going before the deemed
-  disposal of 5.32 (`Positie.verkrijgDoorUitoefening`).
-* The start-year cash amounts after art. VI lid 2 (`contantGeldBedragenArtVI2026`).
+* How much letting is «nagenoeg gehele periode» (`nagenoegGeheelVerhuurd`, the 90% of the
+  explanation).
+* Average acquisition price per taxpayer or per institution (`Positie.gemiddeldeVerkrijgingsprijs`).
+* Whether an exercised option is also a deemed disposal (`Positie.verkrijgDoorUitoefening`: it is
+  not).
+* The cash amounts in the start year (`contantGeldBedragenArtVI2026`).
 * Whether a deceased partner's loss can be set off in the year of death
   (`Jaarstaat.naOverlijdenPartner`).
 -/
 
 namespace NlTax.WerkelijkRendement
 
-/-! ## Parameters -/
+/-! ## 1. The figures, and the losses carried to the next year -/
 
-/-- The table of art. 2.13 (text of Belastingplan 2027, art. LXIA):
-«De belasting op het belastbare inkomen uit sparen en beleggen (afdeling 5.1 en afdeling 7.4)
-wordt bepaald aan de hand van de volgende tabel.» Two rows: «– | € 60.000 | – | 35,5%» and
-«€ 60.000 | – | € 21.300 | 38,5%». The fields hold the printed amounts. -/
+/-- The rate table of art. 2.13, with the amounts as printed (Belastingplan 2027, art. LXIA).
+
+«De belasting op het belastbare inkomen uit sparen en beleggen (afdeling 5.1 en afdeling 7.4) wordt
+bepaald aan de hand van de volgende tabel.» Its rows are «– | € 60.000 | – | 35,5%» and «€ 60.000 |
+– | € 21.300 | 38,5%». -/
 @[artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA)"]
 structure Tarieftabel where
   /-- Kolom II of the first row and kolom I of the second row (€ 60.000). -/
@@ -74,17 +76,17 @@ structure Tarieftabel where
   /-- Kolom IV of the second row (38,5%). -/
   tarief2 : ℚ
 
-attribute [artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA), kolom II/I"]
+attribute [artikel "Wet werkelijk rendement box 3" "2.13 (BP 2027, art. LXIA), kolom I en II"]
   Tarieftabel.schijfgrens
-attribute [artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA), kolom III"]
+attribute [artikel "Wet werkelijk rendement box 3" "2.13 (BP 2027, art. LXIA), kolom III"]
   Tarieftabel.bedragKolomIII
-attribute [artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA), kolom IV"]
+attribute [artikel "Wet werkelijk rendement box 3" "2.13 (BP 2027, art. LXIA), kolom IV"]
   Tarieftabel.tarief1 Tarieftabel.tarief2
 
-/-- The adopted table of art. 2.13 (Belastingplan 2027, Kamerstuk 37 022 A, art. LXIA, adopted
-15 December 2026, not in the Staatsblad): 35,5% up to € 60.000, then € 21.300 plus 38,5% of the
-part above € 60.000. 21.300 = 35,5% × 60.000, so the table is continuous. Neither € 60.000 nor
-€ 21.300 is in the indexation list of art. 10.1 as amended. -/
+/-- The adopted rates: 35,5% up to € 60.000, and above that € 21.300 plus 38,5% of the rest.
+
+Belastingplan 2027 (Kamerstuk 37 022 A), art. LXIA. € 21.300 is 35,5% of € 60.000, so the tax has no
+jump there. Neither amount is in the indexation list of art. 10.1 as amended. -/
 @[artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA)"]
 def tariefAangenomen : Tarieftabel where
   schijfgrens := 60000
@@ -92,14 +94,13 @@ def tariefAangenomen : Tarieftabel where
   tarief1 := pct 35.5
   tarief2 := pct 38.5
 
-/-- NOT the adopted law. The flat rate of the bill as the Tweede Kamer adopted it (36 748 A,
-art. I onderdeel C, art. 2.13 lid 1: «De belasting op het belastbare inkomen uit sparen en
-beleggen (afdeling 5.1 en afdeling 7.4) bedraagt 36%.»), which Belastingplan 2027 art. LXIA
-replaced. Kept only to recompute the worked examples of the memorie van toelichting (36 748
-nr. 3), which use 36%. The flat rate is written in the two-row form with both rates 36%; the
-split point € 60.000 and the kolom III amount € 21.600 (= 36% × 60.000) are this model's device
-and appear in no text. -/
-@[modelkeuze "vlak tarief 36% van 36 748 A art. 2.13 lid 1 (vervangen door BP 2027 LXIA), alleen om MvT-voorbeelden na te rekenen"]
+/-- Not the adopted law: the flat 36% of the bill before Belastingplan 2027 replaced it, kept to
+recompute the official examples that use it.
+
+36 748 A, art. 2.13 lid 1: «De belasting op het belastbare inkomen uit sparen en beleggen (afdeling
+5.1 en afdeling 7.4) bedraagt 36%.» It is written as two rows with the same rate; the split at
+€ 60.000 and the € 21.600 (36% of it) are this model's device. -/
+@[modelkeuze "vervangen tarief van 36 748 A art. 2.13; alleen voor officiële voorbeelden met 36%"]
 def tariefVlak36 : Tarieftabel where
   schijfgrens := 60000
   bedragKolomIII := 21600
@@ -109,141 +110,138 @@ def tariefVlak36 : Tarieftabel where
 /-- The figures of the new box 3 that a year's calculation needs. -/
 @[artikel "Wet werkelijk rendement box 3" "2.13, 5.19, 5.40, 5.65"]
 structure Parameters where
-  /-- Art. 5.40: «Het heffingsvrije resultaat bedraagt € 1.800.» Per person; partners get the
-  sum of both (5.2 lid 3). Indexed from the year after the start year (art. VI, 10.1). -/
+  /-- Art. 5.40: «Het heffingsvrije resultaat bedraagt € 1.800.» Per person; partners together get
+  twice this (5.2 lid 3). Indexed from the year after the start year (art. VI, 10.1). -/
   heffingsvrijResultaat : Euro
-  /-- Art. 5.65: the € 500 of a negative income that never becomes a loss (only the part above it
-  does). Per person. Indexed from the year after the start year. -/
+  /-- Art. 5.65: the first € 500 of a negative income, which never becomes a loss. Per person.
+  Indexed from the year after the start year. -/
   verliesdrempel : Euro
   /-- Art. 5.19 lid 1: «De vastgoedbijtelling wordt gesteld op 3,35% van de waarde van de
   onroerende zaak.» -/
   vastgoedbijtellingPercentage : ℚ
   /-- Art. 2.13: the rate table. -/
   tarief : Tarieftabel
-  /-- The first calendar year of the regime, set by royal decree (36 748 art. IX, VII lid 3).
-  No losses from before it exist; `belastingOverJaren` starts in this year. No calculation reads
-  this field. -/
-  startjaar : ℕ
 
 attribute [artikel "Wet werkelijk rendement box 3" "5.40"] Parameters.heffingsvrijResultaat
 attribute [artikel "Wet werkelijk rendement box 3" "5.65"] Parameters.verliesdrempel
-attribute [artikel "Wet werkelijk rendement box 3" "5.19 lid 1"] Parameters.vastgoedbijtellingPercentage
+attribute [artikel "Wet werkelijk rendement box 3" "5.19 lid 1"]
+  Parameters.vastgoedbijtellingPercentage
 attribute [artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA)"]
   Parameters.tarief
-attribute [artikel "Wet werkelijk rendement box 3" "art. IX, art. VII lid 3 (inwerkingtreding bij KB)"]
-  Parameters.startjaar
 
-/-- The adopted parameters for the start year: heffingsvrij resultaat € 1.800 (5.40), loss
-threshold € 500 (5.65), vastgoedbijtelling 3,35% (5.19), rate table of Belastingplan 2027
-art. LXIA (2.13). `startjaar := 2029` is the intended year (MvT novelle 37 053 nr. 3, par. 1:
-«met ingang van 1 januari 2029»); the law leaves it to royal decree, so it is a choice of this
-instance, not law. Model simplification: the multi-year functions use these figures for every
-year, while the law indexes € 1.800 and € 500 from the year after the start year (the indexed
-amounts are not known). -/
+/-- The adopted figures for the start year: heffingsvrij resultaat € 1.800 (5.40), loss threshold
+€ 500 (5.65), vastgoedbijtelling 3,35% (5.19) and the adopted rates (2.13).
+
+Model simplification: calculations over several years use these figures in every year. The law
+indexes the € 1.800 and the € 500 from the year after the start year, by amounts not yet known. -/
 @[artikel "Wet werkelijk rendement box 3" "5.40, 5.65, 5.19, 2.13 (BP 2027 art. LXIA)"]
 def pAangenomen : Parameters where
   heffingsvrijResultaat := 1800
   verliesdrempel := 500
   vastgoedbijtellingPercentage := pct 3.35
   tarief := tariefAangenomen
-  startjaar := 2029
 
-/-- NOT the adopted law: the parameters of the worked examples in the memorie van toelichting
-(36 748 nr. 3, par. 8.1: «een vlak belastingtarief van 36%, een vastgoedbijtelling van 3,35%,
-een heffingsvrij resultaat van € 1.800 en een verliesdrempel van € 500»), with the start year
-2028 that the MvT assumed. Only the rate and the start year differ from `pAangenomen`. -/
-@[modelkeuze "parameters van de MvT-voorbeelden (36 748 nr. 3): tarief 36%, startjaar 2028; niet het aangenomen tarief"]
+/-- Not the adopted law: the figures of the official examples in the explanation of the bill, which
+use a flat 36%.
+
+36 748 nr. 3, par. 8.1: «een vlak belastingtarief van 36%, een vastgoedbijtelling van 3,35%, een
+heffingsvrij resultaat van € 1.800 en een verliesdrempel van € 500». -/
+@[modelkeuze "cijfers van de officiële voorbeelden (36 748 nr. 3): 36%, niet het aangenomen tarief"]
 def pMvT : Parameters where
   heffingsvrijResultaat := 1800
   verliesdrempel := 500
   vastgoedbijtellingPercentage := pct 3.35
   tarief := tariefVlak36
-  startjaar := 2028
 
-/-- What one year passes to the next: the losses still to be set off (art. 5.1: «de te
-verrekenen verliezen uit sparen en beleggen (afdeling 5.7)»). Losses are personal, are not
-indexed and do not expire (5.67 lid 1 has no time limit). -/
+/-- What one year passes on to the next: the losses still to be set off.
+
+Art. 5.1: «de te verrekenen verliezen uit sparen en beleggen (afdeling 5.7)». Losses are personal,
+are not indexed and do not expire. -/
 @[artikel "Wet werkelijk rendement box 3" "5.1, 5.67 lid 1"]
 structure Jaarstaat where
   /-- Losses of earlier years (5.65) not yet set off. -/
   teVerrekenenVerliezen : Euro
 
-attribute [artikel "Wet werkelijk rendement box 3" "5.1, 5.67 lid 1"] Jaarstaat.teVerrekenenVerliezen
+attribute [artikel "Wet werkelijk rendement box 3" "5.1, 5.67 lid 1"]
+  Jaarstaat.teVerrekenenVerliezen
 
-/-! ## Result on assets and debts: yearly accrual (paragraaf 5.3.1) -/
+/-! ## 2. Savings, debts and other assets: yearly growth (5.6 to 5.14) -/
 
-/-- The inputs for the pool of assets and debts taxed by yearly accrual: everything in box 3
-except real estate and financial instruments (5.6 lid 3: «Voor de toepassing van deze paragraaf
-worden onder bezittingen en schulden niet verstaan: a. onroerende zaken [...]; b. financiële
-instrumenten.»). Savings, crypto held directly, claims and all debts (including a mortgage on
-box 3 real estate) are here. Values are market values (the saldo may be negative). Model
-simplification: classification and valuation are inputs; benefits from own use of movables are
-assumed already left out (5.13). -/
+/-- The year's totals for everything taxed on yearly growth: savings, crypto held directly, claims
+and all debts, including a mortgage on box 3 real estate. A field that is left out is nil.
+
+Art. 5.6 lid 3: «Voor de toepassing van deze paragraaf worden onder bezittingen en schulden niet
+verstaan: a. onroerende zaken [...]; b. financiële instrumenten.» Values are market values, and the
+saldo may be negative. Benefits from own use of movables do not count (5.13). -/
 @[artikel "Wet werkelijk rendement box 3" "5.6, 5.7, 5.8"]
 structure BezittingenEnSchulden where
   /-- Market value of the saldo of assets and debts at the start of the year (5.8 lid 1). -/
-  saldoBegin : Euro
+  saldoBegin : Euro := 0
   /-- Market value of the saldo at the end of the year (5.8 lid 1). -/
-  saldoEinde : Euro
+  saldoEinde : Euro := 0
   /-- Deposits (5.9, 5.10), at market value; include purchase, improvement, selling and loan
   costs (5.10 lid 1), not maintenance (5.10 lid 2). -/
-  stortingen : Euro
+  stortingen : Euro := 0
   /-- Withdrawals (5.11), at market value. -/
-  onttrekkingen : Euro
+  onttrekkingen : Euro := 0
   /-- Regular benefits received (5.7 lid 1: rente, dividend, winstuitkering, ...). -/
-  reguliereVoordelen : Euro
+  reguliereVoordelen : Euro := 0
   /-- Interest due on debts, as a positive amount (5.7 lid 2: a negative regular benefit). -/
-  verschuldigdeRente : Euro
+  verschuldigdeRente : Euro := 0
 
 attribute [artikel "Wet werkelijk rendement box 3" "5.8 lid 1"]
   BezittingenEnSchulden.saldoBegin BezittingenEnSchulden.saldoEinde
 attribute [artikel "Wet werkelijk rendement box 3" "5.9, 5.10"] BezittingenEnSchulden.stortingen
 attribute [artikel "Wet werkelijk rendement box 3" "5.11"] BezittingenEnSchulden.onttrekkingen
-attribute [artikel "Wet werkelijk rendement box 3" "5.7 lid 1"] BezittingenEnSchulden.reguliereVoordelen
-attribute [artikel "Wet werkelijk rendement box 3" "5.7 lid 2"] BezittingenEnSchulden.verschuldigdeRente
+attribute [artikel "Wet werkelijk rendement box 3" "5.7 lid 1"]
+  BezittingenEnSchulden.reguliereVoordelen
+attribute [artikel "Wet werkelijk rendement box 3" "5.7 lid 2"]
+  BezittingenEnSchulden.verschuldigdeRente
 
-/-- Art. 5.8 lid 1: «De vermogensaanwas van bezittingen en schulden bestaat uit het verschil
-tussen de waarde in het economische verkeer aan het einde van het kalenderjaar van het saldo van
-bezittingen en schulden en de waarde in het economische verkeer aan het begin van het
-kalenderjaar van het saldo van bezittingen en schulden, verminderd met de stortingen en
-vermeerderd met de onttrekkingen.» Lid 2 (a fall of a negative saldo counts as a positive
-accrual, a rise as a negative one) holds by construction because the saldo is signed. -/
+/-- The vermogensaanwas: how much the net value grew in the year, apart from deposits and
+withdrawals.
+
+Art. 5.8 lid 1: «De vermogensaanwas van bezittingen en schulden bestaat uit het verschil tussen de
+waarde in het economische verkeer aan het einde van het kalenderjaar van het saldo van bezittingen
+en schulden en de waarde in het economische verkeer aan het begin van het kalenderjaar van het saldo
+van bezittingen en schulden, verminderd met de stortingen en vermeerderd met de onttrekkingen.» Lid
+2, on a negative saldo, holds because the saldo is signed. -/
 @[artikel "Wet werkelijk rendement box 3" "5.8"]
 def vermogensaanwas (b : BezittingenEnSchulden) : Euro :=
   b.saldoEinde - b.saldoBegin - b.stortingen + b.onttrekkingen
 
-/-- Art. 5.6 lid 1-2: «Het resultaat dat wordt behaald met bezittingen en schulden is het
-gezamenlijke bedrag van alle voordelen die worden behaald met bezittingen en schulden.» «De
-voordelen bestaan uit: a. de reguliere voordelen die worden getrokken uit bezittingen en
-schulden; en b. de vermogensaanwas van het saldo van bezittingen en schulden.» With 5.7 lid 2:
-«Over schulden verschuldigde rente wordt aangemerkt als negatief regulier voordeel.» Model
-simplification: the 5.14 exemption for forgiven debt is applied separately
-(`kwijtscheldingsvoordeelvrijstelling`). -/
+/-- The result on savings, debts and other assets: income received, minus interest due, plus the
+vermogensaanwas.
+
+Art. 5.6 lid 2: «De voordelen bestaan uit: a. de reguliere voordelen die worden getrokken uit
+bezittingen en schulden; en b. de vermogensaanwas van het saldo van bezittingen en schulden.» Art.
+5.7 lid 2: «Over schulden verschuldigde rente wordt aangemerkt als negatief regulier voordeel.» The
+exemption for forgiven debt (5.14) is separate: `kwijtscheldingsvoordeelvrijstelling`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.6 lid 1-2, 5.7 lid 2"]
 def resultaatBezittingenEnSchulden (b : BezittingenEnSchulden) : Euro :=
   b.reguliereVoordelen - b.verschuldigdeRente + vermogensaanwas b
 
-/-- Art. 5.14 lid 1: «Tot het resultaat dat wordt behaald met bezittingen en schulden behoren
-niet voordelen die worden verkregen door het door schuldeisers prijsgeven van niet voor
-verwezenlijking vatbare rechten, voor zover de voordelen groter zijn dan het gezamenlijke bedrag
-van het heffingsvrije resultaat, de volgens afdeling 5.7 te verrekenen verliezen en het bedrag in
-absolute zin dat aan negatief resultaat uit sparen en beleggen zou zijn behaald zonder het
-prijsgeven.» `voordeel` is the forgiveness benefit, `resultaatZonderPrijsgeven` the result of the
-year (all paragraphs, after costs) as it would have been without the forgiveness. The returned
-amount is subtracted from the result on assets and debts (par. 5.3.1), the result that lid 1
-names. Single person; see the partner variant below. -/
+/-- The exempt part of the benefit when creditors forgive a debt that cannot be collected: what is
+above the heffingsvrij resultaat, the carried losses and this year's negative result together.
+
+Art. 5.14 lid 1: such a benefit does not count «voor zover de voordelen groter zijn dan het
+gezamenlijke bedrag van het heffingsvrije resultaat, de volgens afdeling 5.7 te verrekenen verliezen
+en het bedrag in absolute zin dat aan negatief resultaat uit sparen en beleggen zou zijn behaald
+zonder het prijsgeven.» `voordeel` is the benefit and `resultaatZonderPrijsgeven` the year's result
+after costs without it. Subtract the exempt part from `resultaatBezittingenEnSchulden`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.14 lid 1"]
 def kwijtscheldingsvoordeelvrijstelling (p : Parameters) (s : Jaarstaat)
     (voordeel resultaatZonderPrijsgeven : Euro) : Euro :=
   voorZoverMeerDan voordeel
     (p.heffingsvrijResultaat + s.teVerrekenenVerliezen + max 0 (-resultaatZonderPrijsgeven))
 
-/-- Art. 5.14 lid 3: for a full-year partner «wordt bij de toepassing van het eerste lid voor het
-heffingsvrije resultaat gelezen: het heffingsvrije resultaat van de belastingplichtige en zijn
-partner. Tevens wordt in dat geval [...] voor negatief resultaat uit sparen en beleggen gelezen:
-negatief gezamenlijk resultaat uit sparen en beleggen van de belastingplichtige en zijn
-partner.» Model choice: lid 3 does not change «de volgens afdeling 5.7 te verrekenen
-verliezen», so the taxpayer's own carried losses `s` are used. -/
+/-- The same exemption for a full-year partner, with both heffingsvrije resultaten and the joint
+negative result.
+
+Art. 5.14 lid 3: «wordt bij de toepassing van het eerste lid voor het heffingsvrije resultaat
+gelezen: het heffingsvrije resultaat van de belastingplichtige en zijn partner», and the negative
+result becomes the «negatief gezamenlijk resultaat uit sparen en beleggen». Model choice: lid 3 does
+not mention carried losses, so the taxpayer's own (`s`) are used. -/
 @[artikel "Wet werkelijk rendement box 3" "5.14 lid 3"]
 def kwijtscheldingsvoordeelvrijstellingPartners (p : Parameters) (s : Jaarstaat)
     (voordeel gezamenlijkResultaatZonderPrijsgeven : Euro) : Euro :=
@@ -251,16 +249,17 @@ def kwijtscheldingsvoordeelvrijstellingPartners (p : Parameters) (s : Jaarstaat)
     (2 * p.heffingsvrijResultaat + s.teVerrekenenVerliezen
       + max 0 (-gezamenlijkResultaatZonderPrijsgeven))
 
-/-! ## Result on real estate (paragraaf 5.3.2, art. 5.15–5.25) -/
+/-! ## 3. Real estate (5.15 to 5.25) -/
 
-/-- One real estate object (or right on it, 5.15 lid 3) in one calendar year. Model
-simplification: `waarde` is the value of art. 5.20 as an input (the WOZ value for the year for a
-home, market value at the start of the year otherwise), and `verhuurdNagenoegGeheel` is the
-judgement of 5.15 lid 2 a as an input (see `nagenoegGeheelVerhuurd` for the MvT's 90% test; a
-usufruct that blocks the owner's use counts as letting, 5.15 lid 4). -/
+/-- One property in one calendar year.
+
+Rent, letting and gain are nil or "no" when left out. Model simplification: the value, the letting
+status and the gain on a sale are inputs. `nagenoegGeheelVerhuurd` gives the 90% test for the
+letting status, `vervreemdingsvoordeel` the gain. -/
 @[artikel "Wet werkelijk rendement box 3" "5.15, 5.19, 5.20"]
 structure OnroerendeZaak where
-  /-- The value of art. 5.20. -/
+  /-- The value of art. 5.20: the WOZ value for a home, otherwise the market value at the start of
+  the year. -/
   waarde : Euro
   /-- Days in the calendar year (365 or 366). -/
   dagenInJaar : ℕ
@@ -268,13 +267,12 @@ structure OnroerendeZaak where
   dagenInBezitNietInAanbouw : ℕ
   /-- Gross regular benefits of the year (5.18 lid 1: rent, lease, use fees, ...), at
   arm's-length terms (5.18 lid 3); own use is not a regular benefit (5.15 lid 6). -/
-  reguliereVoordelen : Euro
+  reguliereVoordelen : Euro := 0
   /-- 5.15 lid 2 a: let or leased «gedurende de gehele of nagenoeg gehele periode in het
   kalenderjaar waarin de onroerende zaak tot de bezittingen behoort en niet in aanbouw is». -/
-  verhuurdNagenoegGeheel : Bool
-  /-- The disposal gain of the year (5.15 lid 1 b, 5.21), zero in a year without a (deemed)
-  disposal; may be negative. -/
-  vervreemdingsvoordeel : Euro
+  verhuurdNagenoegGeheel : Bool := false
+  /-- The gain on a sale or deemed disposal in the year (5.15 lid 1 b, 5.21); may be negative. -/
+  vervreemdingsvoordeel : Euro := 0
 
 attribute [artikel "Wet werkelijk rendement box 3" "5.20"] OnroerendeZaak.waarde
 attribute [artikel "Wet werkelijk rendement box 3" "5.19 lid 2"]
@@ -285,29 +283,31 @@ attribute [artikel "Wet werkelijk rendement box 3" "5.15 lid 2 onderdeel a, lid 
 attribute [artikel "Wet werkelijk rendement box 3" "5.15 lid 1 onderdeel b, 5.21"]
   OnroerendeZaak.vervreemdingsvoordeel
 
-/-- The 90% test for «nagenoeg gehele periode» (5.15 lid 2 a). The statute gives no number. The
-MvT (36 748 nr. 3) gives two statements. Par. 3.7.1, for a whole calendar year: «voor ten minste
-90% van het kalenderjaar feitelijk is gebruikt voor verhuur. In een regulier kalenderjaar wordt
-uitgegaan van 328 dagen (90% van 365 dagen), in een schrikkeljaar 329 dagen (90% van 366
-dagen).» The note on art. 5.15, for the period the statute names: «gedurende ten minste 90% van
-de periode in het kalenderjaar waarin die onroerende zaak tot de bezittingen behoort en niet in
-aanbouw is». `periode` is the days of ownership outside construction, `dagenInJaar` 365 or 366.
-Model choice: a whole year uses the MvT's day counts (90% rounded down); a shorter period uses
-«ten minste 90%» without rounding, since rounding down would let a property held one day and never
-let count as let. -/
-@[modelkeuze "90%-norm uit de MvT: 328/329 dagen voor een heel jaar, ten minste 90% van een kortere bezitsperiode; de wet zegt alleen 'nagenoeg gehele periode'"]
+/-- Whether a property counts as let for (nearly) all the time: at least 90% of the days.
+
+The law only says «nagenoeg gehele periode» (5.15 lid 2 a). The 90% is in the explanation, 36 748
+nr. 3. For a whole year: «In een regulier kalenderjaar wordt uitgegaan van 328 dagen (90% van 365
+dagen), in een schrikkeljaar 329 dagen (90% van 366 dagen).» For a shorter period: «gedurende ten
+minste 90% van de periode in het kalenderjaar waarin die onroerende zaak tot de bezittingen behoort
+en niet in aanbouw is».
+
+`periode` is the number of days owned and not under construction. Model choice: 90% is rounded down
+for a whole year, as in the explanation, and not rounded for a shorter period. Rounding down there
+would let a property held for one day and never let count as let. -/
+@[modelkeuze "de 90% uit de toelichting; de wet zegt alleen 'nagenoeg gehele periode'"]
 def nagenoegGeheelVerhuurd (verhuurdeDagen periode dagenInJaar : ℕ) : Bool :=
   if periode = dagenInJaar then decide (9 * periode / 10 ≤ verhuurdeDagen)
   else decide (9 * periode ≤ 10 * verhuurdeDagen)
 
-/-- Art. 5.19: «1. De vastgoedbijtelling wordt gesteld op 3,35% van de waarde van de onroerende
-zaak. 2. Indien een onroerende zaak een gedeelte van het kalenderjaar tot de bezittingen behoort
-of een gedeelte van het kalenderjaar in aanbouw is, wordt de vastgoedbijtelling gesteld op 3,35%
-van de waarde van die onroerende zaak, gedeeld door het totale aantal dagen in het kalenderjaar en
+/-- The vastgoedbijtelling: 3,35% of the value of a property, by days when it was owned or finished
+for only part of the year.
+
+Art. 5.19: «1. De vastgoedbijtelling wordt gesteld op 3,35% van de waarde van de onroerende zaak. 2.
+Indien een onroerende zaak een gedeelte van het kalenderjaar tot de bezittingen behoort of een
+gedeelte van het kalenderjaar in aanbouw is, wordt de vastgoedbijtelling gesteld op 3,35% van de
+waarde van die onroerende zaak, gedeeld door het totale aantal dagen in het kalenderjaar en
 vermenigvuldigd met het aantal dagen in het kalenderjaar dat de onroerende zaak tot de bezittingen
-behoort en niet in aanbouw is. Indien een onroerende zaak het gehele kalenderjaar in aanbouw is,
-wordt de vastgoedbijtelling gesteld op nihil.» The full-year case is lid 1; otherwise lid 2, which
-gives nil when the object is under construction all year (0 days). -/
+behoort en niet in aanbouw is.» Under construction all year is 0 days, so nil. -/
 @[artikel "Wet werkelijk rendement box 3" "5.19"]
 def vastgoedbijtelling (p : Parameters) (o : OnroerendeZaak) : Euro :=
   if o.dagenInBezitNietInAanbouw = o.dagenInJaar then
@@ -316,15 +316,14 @@ def vastgoedbijtelling (p : Parameters) (o : OnroerendeZaak) : Euro :=
     p.vastgoedbijtellingPercentage * o.waarde / (o.dagenInJaar : ℚ)
       * (o.dagenInBezitNietInAanbouw : ℚ)
 
-/-- Art. 5.15 lid 1 a with lid 2: «de voordelen die worden getrokken uit een onroerende zaak
-(reguliere voordelen) dan wel de vastgoedbijtelling, bedoeld in artikel 5.19» and «De reguliere
-voordelen worden in aanmerking genomen indien: a. de onroerende zaak is verhuurd of verpacht
-gedurende de gehele of nagenoeg gehele periode [...]; of b. het bedrag van de reguliere voordelen
-ter zake van de onroerende zaak in het kalenderjaar hoger is dan het bedrag van de
-vastgoedbijtelling.» So: rent when let (nearly) all the period or when rent exceeds the
-vastgoedbijtelling, otherwise the vastgoedbijtelling. The comparison is on gross rent, strict
-(at equality both give the same amount). Costs are deducted separately (5.38), also when the
-vastgoedbijtelling applies. -/
+/-- What a property adds each year: the rent when it was let (nearly) all the time or when the rent
+is higher than the vastgoedbijtelling, and otherwise the vastgoedbijtelling.
+
+Art. 5.15 lid 2: «De reguliere voordelen worden in aanmerking genomen indien: a. de onroerende zaak
+is verhuurd of verpacht gedurende de gehele of nagenoeg gehele periode [...]; of b. het bedrag van
+de reguliere voordelen ter zake van de onroerende zaak in het kalenderjaar hoger is dan het bedrag
+van de vastgoedbijtelling.» The test is on the rent before costs; costs come off later (5.38), also
+from the vastgoedbijtelling. -/
 @[artikel "Wet werkelijk rendement box 3" "5.15 lid 1 onderdeel a, lid 2"]
 def reguliereVoordelenDanWelVastgoedbijtelling (p : Parameters) (o : OnroerendeZaak) : Euro :=
   if o.verhuurdNagenoegGeheel = true ∨ vastgoedbijtelling p o < o.reguliereVoordelen then
@@ -332,47 +331,55 @@ def reguliereVoordelenDanWelVastgoedbijtelling (p : Parameters) (o : OnroerendeZ
   else
     vastgoedbijtelling p o
 
-/-- Art. 5.15 lid 1: «Het resultaat dat wordt behaald met een onroerende zaak is het gezamenlijke
-bedrag van: a. de voordelen die worden getrokken uit een onroerende zaak (reguliere voordelen) dan
-wel de vastgoedbijtelling, bedoeld in artikel 5.19; en b. het voordeel dat wordt behaald bij de
+/-- The result on a property: its yearly amount plus the gain on a sale.
+
+Art. 5.15 lid 1: «Het resultaat dat wordt behaald met een onroerende zaak is het gezamenlijke bedrag
+van: a. de voordelen die worden getrokken uit een onroerende zaak (reguliere voordelen) dan wel de
+vastgoedbijtelling, bedoeld in artikel 5.19; en b. het voordeel dat wordt behaald bij de
 vervreemding van een onroerende zaak (vervreemdingsvoordeel).» -/
 @[artikel "Wet werkelijk rendement box 3" "5.15 lid 1"]
 def resultaatOnroerendeZaak (p : Parameters) (o : OnroerendeZaak) : Euro :=
   reguliereVoordelenDanWelVastgoedbijtelling p o + o.vervreemdingsvoordeel
 
-/-- Art. 5.22 lid 1: «Onder overdrachtsprijs wordt verstaan: de tegenprestatie bij de
-vervreemding, verminderd met de ten laste van de vervreemder komende kosten ter zake van de
-vervreemding.» Model simplification: a missing or non-business consideration is replaced by the
-market value (lid 2) before calling this. -/
+/-- The selling price after the seller's costs.
+
+Art. 5.22 lid 1: «Onder overdrachtsprijs wordt verstaan: de tegenprestatie bij de vervreemding,
+verminderd met de ten laste van de vervreemder komende kosten ter zake van de vervreemding.» For a
+gift or a price others would not have agreed, the caller passes the market value (lid 2). -/
 @[artikel "Wet werkelijk rendement box 3" "5.22 lid 1"]
 def overdrachtsprijs (tegenprestatie kosten : Euro) : Euro :=
   tegenprestatie - kosten
 
-/-- Art. 5.23 lid 1: «Onder verkrijgingsprijs wordt verstaan: de tegenprestatie bij de
-verkrijging, vermeerderd met de ten laste van de verkrijger gekomen kosten ter zake van de
-verkrijging.» Model simplification: lid 2 (market value for a missing or non-business
-consideration) is applied by the caller. -/
+/-- The acquisition price, including the buyer's costs.
+
+Art. 5.23 lid 1: «Onder verkrijgingsprijs wordt verstaan: de tegenprestatie bij de verkrijging,
+vermeerderd met de ten laste van de verkrijger gekomen kosten ter zake van de verkrijging.» Lid 2
+(market value) is the caller's, as for `overdrachtsprijs`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.23 lid 1"]
 def verkrijgingsprijs (tegenprestatie kosten : Euro) : Euro :=
   tegenprestatie + kosten
 
-/-- Art. 5.25 lid 2: «Indien op enig tijdstip na de vaststelling van de verkrijgingsprijs
-verbeteringen worden aangebracht aan een onroerende zaak, wordt de verkrijgingsprijs verhoogd met
-het bedrag van de kosten die zijn gemaakt ten behoeve van die verbeteringen.» -/
+/-- The acquisition price after an improvement to a property: the cost of the improvement is added.
+
+Art. 5.25 lid 2: «Indien op enig tijdstip na de vaststelling van de verkrijgingsprijs verbeteringen
+worden aangebracht aan een onroerende zaak, wordt de verkrijgingsprijs verhoogd met het bedrag van
+de kosten die zijn gemaakt ten behoeve van die verbeteringen.» -/
 @[artikel "Wet werkelijk rendement box 3" "5.25 lid 2"]
 def verkrijgingsprijsNaVerbetering (vp verbeteringskosten : Euro) : Euro :=
   vp + verbeteringskosten
 
-/-- Art. 5.21: «De vervreemdingsvoordelen worden gesteld op de overdrachtsprijs, verminderd met de
+/-- The gain on a sale: selling price minus acquisition price.
+
+Art. 5.21: «De vervreemdingsvoordelen worden gesteld op de overdrachtsprijs, verminderd met de
 verkrijgingsprijs.» -/
 @[artikel "Wet werkelijk rendement box 3" "5.21"]
 def vervreemdingsvoordeel (op vp : Euro) : Euro :=
   op - vp
 
-/-! ## Result on financial instruments (paragraaf 5.3.2, art. 5.16, 5.18, 5.26) -/
+/-! ## 4. Financial instruments (5.16, 5.18, 5.26) -/
 
-/-- The holding of financial instruments of one kind (5.26 lid 1: «van eenzelfde soort»): the
-number of units and their total acquisition price. Used to apply the average-cost rule. -/
+/-- A holding of financial instruments of one kind, for the average-cost rule of art. 5.26: the
+number of units and their total acquisition price. -/
 @[artikel "Wet werkelijk rendement box 3" "5.26 (novelle 37 053 A, onderdeel H)"]
 structure Positie where
   /-- Number of units held. -/
@@ -385,210 +392,218 @@ attribute [artikel "Wet werkelijk rendement box 3" "5.26 lid 1 (novelle 37 053 A
 attribute [artikel "Wet werkelijk rendement box 3" "5.23, 5.26 (novelle 37 053 A, onderdeel H)"]
   Positie.verkrijgingsprijs
 
-/-- Art. 10a.31 lid 1 (as amended by the novelle, onderdeel Q; "2028" becomes the start year by
-art. VII lid 3): «Voor onroerende zaken als bedoeld in artikel 5.15 en voor financiële
-instrumenten als bedoeld in artikel 5.16 die bij aanvang van het kalenderjaar 2028 reeds tot de
-bezittingen, bedoeld in artikel 5.4, behoren, wordt de verkrijgingsprijs gesteld op de waarde in
-het economische verkeer van die bezittingen aan het begin van het kalenderjaar 2028.» The holding
-at the start of the regime gets its market value as acquisition price, up or down. -/
+/-- A holding that exists when the regime starts: its market value at that moment is its acquisition
+price, whether higher or lower than what was paid.
+
+Art. 10a.31 lid 1 (novelle, onderdeel Q): for real estate and financial instruments «die bij aanvang
+van het kalenderjaar 2028 reeds tot de bezittingen, bedoeld in artikel 5.4, behoren, wordt de
+verkrijgingsprijs gesteld op de waarde in het economische verkeer van die bezittingen aan het begin
+van het kalenderjaar 2028.» Art. VII lid 3 puts the real start year in place of 2028. -/
 @[artikel "Wet werkelijk rendement box 3" "10a.31 lid 1 (novelle 37 053 A, onderdeel Q)"]
 def Positie.bijAanvang (aantal : ℚ) (waardeBeginStartjaar : Euro) : Positie :=
   ⟨aantal, waardeBeginStartjaar⟩
 
-/-- Art. 5.26 lid 1 (novelle, onderdeel H): «Indien de belastingplichtige aandelen of
-winstbewijzen van eenzelfde soort heeft met een verschillende verkrijgingsprijs, wordt de
-verkrijgingsprijs van die aandelen, onderscheidenlijk winstbewijzen, gesteld op de gemiddelde
-verkrijgingsprijs van die aandelen, onderscheidenlijk winstbewijzen. De eerste zin is van
-overeenkomstige toepassing op andere financiële instrumenten.» Model choice: the average is per
-taxpayer and kind, as the text reads (whether per institution is an open parliamentary
-question). -/
+/-- The average acquisition price per unit.
+
+Art. 5.26 lid 1 (novelle, onderdeel H): «Indien de belastingplichtige aandelen of winstbewijzen van
+eenzelfde soort heeft met een verschillende verkrijgingsprijs, wordt de verkrijgingsprijs van die
+aandelen, onderscheidenlijk winstbewijzen, gesteld op de gemiddelde verkrijgingsprijs van die
+aandelen, onderscheidenlijk winstbewijzen. De eerste zin is van overeenkomstige toepassing op andere
+financiële instrumenten.» Model choice: one average per taxpayer and kind, as the text reads.
+Whether it is per institution is an open question in parliament. -/
 @[artikel "Wet werkelijk rendement box 3" "5.26 lid 1 (novelle 37 053 A, onderdeel H)"]
 def Positie.gemiddeldeVerkrijgingsprijs (q : Positie) : Euro :=
   q.verkrijgingsprijs / q.aantal
 
-/-- Acquiring `n` more units for acquisition price `vp` (5.23 lid 1: consideration plus purchase
-costs) adds both to the holding; the average of 5.26 lid 1 follows from the totals. -/
+/-- The holding after buying `n` more units for the acquisition price `vp` (5.23 lid 1). Both are
+added to the totals, which gives the average of 5.26 lid 1. -/
 @[artikel "Wet werkelijk rendement box 3" "5.23 lid 1, 5.26 lid 1"]
 def Positie.verkrijg (q : Positie) (n : ℚ) (vp : Euro) : Positie :=
   ⟨q.aantal + n, q.verkrijgingsprijs + vp⟩
 
-/-- Disposing of `n` units for transfer price `op` (5.22). The gain is «de overdrachtsprijs,
-verminderd met de verkrijgingsprijs» (5.21), with the average acquisition price of 5.26 lid 1;
-5.26 lid 2: «Indien bij een vervreemding een verkrijgingsprijs in aanmerking is genomen met
+/-- Selling `n` units for the transfer price `op`: the gain at average cost, and the holding that is
+left, which keeps that average.
+
+Art. 5.26 lid 2: «Indien bij een vervreemding een verkrijgingsprijs in aanmerking is genomen met
 toepassing van het eerste lid, wordt bij de berekening van de verkrijgingsprijs van de
-niet-vervreemde aandelen, winstbewijzen, onderscheidenlijk andere financiële instrumenten,
-uitgegaan van de bij die vervreemding in aanmerking genomen verkrijgingsprijs.» Returns the gain
-and the remaining holding (which keeps that average). Assumes `0 < n ≤ q.aantal`. -/
+niet-vervreemde aandelen, winstbewijzen, onderscheidenlijk andere financiële instrumenten, uitgegaan
+van de bij die vervreemding in aanmerking genomen verkrijgingsprijs.» Assumes `0 < n ≤ q.aantal`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.21, 5.26 lid 1-2 (novelle 37 053 A, onderdeel H)"]
 def Positie.vervreemd (q : Positie) (n : ℚ) (op : Euro) : Euro × Positie :=
   (vervreemdingsvoordeel op (n * q.gemiddeldeVerkrijgingsprijs),
     ⟨q.aantal - n, q.verkrijgingsprijs - n * q.gemiddeldeVerkrijgingsprijs⟩)
 
-/-- The year's amounts for financial instruments (5.16 lid 2, novelle onderdeel D: Wft art. 1:1
-instruments and other shares and profit-sharing certificates). Model simplification:
-classification is an input; the gains come from `Positie.vervreemd`. -/
+/-- The year's totals for financial instruments, such as shares and investment funds (5.16 lid 2).
+The gains come from `Positie.vervreemd`. A field that is left out is nil. -/
 @[artikel "Wet werkelijk rendement box 3" "5.16, 5.18 (novelle 37 053 A, onderdelen D en F)"]
 structure FinancieleInstrumenten where
   /-- Regular benefits (5.18 lid 1: rente, dividend, winstuitkering, ...). -/
-  reguliereVoordelen : Euro
+  reguliereVoordelen : Euro := 0
   /-- Interest due on financial instruments, as a positive amount (5.18 lid 2). -/
-  verschuldigdeRente : Euro
+  verschuldigdeRente : Euro := 0
   /-- Sum of the disposal gains of the year (5.16 lid 1 b); may be negative. -/
-  vervreemdingsvoordelen : Euro
+  vervreemdingsvoordelen : Euro := 0
 
-attribute [artikel "Wet werkelijk rendement box 3" "5.16 lid 1 onderdeel a, 5.18 lid 1 (novelle 37 053 A)"]
+attribute [artikel "Wet werkelijk rendement box 3" "5.16 lid 1 a, 5.18 lid 1 (novelle 37 053 A)"]
   FinancieleInstrumenten.reguliereVoordelen
 attribute [artikel "Wet werkelijk rendement box 3" "5.18 lid 2 (novelle 37 053 A, onderdeel F)"]
   FinancieleInstrumenten.verschuldigdeRente
 attribute [artikel "Wet werkelijk rendement box 3" "5.16 lid 1 onderdeel b, 5.21, 5.26"]
   FinancieleInstrumenten.vervreemdingsvoordelen
 
-/-- Art. 5.16 lid 1 (novelle): «Het resultaat dat wordt behaald met financiële instrumenten is het
-gezamenlijke bedrag van: a. de voordelen die worden getrokken uit financiële instrumenten
+/-- The result on financial instruments: income minus interest due, plus the gains on sales.
+
+Art. 5.16 lid 1 (novelle, onderdeel D): «Het resultaat dat wordt behaald met financiële instrumenten
+is het gezamenlijke bedrag van: a. de voordelen die worden getrokken uit financiële instrumenten
 (reguliere voordelen); en b. de voordelen die worden behaald bij de vervreemding van financiële
-instrumenten (vervreemdingsvoordelen).» With 5.18 lid 2: «Over financiële instrumenten
-verschuldigde rente wordt aangemerkt als negatief regulier voordeel.» -/
+instrumenten (vervreemdingsvoordelen).» Art. 5.18 lid 2: «Over financiële instrumenten verschuldigde
+rente wordt aangemerkt als negatief regulier voordeel.» -/
 @[artikel "Wet werkelijk rendement box 3" "5.16 lid 1, 5.18 lid 2 (novelle 37 053 A)"]
 def resultaatFinancieleInstrumenten (f : FinancieleInstrumenten) : Euro :=
   f.reguliereVoordelen - f.verschuldigdeRente + f.vervreemdingsvoordelen
 
-/-! ## From result to tax -/
+/-! ## 5. From result to tax -/
 
-/-- Art. 5.3: «Resultaat uit sparen en beleggen is het gezamenlijke bedrag van: a. het resultaat
-dat wordt behaald met bezittingen en schulden (paragraaf 5.3.1); en b. het resultaat dat wordt
-behaald met onroerende zaken of financiële instrumenten (paragraaf 5.3.2); verminderd met de
-aftrekbare kosten (paragraaf 5.3.3).» `onroerendeZaken` is the sum of `resultaatOnroerendeZaak`
-over all objects. `aftrekbareKosten` are the costs of 5.38 lid 1 («die uitsluitend zijn gemaakt
-ter verwerving, inning of behoud van de reguliere voordelen»), net of the exclusions of 5.39, as
-an input; interest is never a cost here (5.39 lid 1). The result may be negative. -/
+/-- The result of the year: the three results together, less costs. It may be negative.
+
+Art. 5.3: «Resultaat uit sparen en beleggen is het gezamenlijke bedrag van: a. het resultaat dat
+wordt behaald met bezittingen en schulden (paragraaf 5.3.1); en b. het resultaat dat wordt behaald
+met onroerende zaken of financiële instrumenten (paragraaf 5.3.2); verminderd met de aftrekbare
+kosten (paragraaf 5.3.3).» `onroerendeZaken` is the sum over all properties. `aftrekbareKosten` are
+the costs of 5.38 lid 1, after the exclusions of 5.39. Interest is never a cost here (5.39 lid 1).
+-/
 @[artikel "Wet werkelijk rendement box 3" "5.3"]
-def resultaat (bezittingenEnSchulden onroerendeZaken financieleInstrumenten aftrekbareKosten : Euro) :
-    Euro :=
+def resultaat
+    (bezittingenEnSchulden onroerendeZaken financieleInstrumenten aftrekbareKosten : Euro) : Euro :=
   bezittingenEnSchulden + onroerendeZaken + financieleInstrumenten - aftrekbareKosten
 
-/-- Art. 6.2 lid 2 as amended by 36 748 A art. I onderdeel S (unofficial consolidation):
-«Voorzover de persoonsgebonden aftrek het inkomen uit werk en woning van het kalenderjaar niet
-vermindert, vermindert de aftrek het inkomen uit sparen en beleggen van het kalenderjaar, maar niet
-verder dan tot nihil.» `restant` is the personal deduction left after box 1, `inkomenVoorAftrek`
-the box 3 income before it (`inkomen p r 0`). The result is the part that reduces box 3 income; it
-can never create or increase a box 3 loss. -/
+/-- The part of the persoonsgebonden aftrek that reduces box 3 income: what box 1 left, at most the
+positive income. It never creates or increases a loss.
+
+Art. 6.2 lid 2, with the changes of 36 748 A art. I onderdeel S: «Voorzover de persoonsgebonden
+aftrek het inkomen uit werk en woning van het kalenderjaar niet vermindert, vermindert de aftrek het
+inkomen uit sparen en beleggen van het kalenderjaar, maar niet verder dan tot nihil.» `restant` is
+what box 1 left, and `inkomenVoorAftrek` is `inkomen p r 0`. -/
 @[artikel "Wet werkelijk rendement box 3" "6.2 lid 2 (art. I onderdeel S)"]
 def persoonsgebondenAftrekSparenEnBeleggen (restant inkomenVoorAftrek : Euro) : Euro :=
   min restant (max 0 inkomenVoorAftrek)
 
-/-- Art. 5.2 lid 1: «Inkomen uit sparen en beleggen is het resultaat uit sparen en beleggen,
-verminderd, voor zover dit resultaat positief is, met het heffingsvrije resultaat en verminderd met
-de persoonsgebonden aftrek.» A positive result is reduced by the heffingsvrij resultaat, but not
-below nil; a result of nil or less gets no reduction at all (MvT: «Dit houdt tevens in dat als het
-resultaat uit sparen en beleggen negatief is, het heffingsvrije resultaat in zijn geheel niet in
-mindering kan worden gebracht.»). `pga` is the personal deduction that art. 6.2 assigns to box 3
-(`persoonsgebondenAftrekSparenEnBeleggen`). This income, not the taxable income, is the box 3 part
-of the verzamelinkomen (2.18 c as amended). -/
+/-- Box 3 income of the year: a positive result less the heffingsvrij resultaat (not below nil),
+less the personal deduction. A negative result gets no heffingsvrij resultaat.
+
+Art. 5.2 lid 1: «Inkomen uit sparen en beleggen is het resultaat uit sparen en beleggen, verminderd,
+voor zover dit resultaat positief is, met het heffingsvrije resultaat en verminderd met de
+persoonsgebonden aftrek.» `r` is the result and `pga` the personal deduction for box 3
+(`persoonsgebondenAftrekSparenEnBeleggen`). -/
 @[artikel "Wet werkelijk rendement box 3" "5.2 lid 1"]
 def inkomen (p : Parameters) (r pga : Euro) : Euro :=
   (if 0 < r then verminderdTotNihil r p.heffingsvrijResultaat else r) - pga
 
-/-- Art. 5.2 lid 3: «Het gezamenlijke inkomen uit sparen en beleggen is het gezamenlijke resultaat
-uit sparen en beleggen van de belastingplichtige en zijn partner, verminderd, voor zover dit
+/-- The joint income of full-year partners before the personal deduction: a positive joint result
+less twice the heffingsvrij resultaat (not below nil), or the whole negative result.
+
+Art. 5.2 lid 3: «Het gezamenlijke inkomen uit sparen en beleggen is het gezamenlijke resultaat uit
+sparen en beleggen van de belastingplichtige en zijn partner, verminderd, voor zover dit
 gezamenlijke resultaat positief is, met het heffingsvrije resultaat van de belastingplichtige en
-zijn partner en verminderd met de persoonsgebonden aftrek van de belastingplichtige en zijn
-partner.» This returns the amount «vóór vermindering met de persoonsgebonden aftrek» that lid 2
-and 2.17 lid 5 c split between the partners: the joint result less twice the heffingsvrij
-resultaat (€ 3.600), only as far as the joint result is positive. For partners the whole year (or
-treated so under 2.17 lid 7). -/
+zijn partner [...]». -/
 @[artikel "Wet werkelijk rendement box 3" "5.2 lid 3"]
-def gezamenlijkInkomenVoorAftrek (p : Parameters) (resultaatBelastingplichtige resultaatPartner : Euro) :
-    Euro :=
+def gezamenlijkInkomenVoorAftrek (p : Parameters)
+    (resultaatBelastingplichtige resultaatPartner : Euro) : Euro :=
   let r := resultaatBelastingplichtige + resultaatPartner
   if 0 < r then verminderdTotNihil r (2 * p.heffingsvrijResultaat) else r
 
-/-- Art. 5.2 lid 2: for a taxpayer with the same partner all year «is het inkomen uit sparen en
-beleggen het op grond van artikel 2.17 aan hem toegerekende gedeelte van het gezamenlijke inkomen
-uit sparen en beleggen vóór vermindering met de persoonsgebonden aftrek, verminderd met het op
-grond van artikel 2.17 aan hem toegerekende gedeelte van de persoonsgebonden aftrek.» `aandeel` is
-the share chosen yearly in the return (2.17 lid 2); the statute only says «onderlinge verhouding»,
-so restricting it to [0, 1] is left to the caller. `pgaAandeel` is this partner's part of the
-personal deduction after art. 6.2. -/
+/-- The income of one full-year partner: their share of the joint income, less their part of the
+personal deduction.
+
+Art. 5.2 lid 2: «het op grond van artikel 2.17 aan hem toegerekende gedeelte van het gezamenlijke
+inkomen uit sparen en beleggen vóór vermindering met de persoonsgebonden aftrek, verminderd met het
+op grond van artikel 2.17 aan hem toegerekende gedeelte van de persoonsgebonden aftrek.» The
+partners choose `aandeel` every year (2.17 lid 2). The law does not say that it lies between 0 and
+1, so that is left to the caller. -/
 @[artikel "Wet werkelijk rendement box 3" "5.2 lid 2, 2.17 lid 2"]
 def inkomenPartner (gezamenlijk : Euro) (aandeel : ℚ) (pgaAandeel : Euro) : Euro :=
   aandeel * gezamenlijk - pgaAandeel
 
-/-- Art. 2.17 lid 3 after 36 748 A art. I onderdeel G.4 (unofficial consolidation): «Een
-gemeenschappelijk inkomensbestanddeel wordt geacht bij de belastingplichtige en zijn partner voor
-de helft op te komen [...] voorzover zij daarvoor geen onderlinge verhouding hebben gekozen.» The
-default share without a choice. -/
-@[artikel "Wet werkelijk rendement box 3" "2.17 lid 3 (art. I onderdeel G)"]
-def standaardAandeel : ℚ := 1 / 2
+/-- The split when the partners chose none: half each.
 
-/-- Art. 5.65: «Indien de berekening van het inkomen uit sparen en beleggen leidt tot een negatief
+Art. 2.17 lid 3, with the changes of 36 748 A art. I onderdeel G: «Een gemeenschappelijk
+inkomensbestanddeel wordt geacht bij de belastingplichtige en zijn partner voor de helft op te komen
+[...] voorzover zij daarvoor geen onderlinge verhouding hebben gekozen.» -/
+@[artikel "Wet werkelijk rendement box 3" "2.17 lid 3 (art. I onderdeel G)"]
+def aandeelZonderKeuze : ℚ := 1 / 2
+
+/-- The loss of the year: the part of a negative income above € 500. The first € 500 is lost in
+every loss year.
+
+Art. 5.65: «Indien de berekening van het inkomen uit sparen en beleggen leidt tot een negatief
 bedrag, dan wordt dit aangemerkt als een verlies uit sparen en beleggen voor zover dit bedrag in
-absolute zin hoger is dan € 500.» «Voor zover» makes the threshold a franchise: only the part of
-the negative income above € 500 becomes a loss (MvT example 12: «€ 18.590 (= € 19.090 [minus]
-€ 500)», [minus] standing for the MvT's minus sign), so € 500 disappears in every loss year and
-there is no cliff. For partners the threshold applies per person to the income after the split
-(MvT on 5.65). -/
+absolute zin hoger is dan € 500.» For partners the threshold applies per person, after the split. -/
 @[artikel "Wet werkelijk rendement box 3" "5.65"]
 def nieuwVerlies (p : Parameters) (i : Euro) : Euro :=
   if i < 0 then voorZoverMeerDan (-i) p.verliesdrempel else 0
 
-/-- How much of the carried losses `c` is set off against this year's income `i` (5.67 lid 1:
-«Het verlies uit sparen en beleggen wordt verrekend met de inkomens uit sparen en beleggen van de
-volgende kalenderjaren.»). The set-off is not optional, has no time limit and goes forward only.
-The statute does not say that set-off stops at nil, nor in which order losses of different years
-are used; this model sets off at most the positive income (`min (max 0 i) c`). The order has no
-effect on amounts because losses do not expire. -/
-@[modelkeuze "verrekening tot ten hoogste het positieve inkomen; de wet zwijgt over 'niet verder dan tot nihil' (5.1, 5.67 lid 1)"]
+/-- How much of the carried losses `c` is set off against this year's income `i`: as much as
+possible, but not below an income of nil.
+
+Art. 5.67 lid 1: «Het verlies uit sparen en beleggen wordt verrekend met de inkomens uit sparen en
+beleggen van de volgende kalenderjaren.» So set-off is not optional, only goes forward and has no
+time limit. Model choice: the law does not say that it stops at nil, nor which year's loss goes
+first. The order changes no amount, because losses do not expire. -/
+@[modelkeuze "verrekening niet verder dan tot nihil; de wet zwijgt daarover (5.1, 5.67 lid 1)"]
 def verrekendVerlies (i c : Euro) : Euro :=
   min (max 0 i) c
 
-/-- Art. 5.1: «Belastbaar inkomen uit sparen en beleggen is het inkomen uit sparen en beleggen,
-verminderd met de te verrekenen verliezen uit sparen en beleggen (afdeling 5.7).» With the set-off
-of `verrekendVerlies`, so a carried loss never makes a positive income negative. A negative income
-stays negative here (the tax function handles it). -/
+/-- The taxable income: income less the losses set off. A negative income stays negative here;
+`belasting` deals with it.
+
+Art. 5.1: «Belastbaar inkomen uit sparen en beleggen is het inkomen uit sparen en beleggen,
+verminderd met de te verrekenen verliezen uit sparen en beleggen (afdeling 5.7).» -/
 @[artikel "Wet werkelijk rendement box 3" "5.1"]
 def belastbaarInkomen (i c : Euro) : Euro :=
   i - verrekendVerlies i c
 
-/-- The table of art. 2.13 (Belastingplan 2027, art. LXIA) applied literally: «bedraagt de
-belasting het in kolom III vermelde bedrag, vermeerderd met het bedrag dat wordt berekend door het
-in kolom IV vermelde percentage te nemen van het gedeelte van het belastbare inkomen uit sparen en
-beleggen dat het in kolom I vermelde bedrag te boven gaat». Row 1 has no kolom I or III amount
-(«–»). For a negative argument this literal formula gives a negative amount (reading 1 of open
-question 11 in the notes); `belasting` adds the floor. -/
+/-- The rate table of art. 2.13 applied literally; for a negative income it gives a negative amount.
+
+«... bedraagt de belasting het in kolom III vermelde bedrag, vermeerderd met het bedrag dat wordt
+berekend door het in kolom IV vermelde percentage te nemen van het gedeelte van het belastbare
+inkomen uit sparen en beleggen dat het in kolom I vermelde bedrag te boven gaat» (Belastingplan
+2027, art. LXIA). The first row has no amount in kolom I and III. -/
 @[artikel "Wet werkelijk rendement box 3" "2.13 (tekst Belastingplan 2027, art. LXIA)"]
 def tabel (t : Tarieftabel) (x : Euro) : Euro :=
   if x ≤ t.schijfgrens then t.tarief1 * x
   else t.bedragKolomIII + t.tarief2 * (x - t.schijfgrens)
 
-/-- The box 3 tax on taxable income `bi`: the table of 2.13 applied to `max 0 bi`. 36 748 A had a
-lid 2 («Indien het belastbare inkomen uit sparen en beleggen negatief is, wordt het voor de
-toepassing van het eerste lid gesteld op nihil.»). Belastingplan 2027 art. LXIA dropped it, and no
-official comment on that was found. Model choice: keep the floor (reading 2). A negative taxable
-income has no part above the kolom I amount, and the MvT (par. 3.5) says the tax «kan echter niet
-lager dan nihil worden». `tabel` gives the literal reading. -/
-@[modelkeuze "negatief belastbaar inkomen geeft nihil belasting: lezing 2 van art. 2.13 (BP 2027 LXIA), lid 2 van 36 748 A vervallen; open vraag"]
+/-- The box 3 tax: the rate table, with no tax on a negative taxable income.
+
+Model choice: 36 748 A had a lid 2 for this («Indien het belastbare inkomen uit sparen en beleggen
+negatief is, wordt het voor de toepassing van het eerste lid gesteld op nihil.»). Belastingplan 2027
+art. LXIA dropped it, and no official comment on that was found. We keep the floor: the explanation
+says that the tax «kan echter niet lager dan nihil worden» (36 748 nr. 3, par. 3.5). -/
+@[modelkeuze "geen belasting bij een negatief belastbaar inkomen; art. 2.13 zwijgt daarover"]
 def belasting (p : Parameters) (bi : Euro) : Euro :=
   tabel p.tarief (max 0 bi)
 
-/-! ## Years in sequence -/
+/-! ## 6. Years in a row, and partners -/
 
-/-- One year from income `i` (after heffingsvrij resultaat and personal deduction): the tax on the
-taxable income after set-off (5.1, 2.13) and the losses to carry into the next year, «verminderd»
-by the set-off and increased by this year's loss (5.65, 5.67 lid 1). -/
+/-- One year from its income `i`: the tax after set-off of carried losses, and the losses to carry
+into the next year.
+
+The carried losses go down by the set-off and up by this year's loss (5.1, 5.65, 5.67 lid 1, 2.13).
+-/
 @[artikel "Wet werkelijk rendement box 3" "5.1, 5.65, 5.67 lid 1, 2.13"]
 def jaarInkomen (p : Parameters) (s : Jaarstaat) (i : Euro) : Euro × Jaarstaat :=
   (belasting p (belastbaarInkomen i s.teVerrekenenVerliezen),
     ⟨s.teVerrekenenVerliezen - verrekendVerlies i s.teVerrekenenVerliezen + nieuwVerlies p i⟩)
 
-/-- One year for a single person from the result `r` of art. 5.3, without personal deduction:
-tax of the year and the state for the next year. -/
+/-- One year of a single person from the result `r` of art. 5.3, without personal deduction: the
+tax, and the losses to carry on. -/
 @[artikel "Wet werkelijk rendement box 3" "5.1, 5.2 lid 1, 5.65, 5.67 lid 1, 2.13"]
 def jaar (p : Parameters) (s : Jaarstaat) (r : Euro) : Euro × Jaarstaat :=
   jaarInkomen p s (inkomen p r 0)
 
-/-- Several consecutive years for a single person, from state `s` and the results of each year in
-order: total tax and the final state. Losses go forward only (5.67 lid 1: «van de volgende
-kalenderjaren»), never back. -/
+/-- Several years in a row for a single person, from the losses `s` and the result of each year: the
+total tax, and the losses to carry on. Losses only go forward (5.67 lid 1: «van de volgende
+kalenderjaren»). -/
 @[artikel "Wet werkelijk rendement box 3" "5.67 lid 1"]
 def overJaren (p : Parameters) : Jaarstaat → List Euro → Euro × Jaarstaat
   | s, [] => (0, s)
@@ -597,27 +612,29 @@ def overJaren (p : Parameters) : Jaarstaat → List Euro → Euro × Jaarstaat
     let rest := overJaren p dit.2 rs
     (dit.1 + rest.1, rest.2)
 
-/-- Total tax over consecutive years starting in the start year of the regime, when no losses
-exist yet (MvT 36 748 nr. 3: «Verliezen verrekenen met winsten in het eerste jaar is zelfs helemaal
-niet mogelijk»). -/
+/-- The total tax over the years from the start of the regime, when no losses exist yet. -/
 @[artikel "Wet werkelijk rendement box 3" "5.67 lid 1"]
 def belastingOverJaren (p : Parameters) (resultaten : List Euro) : Euro :=
   (overJaren p ⟨0⟩ resultaten).1
 
-/-- One year for partners the whole year, without personal deduction: the joint income of 5.2
-lid 3 is split with share `aandeel` for the taxpayer and `1 - aandeel` for the partner (2.17 lid 2),
-then each partner has an own loss threshold, own carried losses and an own € 60.000 bracket.
-Returns (tax, next state) for the taxpayer and for the partner. -/
+/-- One year of full-year partners, without personal deduction: the tax and the losses to carry on,
+first for the taxpayer and then for the partner.
+
+The joint income is split with `aandeel` for the taxpayer and `1 - aandeel` for the partner. Each
+partner then has an own loss threshold, own carried losses and an own € 60.000 bracket. -/
 @[artikel "Wet werkelijk rendement box 3" "5.2 lid 2-3, 2.17 lid 2, 5.65, 5.67"]
 def jaarPartners (p : Parameters) (sB sP : Jaarstaat) (rB rP : Euro) (aandeel : ℚ) :
     (Euro × Jaarstaat) × (Euro × Jaarstaat) :=
   let g := gezamenlijkInkomenVoorAftrek p rB rP
-  (jaarInkomen p sB (inkomenPartner g aandeel 0), jaarInkomen p sP (inkomenPartner g (1 - aandeel) 0))
+  (jaarInkomen p sB (inkomenPartner g aandeel 0),
+    jaarInkomen p sP (inkomenPartner g (1 - aandeel) 0))
 
-/-! ## Small cash holdings (art. 5.56 onderdeel d, art. VI lid 2) -/
+/-! ## 7. Special cases
 
-/-- The two amounts of art. 5.56 onderdeel d: the exempt amount per taxpayer and the joint amount
-for partners the whole year. Indexed yearly (art. 10.1 lid 1 as amended names 5.56). -/
+### Small cash holdings (5.56 onderdeel d, art. VI lid 2) -/
+
+/-- The exempt amounts for money, chip money and vouchers, per taxpayer and for full-year partners
+together (5.56 onderdeel d). Indexed yearly (10.1 lid 1). -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d"]
 structure ContantGeldBedragen where
   /-- «voor een bedrag van in totaal € 661» (as printed in the bill). -/
@@ -628,64 +645,56 @@ structure ContantGeldBedragen where
 attribute [artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d"]
   ContantGeldBedragen.bedrag ContantGeldBedragen.bedragPartners
 
-/-- The amounts as printed in the bill (36 748 A, art. I onderdeel R, art. 5.56 onderdeel d, quoted
-in full at `contantGeldDrempel`): «voor een bedrag van in totaal € 661» and «gezamenlijk op
-€ 1.322». They never apply: art. VI lid 2 replaces them at the start
-(`contantGeldBedragenArtVI2026`). Kept to show what the bill prints. -/
+/-- The cash amounts as printed in the bill, € 661 and € 1.322 (36 748 A, art. 5.56 onderdeel d).
+They never apply: art. VI lid 2 replaces them at the start (`contantGeldBedragenArtVI2026`). -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d (bedragen zoals gedrukt in 36 748 A)"]
 def contantGeldBedragenWetsvoorstel : ContantGeldBedragen where
   bedrag := 661
   bedragPartners := 1322
 
-/-- Art. VI lid 2 (36 748 A): «Bij het begin van het kalenderjaar 2028 worden, voorafgaand aan de
-toepassing van artikel 10.1 van de Wet inkomstenbelasting 2001, bij ministeriële regeling: a. de in
-artikel 5.56, onderdeel d, van de Wet inkomstenbelasting 2001 vermelde bedragen vervangen door de
-bedragen die zijn vermeld in artikel 5.10, onderdeel d, van die wet zoals dat luidde op
-31 december 2027;» (art. VII lid 6 puts the start year for 2028 and the day before the start for
-31 december 2027). This instance uses the amounts of art. 5.10 onderdeel d of the Wet IB 2001 as
-in force on 1 January 2026: «voor een bedrag van in totaal € 672 met dien verstande dat indien de
-belastingplichtige gedurende het gehele kalenderjaar dezelfde partner heeft of voor de toepassing
-van artikel 2.17 geacht wordt te hebben gehad, het genoemde bedrag voor de belastingplichtige en
-zijn partner gezamenlijk op € 1.344 wordt gesteld». Model simplification: the law takes the 5.10 d
-amounts of the day before the start (after the indexations of 2027 and, with start year 2029, 2028)
-and indexes them once more at the start (art. VI lid 1 exempts only 5.40, 5.65 and 7.7), so with
-positive indexation the start-year amounts are higher. The 2027 amounts the Belastingdienst prints
-(€ 683 and € 1.366, Fiscale informatie 2027, par. 13.3.8.1) rest on a regulation that was not
-found, so the statute text in force is used. -/
-@[artikel "Wet werkelijk rendement box 3" "art. VI lid 2 onderdeel a, 5.56 onderdeel d; bedragen Wet IB 2001 art. 5.10 onderdeel d (2026)"]
+/-- The cash amounts of the current law, € 672 and € 1.344, standing in for those of the start year.
+
+Art. VI lid 2 (36 748 A) replaces the printed amounts «door de bedragen die zijn vermeld in artikel
+5.10, onderdeel d, van die wet zoals dat luidde op 31 december 2027», read as the day before the
+real start (art. VII lid 6), and then indexes them once more.
+
+Model simplification: this uses the amounts of art. 5.10 onderdeel d on 1 January 2026, so the real
+ones will be higher if prices rise. The Belastingdienst prints € 683 and € 1.366 for 2027 (Fiscale
+informatie 2027, 13.3.8.1), but the regulation behind them was not found. -/
+@[artikel "Wet werkelijk rendement box 3"
+  "art. VI lid 2 a, 5.56 onderdeel d; bedragen Wet IB 2001 art. 5.10 onderdeel d (2026)"]
 def contantGeldBedragenArtVI2026 : ContantGeldBedragen where
   bedrag := 672
   bedragPartners := 1344
 
-/-- Art. 5.56 aanhef and onderdeel d: «Tot de bezittingen behoren niet:» «d. geld, elektronisch geld
-in de vorm van een chipkaart, alsmede vermogensrechten die zijn bestemd voor het doen van
-consumentenaankopen zoals cadeaubonnen, voor een bedrag van in totaal € 661, met dien verstande dat
-indien de belastingplichtige gedurende het gehele kalenderjaar dezelfde partner heeft of voor de
-toepassing van artikel 2.17 geacht wordt te hebben gehad, het genoemde bedrag voor de
-belastingplichtige en zijn partner gezamenlijk op € 1.322 wordt gesteld;» The exempt amount: the
-joint amount for a taxpayer with the same partner the whole year, otherwise the amount per
-taxpayer. -/
+/-- The exempt amount that applies: the joint amount for full-year partners, otherwise the amount
+per taxpayer.
+
+Art. 5.56 onderdeel d: «geld, elektronisch geld in de vorm van een chipkaart, alsmede
+vermogensrechten die zijn bestemd voor het doen van consumentenaankopen zoals cadeaubonnen, voor een
+bedrag van in totaal € 661, met dien verstande dat indien de belastingplichtige gedurende het gehele
+kalenderjaar dezelfde partner heeft of voor de toepassing van artikel 2.17 geacht wordt te hebben
+gehad, het genoemde bedrag voor de belastingplichtige en zijn partner gezamenlijk op € 1.322 wordt
+gesteld». -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d"]
 def contantGeldDrempel (v : ContantGeldBedragen) (partnerHeleJaar : Bool) : Euro :=
   if partnerHeleJaar then v.bedragPartners else v.bedrag
 
-/-- The part of the money, chip money and vouchers of art. 5.56 onderdeel d that does belong to the
-assets: the amount above the exempt amount, nil below it (art. 5.56 aanhef: «Tot de bezittingen
-behoren niet: [...] d. [...] voor een bedrag van in totaal € 661»). For partners the whole year
-`bedrag` is the joint amount of both. Model simplification: how the joint non-exempt part is split
-over the two partners' pools is not in the text and is left to the caller. -/
+/-- The part of cash, chip money and vouchers that counts as an asset: what is above the exempt
+amount («Tot de bezittingen behoren niet: [...] voor een bedrag van in totaal € 661»).
+
+For full-year partners `bedrag` is the joint amount. How the part that counts is split over the
+partners is not in the text and is left to the caller. -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d"]
 def contantGeldBezitting (v : ContantGeldBedragen) (partnerHeleJaar : Bool) (bedrag : Euro) :
     Euro :=
   voorZoverMeerDan bedrag (contantGeldDrempel v partnerHeleJaar)
 
-/-- The pool of yearly accrual with the money of art. 5.56 onderdeel d added at its two valuation
-moments (5.8 lid 1: «de waarde in het economische verkeer aan het einde van het kalenderjaar van
-het saldo van bezittingen en schulden en de waarde in het economische verkeer aan het begin van het
-kalenderjaar»): only the part above the exempt amount is an asset. `bedragBegin` and `bedragEinde`
-are the amounts of money, chip money and vouchers at the start and the end of the year. Model
-simplification: money that moves into or out of the exempt part during the year is a storting or
-onttrekking (5.9, 5.11) that the caller books in `b`. -/
+/-- The year's totals with cash added at the start and the end of the year, each time only the part
+above the exempt amount (5.56 onderdeel d, 5.8 lid 1).
+
+Model simplification: money that moves into or out of the exempt part during the year is a deposit
+or withdrawal that the caller books in `b`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 aanhef en onderdeel d, 5.8 lid 1"]
 def BezittingenEnSchulden.metContantGeld (b : BezittingenEnSchulden) (v : ContantGeldBedragen)
     (partnerHeleJaar : Bool) (bedragBegin bedragEinde : Euro) : BezittingenEnSchulden :=
@@ -693,146 +702,144 @@ def BezittingenEnSchulden.metContantGeld (b : BezittingenEnSchulden) (v : Contan
     saldoBegin := b.saldoBegin + contantGeldBezitting v partnerHeleJaar bedragBegin
     saldoEinde := b.saldoEinde + contantGeldBezitting v partnerHeleJaar bedragEinde }
 
-/-! ## Deemed disposals at market value (art. 5.31, 5.32, 5.37 lid 1) -/
+/-! ### Deemed disposals at market value (5.31, 5.32, 5.37 lid 1) -/
 
-/-- The gain of a deemed disposal at market value. Art. 5.31: «Indien een onroerende zaak of een
-deel daarvan op enig tijdstip niet meer tot de bezittingen behoort, wordt die onroerende zaak,
-onderscheidenlijk dat deel daarvan, op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn
-vervreemd tegen de waarde in het economische verkeer op dat tijdstip van die onroerende zaak,
-onderscheidenlijk dat deel daarvan.» Art. 5.32 says the same for financial instruments and art. 5.37
-lid 1 for death (quoted at `Positie.fictiefVervreemd` and `vervreemdingsvoordelenBijOverlijden`).
-The gain is the market value less the acquisition price (5.21, 5.22 lid 1; for instruments the
-average of 5.26). Model simplification: no costs of disposal, since no transaction takes place. -/
+/-- The gain of a deemed disposal at market value: market value less acquisition price, without
+selling costs.
+
+Art. 5.31: «Indien een onroerende zaak of een deel daarvan op enig tijdstip niet meer tot de
+bezittingen behoort, wordt die onroerende zaak, onderscheidenlijk dat deel daarvan, op het
+onmiddellijk daaraan voorafgaande tijdstip geacht te zijn vervreemd tegen de waarde in het
+economische verkeer op dat tijdstip». Art. 5.32 says the same for financial instruments and
+art. 5.37 lid 1 for a death. -/
 @[artikel "Wet werkelijk rendement box 3" "5.31, 5.32, 5.37 lid 1, 5.21, 5.22 lid 1"]
 def fictiefVervreemdingsvoordeel (waardeEconomischVerkeer verkrijgingsprijs : Euro) : Euro :=
   vervreemdingsvoordeel (overdrachtsprijs waardeEconomischVerkeer 0) verkrijgingsprijs
 
-/-- A real estate object in the year it leaves the assets without a sale (5.31: for example a let
-home that becomes the own home and moves to box 1; 5.37 lid 1: death): the deemed-disposal gain at
-market value `waarde` against acquisition price `vp` is added to the year's disposal gain (5.15
-lid 1 onderdeel b). A gift is not a deemed disposal but a disposal whose missing consideration
-5.22 lid 2 replaces by the market value; without costs the gain is the same. Model simplification:
-the days of ownership (`dagenInBezitNietInAanbouw`, 5.19 lid 2) stay the caller's. -/
+/-- A property in the year it leaves box 3 without a sale, for example a let home that becomes the
+own home, or on a death: the gain at market value `waarde` against acquisition price `vp` is added
+to the year's gain (5.31, 5.37 lid 1).
+
+A gift is a real disposal at market value (5.22 lid 2), with the same gain. The caller sets the days
+of ownership (5.19 lid 2). -/
 @[artikel "Wet werkelijk rendement box 3" "5.31, 5.37 lid 1, 5.15 lid 1 onderdeel b"]
 def OnroerendeZaak.metFictieveVervreemding (o : OnroerendeZaak) (waarde vp : Euro) :
     OnroerendeZaak :=
-  { o with vervreemdingsvoordeel := o.vervreemdingsvoordeel + fictiefVervreemdingsvoordeel waarde vp }
+  { o with
+    vervreemdingsvoordeel := o.vervreemdingsvoordeel + fictiefVervreemdingsvoordeel waarde vp }
 
-/-- Art. 5.32 (novelle 37 053 A, onderdeel L): «Indien een financieel instrument of een deel daarvan
-op enig tijdstip niet meer tot de bezittingen en schulden behoort, wordt dat financiële instrument,
+/-- Units that leave the holding without a sale: the gain at their market value `waarde` (of the `n`
+units together), at average cost like a sale.
+
+Art. 5.32 (novelle, onderdeel L): «Indien een financieel instrument of een deel daarvan op enig
+tijdstip niet meer tot de bezittingen en schulden behoort, wordt dat financiële instrument,
 onderscheidenlijk dat deel daarvan, op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn
-vervreemd tegen de waarde in het economische verkeer op dat tijdstip van dat financiële instrument,
-onderscheidenlijk dat deel daarvan.» `n` units leave the holding at market value `waarde` (of the
-`n` units together); the gain uses the average acquisition price of 5.26 like a sale. An option that
-expires unexercised leaves at value nil. Assumes `0 < n ≤ q.aantal`. -/
+vervreemd tegen de waarde in het economische verkeer op dat tijdstip». An option that expires
+unexercised leaves at value nil. Assumes `0 < n ≤ q.aantal`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.32 (novelle 37 053 A, onderdeel L), 5.21, 5.26"]
 def Positie.fictiefVervreemd (q : Positie) (n : ℚ) (waarde : Euro) : Euro × Positie :=
   q.vervreemd n (overdrachtsprijs waarde 0)
 
-/-- Art. 5.37 lid 1 (novelle 37 053 A, onderdeel P): «Indien de belastingplichtige door overlijden
-ophoudt binnenlands belastingplichtig te zijn, worden de onroerende zaken of financiële instrumenten
-op het onmiddellijk daaraan voorafgaande tijdstip geacht te zijn vervreemd tegen de waarde in het
-economische verkeer op dat tijdstip van die onroerende zaken, onderscheidenlijk financiële
-instrumenten.» Returns the deemed-disposal gains of the year of death for the real estate (each
-object as (market value, acquisition price)) and for the financial instruments (each holding with
-its total market value, against its total acquisition price). Assets under yearly accrual need no
-deemed disposal: 5.12 lid 2 values them at the end of the tax liability. -/
+/-- The gains taxed in the year of death, first for real estate and then for financial instruments,
+as if all of it had been sold at market value.
+
+Art. 5.37 lid 1 (novelle, onderdeel P): «Indien de belastingplichtige door overlijden ophoudt
+binnenlands belastingplichtig te zijn, worden de onroerende zaken of financiële instrumenten op het
+onmiddellijk daaraan voorafgaande tijdstip geacht te zijn vervreemd tegen de waarde in het
+economische verkeer op dat tijdstip». Each property is (market value, acquisition price) and each
+holding comes with its market value. Other assets need no such rule: 5.12 lid 2 values them at the
+end of the tax liability. -/
 @[artikel "Wet werkelijk rendement box 3" "5.37 lid 1 (novelle 37 053 A, onderdeel P), 5.21, 5.26"]
 def vervreemdingsvoordelenBijOverlijden (onroerendeZaken : List (Euro × Euro))
     (posities : List (Positie × Euro)) : Euro × Euro :=
   ((onroerendeZaken.map fun z => fictiefVervreemdingsvoordeel z.1 z.2).sum,
     (posities.map fun q => fictiefVervreemdingsvoordeel q.2 q.1.verkrijgingsprijs).sum)
 
-/-! ## Options and forwards (art. 5.29, 5.30, 5.30a, 5.30b) -/
+/-! ### Options and forwards (5.29 to 5.30b) -/
 
-/-- Art. 5.29 lid 1 (36 748 A text with the replacements of novelle 37 053 A, onderdeel I,
-applied; unofficial consolidation): «Indien een koopoptie op een of meer financiële
-instrumenten wordt uitgeoefend, wordt de verkrijgingsprijs van de koopoptie gerekend tot de
-verkrijgingsprijs van het verworven financiële instrument, onderscheidenlijk de verworven financiële
-instrumenten.» Art. 5.30a lid 1 (onderdeel K): «Indien de belastingplichtige tegen betaling een
-termijncontract verwerft om een of meer financiële instrumenten te verwerven en dat termijncontract
-wordt uitgeoefend, wordt de verkrijgingsprijs van dat termijncontract gerekend tot de
-verkrijgingsprijs van het verworven financiële instrument, onderscheidenlijk de verworven financiële
-instrumenten.» Exercise buys `n` units at `vpInstrumenten` (strike plus purchase costs, 5.23 lid 1)
-and adds the acquisition price `vpRecht` of the option or forward. Model choice: 5.29 lid 1 and
-5.30a lid 1 go before the deemed disposal of 5.32, so the exercised right gives no gain or loss of
-its own (otherwise its price would count twice); the text does not say so in so many words.
-Removing the right from its own holding is the caller's. -/
-@[artikel "Wet werkelijk rendement box 3" "5.29 lid 1, 5.30a lid 1 (novelle 37 053 A, onderdelen I en K)"]
+/-- Buying `n` units by exercising a call option or a forward: the price paid for the right
+(`vpRecht`) is part of the units' acquisition price.
+
+Art. 5.29 lid 1 (36 748 A, with the replacements of the novelle): «Indien een koopoptie op een of
+meer financiële instrumenten wordt uitgeoefend, wordt de verkrijgingsprijs van de koopoptie gerekend
+tot de verkrijgingsprijs van het verworven financiële instrument». Art. 5.30a lid 1 says the same
+for a forward. `vpInstrumenten` is the strike plus purchase costs.
+
+Model choice: the exercised right has no gain or loss of its own under 5.32, because its price would
+then count twice. The text does not say so in so many words. The caller removes the right from its
+own holding. -/
+@[artikel "Wet werkelijk rendement box 3" "5.29 lid 1, 5.30a lid 1 (novelle 37 053 A, I en K)"]
 def Positie.verkrijgDoorUitoefening (q : Positie) (n : ℚ) (vpInstrumenten vpRecht : Euro) :
     Positie :=
   q.verkrijg n (vpInstrumenten + vpRecht)
 
-/-- Art. 5.30 lid 1 (36 748 A text with the replacements of novelle 37 053 A, onderdeel J,
-applied; unofficial consolidation): «Indien de belastingplichtige een recht
-uitoefent om een of meer financiële instrumenten te vervreemden, wordt de verkrijgingsprijs van dat
-recht aangemerkt als kosten ter zake van die vervreemding.» Art. 5.30b lid 1 (onderdeel K): the same
-for «een termijncontract [...] om een of meer financiële instrumenten te vervreemden» acquired
-«tegen betaling». Exercise sells `n` units for `tegenprestatie` (the strike); the acquisition price
-`vpRecht` of the put or forward is added to the selling costs, so it lowers the transfer price of
-5.22 lid 1. Model choice as in `Positie.verkrijgDoorUitoefening`: the exercised right gives no
-deemed disposal of its own. Assumes `0 < n ≤ q.aantal`. -/
-@[artikel "Wet werkelijk rendement box 3" "5.30 lid 1, 5.30b lid 1 (novelle 37 053 A, onderdelen J en K), 5.22 lid 1"]
+/-- Selling `n` units by exercising a put option or a forward: the price paid for the right
+(`vpRecht`) is a selling cost, so it lowers the gain.
+
+Art. 5.30 lid 1 (36 748 A, with the replacements of the novelle): «Indien de belastingplichtige een
+recht uitoefent om een of meer financiële instrumenten te vervreemden, wordt de verkrijgingsprijs
+van dat recht aangemerkt als kosten ter zake van die vervreemding.» Art. 5.30b lid 1 says the same
+for a forward. `tegenprestatie` is the strike. Model choice as in `Positie.verkrijgDoorUitoefening`.
+Assumes `0 < n ≤ q.aantal`. -/
+@[artikel "Wet werkelijk rendement box 3"
+  "5.30 lid 1, 5.30b lid 1 (novelle 37 053 A, onderdelen J en K), 5.22 lid 1"]
 def Positie.vervreemdDoorUitoefening (q : Positie) (n : ℚ) (tegenprestatie kosten vpRecht : Euro) :
     Euro × Positie :=
   q.vervreemd n (overdrachtsprijs tegenprestatie (kosten + vpRecht))
 
-/-- Writing an option or receiving a consideration for a forward. Art. 5.29 lid 2 (unofficial
-consolidation with novelle onderdeel I): «Het vervreemdingsvoordeel ter zake van het door de
-belastingplichtige verlenen van een koopoptie op een of meer financiële instrumenten wordt gesteld
-op het bedrag van de overdrachtsprijs. Het voordeel wordt geacht te zijn genoten op het tijdstip
-waarop de koopoptie is verleend.» Art. 5.30 lid 2 (consolidated with onderdeel J) says the same for
-«het door de belastingplichtige verlenen van een recht om een of meer financiële instrumenten aan
-hem te vervreemden», and 5.30a lid 2 and 5.30b lid 2 (onderdeel K) for a consideration received
-«ter zake van het sluiten van een termijncontract». The gain is the premium less the costs
-(5.22 lid 1), in full, in the year the option is written or the forward concluded; the acquisition
-price of the underlying plays no role, also not for a writer who has to buy under an exercised put
-(MvT 36 748 nr. 3 on 5.29 and on 5.30 lid 2). -/
-@[artikel "Wet werkelijk rendement box 3" "5.29 lid 2, 5.30 lid 2, 5.30a lid 2, 5.30b lid 2 (novelle 37 053 A, onderdelen I, J en K)"]
+/-- The gain of someone who writes an option, or is paid for concluding a forward: the whole premium
+less costs, in the year it is written.
+
+Art. 5.29 lid 2 (36 748 A, with the replacements of the novelle): «Het vervreemdingsvoordeel ter
+zake van het door de belastingplichtige verlenen van een koopoptie op een of meer financiële
+instrumenten wordt gesteld op het bedrag van de overdrachtsprijs. Het voordeel wordt geacht te zijn
+genoten op het tijdstip waarop de koopoptie is verleend.» Art. 5.30 lid 2, 5.30a lid 2 and 5.30b
+lid 2 say the same for a put and a forward. -/
+@[artikel "Wet werkelijk rendement box 3"
+  "5.29 lid 2, 5.30 lid 2, 5.30a lid 2, 5.30b lid 2 (novelle 37 053 A, onderdelen I, J en K)"]
 def vervreemdingsvoordeelVerleendRecht (tegenprestatie kosten : Euro) : Euro :=
   overdrachtsprijs tegenprestatie kosten
 
-/-! ## Loss of a deceased partner (art. 5.67 lid 3) -/
+/-! ### The loss of a deceased partner (5.67 lid 3) -/
 
-/-- Art. 5.67 lid 3: «Het verlies uit sparen en beleggen voor zover dit is voortgevloeid uit de
+/-- The loss that passes to the surviving partner: the part of the deceased's unused losses that
+came from the partner split, and nothing unless both were resident or qualifying non-resident
+taxpayers.
+
+Art. 5.67 lid 3: «Het verlies uit sparen en beleggen voor zover dit is voortgevloeid uit de
 toerekening van gemeenschappelijke inkomensbestanddelen aan de belastingplichtige en niet kan worden
-verrekend met inkomens uit sparen en beleggen van de jaren waarin de belastingplichtige een partner
-heeft, wordt ingeval het partnerschap door het overlijden van de belastingplichtige eindigt
-aangemerkt als verlies uit sparen en beleggen van de partner mits zowel de belastingplichtige als
-zijn partner op het tijdstip van beëindiging binnenlandse belastingplichtige of kwalificerende
-buitenlandse belastingplichtige als bedoeld in artikel 7.8 was.» The amount that passes: the part
-`verliesUitToerekening` (≥ 0) of the deceased's losses that came from the partner split (for
-full-year partners all box 3 income is such a component, 2.17 lid 5 c), capped by what is still
-unused in `overledene` (the deceased's state after the year of death); nil unless both were
-resident or qualifying non-resident taxpayers. Model simplification: the statute does not say in
-which order losses of different origin were set off, so splitting by origin is the caller's. -/
+verrekend [...], wordt ingeval het partnerschap door het overlijden van de belastingplichtige
+eindigt aangemerkt als verlies uit sparen en beleggen van de partner mits zowel de
+belastingplichtige als zijn partner op het tijdstip van beëindiging binnenlandse belastingplichtige
+of kwalificerende buitenlandse belastingplichtige als bedoeld in artikel 7.8 was.»
+
+`overledene` is the deceased's state after the year of death. The law does not say in which order
+losses of different origin were used, so the caller gives `verliesUitToerekening`. -/
 @[artikel "Wet werkelijk rendement box 3" "5.67 lid 3"]
 def verliesOvergangBijOverlijden (overledene : Jaarstaat) (verliesUitToerekening : Euro)
     (beidenBinnenlands : Bool) : Euro :=
   if beidenBinnenlands then min verliesUitToerekening overledene.teVerrekenenVerliezen else 0
 
-/-- The surviving partner's state after the death of the partner (5.67 lid 3): the passed loss is
-added to the survivor's own carried losses. Model choice: it is added to the state the survivor
-carries out of the year of death, so it is first set off in the next year; whether it may also be
-set off against the survivor's income of the year of death the text does not settle. -/
+/-- The surviving partner's losses after the death, with the loss that passes added (5.67 lid 3).
+
+Model choice: it is added after the year of death, so it is first used in the next year. The text
+does not settle whether it may also be used in the year of death. -/
 @[artikel "Wet werkelijk rendement box 3" "5.67 lid 3"]
 def Jaarstaat.naOverlijdenPartner (overblijvende overledene : Jaarstaat)
     (verliesUitToerekening : Euro) (beidenBinnenlands : Bool) : Jaarstaat :=
   ⟨overblijvende.teVerrekenenVerliezen +
     verliesOvergangBijOverlijden overledene verliesUitToerekening beidenBinnenlands⟩
 
-/-! ## Verzamelinkomen (art. 2.18 as amended) -/
+/-! ### Verzamelinkomen (2.18) -/
 
-/-- Art. 2.18 as 36 748 A art. I onderdeel H reads: «Verzamelinkomen is het gezamenlijke bedrag van:
-a. het inkomen uit werk en woning; b. het inkomen uit aanmerkelijk belang; en c. het inkomen uit
-sparen en beleggen; verminderd met daarin begrepen te conserveren inkomen.» The box 3 part is the
-income (`inkomen`, or `inkomenPartner` for partners), after the heffingsvrij resultaat and the
-personal deduction but before set-off of carried losses (MvT 36 748 nr. 3: «Omdat bij het bepalen
-van het verzamelinkomen geen rekening dient te worden gehouden met de te verrekenen verliezen»). A
-negative box 3 income lowers the verzamelinkomen in full, also the € 500 that never becomes a loss
-under 5.65 (nota 36 748 nr. 6: «Bij het bepalen van het verzamelinkomen wordt het negatieve box
-3-inkomen uit het betreffende kalenderjaar meegerekend en in voorkomend geval gesaldeerd met
-eventuele positieve inkomens uit box 1 of box 2.»). -/
+/-- The verzamelinkomen under the new law: the income of the three boxes, with box 3 income before
+set-off of carried losses.
+
+Art. 2.18 (36 748 A, art. I onderdeel H): «Verzamelinkomen is het gezamenlijke bedrag van: a. het
+inkomen uit werk en woning; b. het inkomen uit aanmerkelijk belang; en c. het inkomen uit sparen en
+beleggen; verminderd met daarin begrepen te conserveren inkomen.» Pass `inkomen` or `inkomenPartner`
+for box 3. A negative box 3 income lowers the verzamelinkomen in full, also the first € 500 (36 748
+nr. 6). -/
 @[artikel "Wet werkelijk rendement box 3" "2.18 (art. I onderdeel H)"]
 def verzamelinkomen (inkomenWerkEnWoning inkomenAanmerkelijkBelang inkomenSparenEnBeleggen
     teConserverenInkomen : Euro) : Euro :=

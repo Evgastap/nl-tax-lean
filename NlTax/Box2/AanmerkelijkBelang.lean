@@ -3,59 +3,45 @@ import NlTax.Basic
 /-!
 # Box 2 in 2026: income from a substantial interest (hoofdstuk 4 and art. 2.12 Wet IB 2001)
 
+Someone who holds at least 5% of a company has an aanmerkelijk belang in it. The dividend and the
+gain on those shares are taxed in box 2: 24,5% up to € 68.843 and 31% above it.
+
 In this file
-* `Parameters` with `p2026` and `p2025` (all law): the table of art. 2.12 and the € 500.000 of
-  art. 4.14a and 4.14b.
-* The tax of art. 2.12 as printed, kolom III included (`belastingAanmerkelijkBelang`).
-* Who has an aanmerkelijk belang: the 5% test on shares and acquisition rights, per class too
-  (art. 4.6 a and b, 4.7, 4.8), and the facts that pull shares into box 2 anyway (art. 4.10,
-  4.11): `behoortTotAanmerkelijkBelang`. Shares for which it fails are box 3 (art. 2.14 lid 2),
-  unless box 1 takes them first (shares held in a business, art. 2.14 lid 1).
-* Reguliere voordelen: benefits minus costs (art. 4.12 a, 4.15), repayment of paid-in capital
-  (art. 4.13 lid 1 b to d, 4.33), the fictief regulier voordeel of excessive borrowing with its
-  running total (art. 4.13 lid 1 f, 4.14a) and the debts of relatives (art. 4.14b).
-* Vervreemdingsvoordelen: overdrachtsprijs minus verkrijgingsprijs with the market-value rule
-  (art. 4.19 to 4.22), the average price of one class (art. 4.21 lid 2 and 3), the step-up when
-  shares become box 2 (art. 4.23), no interim loss (art. 4.24 lid 1 and 2), liquidation (art.
-  4.34 lid 1 to 3) and the acquisition-price arithmetic of the roll-overs at death and gift
-  (art. 4.17a lid 6, 4.17c lid 2, 4.19 lid 2, 4.39a, 4.39c).
-* Inkomen uit aanmerkelijk belang (art. 4.12) after the persoonsgebonden aftrek (art. 6.2 lid 3),
-  belastbaar inkomen (art. 4.1), and loss set-off as a yearly state: one year back, six (nine for
-  losses of 2018 and earlier) forward, in the order of art. 4.49 lid 3 and Belastingplan 2019 art.
-  XXXVI (`verrekenJaar`, `verrekenJaren`).
-* The belastingkorting for a leftover loss (art. 4.53 lid 2 and 4).
-* The partner split (art. 2.17 lid 2, 3 and 5 b).
+* the figures of 2025 and 2026 and the tax table (art. 2.12), and how partners split the income
+  (art. 2.17);
+* who has an aanmerkelijk belang (art. 4.6 to 4.11);
+* dividends and other benefits minus costs (art. 4.12, 4.15), repaid capital (art. 4.13, 4.33) and
+  borrowing more than € 500.000 from the own company (art. 4.14a, 4.14b);
+* the gain on a sale, a gift, a death or a liquidation (art. 4.17a to 4.24, 4.34, 4.39a, 4.39c);
+* the belastbaar inkomen, losses over the years, and the belastingkorting for a loss that is left
+  when the aanmerkelijk belang has ended (art. 4.1, 4.47 to 4.53).
 
-Left out (the caller passes values that already reflect them)
-* Facts: who is a partner or lineal relative, what is a vervreemding (art. 4.16, 4.17), market
-  values, whether a debt counts or is excluded (art. 4.13 lid 4, 4.14a lid 6 and 7, 10a.23).
-* The forfait for vbi's and foreign investment bodies (art. 4.13 lid 1 a, 4.14, 4.27); bonus shares
-  of beleggingsinstellingen (art. 4.13 lid 1 e, 4.26).
-* Art. 4.6 c to f (winstbewijzen, cooperatives, Vpb bodies) are not tested; options,
-  genotsrechten and funds (art. 4.3 to 4.5b) enter only as the nominal values the caller passes.
-* Emigration, immigration and te conserveren inkomen (art. 2.8, 4.14c, 4.14d, 4.16 lid 1 h, 4.25),
-  non-residents (afdeling 7.3), lucratief belang (art. 3.95b).
-* Instalment prices, options, price changes (art. 4.28 to 4.32), art. 4.12a, 4.24a, 4.24bis.
-* Partnerships that start or end (UB IB 2001 art. 15bis, 15ter), art. 4.49 lid 4 and 4.53 lid 5.
-* Dividend tax: it is part of the gross benefit (art. 4.15 lid 4 a) and a voorheffing (art. 9.2
-  lid 1 b); the credit is not modelled.
+Left out
+* Facts the caller gives: who is a partner or lineal relative, what is a vervreemding (art. 4.16,
+  4.17), market values, which debts count (art. 4.13 lid 4, 4.14a lid 6 and 7, 10a.23).
+* The 5% test on winstbewijzen, cooperatives and funds (art. 4.6 c to f). Options, genotsrechten
+  and funds (art. 4.3 to 4.5b) count only as the nominal values the caller passes.
+* The forfait for investment bodies (art. 4.13 lid 1 a, 4.14, 4.27) and their bonus shares
+  (art. 4.13 lid 1 e, 4.26).
+* Moving to or from the Netherlands (art. 2.8, 4.14c, 4.14d, 4.16 lid 1 h, 4.25), non-residents
+  (afdeling 7.3) and lucratief belang (art. 3.95b).
+* Instalments, options and later price changes (art. 4.28 to 4.32), art. 4.12a, 4.24a, 4.24bis,
+  partnerships that start or end (UB IB 2001 art. 15bis, 15ter), art. 4.49 lid 4 and 4.53 lid 5.
+* Dividend tax. It is part of the gross dividend and is credited against the assessment later
+  (art. 4.15 lid 4 a, 9.2 lid 1 b); the credit is not modelled.
 
-Open legal questions (the docstring named gives the choice made)
-* A belastbaar inkomen of nil or less in the table (`belastingAanmerkelijkBelang`).
-* How an indirect holding is counted: proportionally (`Soort`).
-* Shares and acquisition rights are tested apart, not added (`heeftAanmerkelijkBelang`).
-* The family rule does not chain (`behoortTotAanmerkelijkBelang`).
-* The maximum of art. 4.14a lid 2 also goes down after a negative amount (`maximumbedrag`).
-* Loss set-off stops at nil (`verrekenJaar`); losses of 2018 and earlier keep nine years
+Open questions (the definition named explains the choice)
+* The tax on a belastbaar inkomen of nil or less (`belastingAanmerkelijkBelang`).
+* How an indirect holding counts (`Soort`), and whether shares and options are added up
+  (`heeftAanmerkelijkBelang`).
+* Whether the family rule chains from relative to relative (`behoortTotAanmerkelijkBelang`).
+* Whether a negative fictief regulier voordeel lowers the maximum (`maximumbedrag`).
+* Whether partners first add up a gain and a loss (`gezamenlijkInkomen`).
+* Whether set-off stops at nil (`verrekenJaar`), and the term of losses of 2018 and earlier
   (`termijnVoorwaarts`).
-* Partners split one joint sum (`gezamenlijkInkomen`).
-* The belastingkorting uses the percentage of the year of conversion (`belastingkortingVerlies`).
+* Which year's percentage the belastingkorting uses (`belastingkortingVerlies`).
 
-Notes
-* Kolom III makes the tax drop by up to € 0,535 just above € 68.843
-  (`belasting_bijna_monotoon`).
-* No rule rounds box 2 income or tax; every function is exact. The tests round only to compare
-  with printed figures.
+No rule rounds box 2 income or tax, so every amount is exact.
 -/
 
 namespace NlTax.Box2
@@ -107,7 +93,8 @@ def p2025 : Parameters where
   percentageTweedeSchijf := pct 31
   maximumbedragSchulden := 500000
 
-/-- The tax on the belastbaar inkomen uit aanmerkelijk belang `x`.
+/-- The box 2 tax on a belastbaar inkomen of `x`: 24,5% up to the bracket limit; above it the fixed
+amount of kolom III plus 31% of the rest.
 
 Art. 2.12: «De belasting op het belastbare inkomen uit aanmerkelijk belang (afdeling 4.1
 respectievelijk afdeling 7.3) wordt bepaald aan de hand van de volgende tabel.» «Bij een belastbaar
@@ -116,9 +103,10 @@ kolom III vermelde bedrag, vermeerderd met het bedrag dat wordt berekend door he
 vermelde percentage te nemen van het gedeelte van het belastbare inkomen uit aanmerkelijk belang dat
 het in kolom I vermelde bedrag te boven gaat»
 
-The limit belongs to the first row («niet meer dan»). Kolom III is the printed 16.866, not
-24,5% of 68.843 (16.866,535). Model choice: for `x ≤ 0` the tax is nil; the table is silent, and a
-negative amount is a loss (art. 4.47), not a negative tax. -/
+The limit itself belongs to the first row («niet meer dan»). Kolom III is the printed € 16.866, not
+24,5% of € 68.843 (€ 16.866,535), so just above the limit the tax drops by € 0,535. Model choice:
+for `x ≤ 0` the tax is nil. The table is silent, and a negative amount is a loss (art. 4.47), not a
+negative tax. -/
 @[artikel "Wet IB 2001" "2.12",
   modelkeuze "belastbaar inkomen van nihil of minder geeft nihil belasting; de tabel zwijgt"]
 def belastingAanmerkelijkBelang (p : Parameters) (x : Euro) : Euro :=
@@ -128,29 +116,30 @@ def belastingAanmerkelijkBelang (p : Parameters) (x : Euro) : Euro :=
 
 /-! ## The partner split (art. 2.17) -/
 
-/-- The joint box 2 income of full-year partners before the persoonsgebonden aftrek.
+/-- The joint box 2 income of two people who are partners the whole year, before the
+persoonsgebonden aftrek.
 
 Art. 2.17 lid 5: «Indien de belastingplichtige gedurende het gehele kalenderjaar dezelfde partner
 heeft, zijn gemeenschappelijke inkomensbestanddelen: [...] b. het inkomen uit aanmerkelijk belang
 vóór vermindering met de persoonsgebonden aftrek;»
 `eigen` and `partner` are each person's `inkomenVoorPersoonsgebondenAftrek`.
 Model choice: the partners split one joint sum, as the return form does («Bereken dan het voordeel
-uit aanmerkelijk belang en de aftrekbare kosten van u samen», C-biljet 2025 toelichting); the law
-does not say whether a gain of one and a loss of the other are netted first. -/
+uit aanmerkelijk belang en de aftrekbare kosten van u samen», toelichting C-biljet 2025). The law
+does not say whether a gain of one and a loss of the other are added up first. -/
 @[artikel "Wet IB 2001" "2.17 lid 5 b",
   modelkeuze "partners verdelen één gezamenlijk bedrag, zoals het aangiftebiljet; de wet zwijgt"]
 def gezamenlijkInkomen (eigen partner : Euro) : Euro := eigen + partner
 
-/-- The part of the joint income a partner takes: `aandeel` times the joint amount.
+/-- The part of the joint income that one partner declares: the share `aandeel` they chose for him.
 
 Art. 2.17 lid 2: «Gemeenschappelijke inkomensbestanddelen [...] worden geacht bij hen op te komen,
 [...] in de onderlinge verhouding die zij daarvoor ieder jaar bij het doen van aangifte kiezen.»
-`aandeel` is between 0 and 1; the other partner gets `1 - aandeel`. Each partner then applies the
-aftrek, the own losses and the own table. -/
+`aandeel` is between 0 and 1; the other partner gets `1 - aandeel`. Each partner then uses his own
+aftrek, losses and tax table. -/
 @[artikel "Wet IB 2001" "2.17 lid 2"]
 def toegerekendInkomen (aandeel : ℚ) (gezamenlijk : Euro) : Euro := aandeel * gezamenlijk
 
-/-- The split when the partners chose none.
+/-- Partners who choose no split each declare half.
 
 Art. 2.17 lid 3: «Een gemeenschappelijk inkomensbestanddeel wordt geacht bij de belastingplichtige
 en zijn partner voor de helft op te komen, [...] voorzover zij daarvoor geen onderlinge verhouding
@@ -195,48 +184,42 @@ ingekocht nog in te trekken kapitaal niet in aanmerking genomen.» -/
 @[artikel "Wet IB 2001" "4.8"]
 def Soort.kapitaal (s : Soort) : ℚ := s.geplaatst - s.ingekocht
 
-/-- «voor ten minste 5% van [...] aandeelhouder is» or «rechten heeft [...] tot ten minste 5%»:
-a positive holding of at least 5% of the capital. Exactly 5% counts. -/
+/-- A positive holding of at least 5% of the capital: «ten minste 5%», so exactly 5% counts. -/
 @[artikel "Wet IB 2001" "4.6 a en b, 4.7 lid 1"]
 abbrev tenMinsteVijfProcent (gehouden kapitaal : ℚ) : Prop :=
   0 < gehouden ∧ drempel * kapitaal ≤ gehouden
 
-/-- The 5% test on shares and rights, for all classes together and for each class.
+/-- The taxpayer and the partner together hold at least 5% of the shares of a company, or rights to
+acquire at least 5%: of all capital, or of one class of shares.
 
 Art. 4.6 a and b (see `Soort`). Art. 4.7 lid 1: «Indien een vennootschap verschillende soorten
 aandelen heeft, heeft de belastingplichtige ook een aanmerkelijk belang indien hij, al dan niet
 tezamen met zijn partner, direct of indirect: a. voor ten minste 5% van het geplaatste kapitaal van
 een soort aandelen aandeelhouder is of b. rechten heeft om direct of indirect aandelen van een soort
 te verwerven tot ten minste 5% van het van die soort geplaatste kapitaal.»
-Model choice: each onderdeel stands alone; 3% in shares plus rights to 3% is no aanmerkelijk
-belang (the law does not say they add up). Art. 4.6 c to f are left out. Which classes are one
-class (art. 4.7 lid 2) is the caller's fact. -/
+Model choice: 3% in shares plus rights to 3% is no aanmerkelijk belang; the law does not say that
+they add up. Which shares form one class (art. 4.7 lid 2) is a fact. -/
 @[artikel "Wet IB 2001" "4.6 a en b, 4.7 lid 1, 4.8",
   modelkeuze "aandelen en verwervingsrechten worden niet opgeteld; elk onderdeel apart"]
 abbrev heeftAanmerkelijkBelang (soorten : List Soort) : Prop :=
   tenMinsteVijfProcent (soorten.map Soort.aandelen).sum (soorten.map Soort.kapitaal).sum
     ∨ tenMinsteVijfProcent (soorten.map Soort.rechten).sum (soorten.map Soort.kapitaal).sum
-    ∨ ∃ s ∈ soorten, tenMinsteVijfProcent s.aandelen s.kapitaal ∨ tenMinsteVijfProcent s.rechten s.kapitaal
+    ∨ ∃ s ∈ soorten,
+        tenMinsteVijfProcent s.aandelen s.kapitaal ∨ tenMinsteVijfProcent s.rechten s.kapitaal
 
-/-- Whether the taxpayer's own shares in a company are box 2 (otherwise box 3; shares held in a
-business are box 1 first, art. 2.14 lid 1, which is the caller's fact).
+/-- The taxpayer's own shares in a company are taxed in box 2. Otherwise they are box 3, or box 1
+when they belong to his business (art. 2.14 lid 1, a fact).
 
-Art. 4.9: «Indien een belastingplichtige een aanmerkelijk belang heeft in een vennootschap, behoren
-daartoe ook zijn overige aandelen in of winstbewijzen van die vennootschap.» Art. 4.10: «De tot het
-vermogen van de belastingplichtige behorende aandelen in of winstbewijzen van een vennootschap
-waarin hij geen, maar zijn partner of een van de bloed- of aanverwanten in de rechte lijn van de
-belastingplichtige of zijn partner wel een aanmerkelijk belang heeft, behoren voor de
-belastingplichtige tot een aanmerkelijk belang.» Art. 4.11: «Indien tot het vermogen van de
-belastingplichtige behorende aandelen of winstbewijzen niet op grond van de overige artikelen van
-deze afdeling tot een aanmerkelijk belang behoren, wordt een aanmerkelijk belang aanwezig geacht
-indien artikel 3.65, 4.17, 4.17a, 4.17b, 4.17c, 4.40 of 4.41 is toegepast.» Art. 2.14 lid 2:
-«Voorzover vermogensbestanddelen inkomen, al dan niet vrijgesteld, uit werk en woning of uit
-aanmerkelijk belang genereren, worden zij niet in aanmerking genomen voor de bepaling van het
-belastbare inkomen uit sparen en beleggen.»
-The test is per company (4.9), so all classes go together. `meetrek` says that a partner or lineal
-relative has an aanmerkelijk belang in the company under art. 4.6 or 4.7; `fictief` that art. 4.11
-applies (facts). Model choice: the relative must have the aanmerkelijk belang under art. 4.6 or
-4.7, not only under 4.10 (no chain; the law and the MvT are silent). -/
+They are box 2 when he has an aanmerkelijk belang in the company himself. All his shares in it then
+count, whatever the class (art. 4.9: «behoren daartoe ook zijn overige aandelen»). `meetrek` and
+`fictief` are the two other ways in:
+* `meetrek`, art. 4.10: he has no aanmerkelijk belang, «maar zijn partner of een van de bloed- of
+  aanverwanten in de rechte lijn van de belastingplichtige of zijn partner wel».
+* `fictief`, art. 4.11: a roll-over was applied to the shares: «indien artikel 3.65, 4.17,
+  4.17a, 4.17b, 4.17c, 4.40 of 4.41 is toegepast.»
+
+Model choice: the relative of art. 4.10 must pass the 5% test himself, so the rule does not chain
+from relative to relative. The law and the memorie van toelichting are silent. -/
 @[artikel "Wet IB 2001" "4.9, 4.10, 4.11, 2.14 lid 2",
   modelkeuze "meetrekregeling zonder keten: de verwant heeft zelf een belang van 5%"]
 abbrev behoortTotAanmerkelijkBelang (soorten : List Soort) (meetrek fictief : Bool) : Prop :=
@@ -265,7 +248,7 @@ attribute [artikel "Wet IB 2001" "4.12 a, 4.13"] Voordelen.reguliereVoordelen
 attribute [artikel "Wet IB 2001" "4.12 a, 4.15"] Voordelen.aftrekbareKosten
 attribute [artikel "Wet IB 2001" "4.12 b, 4.19"] Voordelen.vervreemdingsvoordelen
 
-/-- The reguliere voordelen minus the costs (art. 4.12 a).
+/-- Dividends and the other reguliere voordelen, minus the costs (art. 4.12 a).
 
 Art. 4.15 lid 1: «Kosten van reguliere voordelen zijn de daarop drukkende kosten voorzover zij zijn
 gemaakt tot verwerving, inning en behoud van die voordelen en in hun totale omvang niet overtreffen
@@ -274,27 +257,29 @@ There is no floor: costs above the benefits make it negative. -/
 @[artikel "Wet IB 2001" "4.12 a, 4.15"]
 def Voordelen.regulierInkomen (v : Voordelen) : Euro := v.reguliereVoordelen - v.aftrekbareKosten
 
-/-- Inkomen uit aanmerkelijk belang before the persoonsgebonden aftrek: onderdeel a plus
-onderdeel b of art. 4.12. It can be negative. For partners this is what art. 2.17 lid 5 b splits. -/
+/-- A person's box 2 income before the persoonsgebonden aftrek: dividends minus costs (art. 4.12 a)
+plus the gains and losses on sales (art. 4.12 b). It can be negative. Partners split the sum of
+their two amounts (art. 2.17 lid 5 b). -/
 @[artikel "Wet IB 2001" "4.12 a en b"]
 def Voordelen.inkomenVoorPersoonsgebondenAftrek (v : Voordelen) : Euro :=
   v.regulierInkomen + v.vervreemdingsvoordelen
 
-/-- The part of a repayment of paid-in capital that is NOT a regulier voordeel.
+/-- The untaxed part of a repayment of paid-in capital.
 
 Art. 4.13 lid 1 b: «de teruggaaf van wat op aandelen is gestort, waarbij een teruggaaf geen regulier
 voordeel vormt voorzover de teruggaaf niet meer bedraagt dan de verkrijgingsprijs van de
 desbetreffende aandelen en tevoren de algemene vergadering van aandeelhouders tot deze teruggaaf
 heeft besloten en de nominale waarde van de desbetreffende aandelen bij statutenwijziging met een
-gelijk bedrag is verminderd;» Lid 1 c and d say the same for funds and winstbewijzen without the
-two conditions. `voorwaarden` says whether the conditions hold (for c and d: true). Only the part up
-to a positive verkrijgingsprijs is free. -/
+gelijk bedrag is verminderd;»
+`voorwaarden` says whether the decision and the change of the statuten were made. For funds and
+winstbewijzen (lid 1 c and d) those two are not needed: pass true. -/
 @[artikel "Wet IB 2001" "4.13 lid 1 b, c en d"]
 def teruggaafBuitenReguliereVoordelen (teruggaaf verkrijgingsprijs : Euro) (voorwaarden : Bool) :
     Euro :=
   if voorwaarden then min teruggaaf (max 0 verkrijgingsprijs) else 0
 
-/-- The regulier voordeel from a repayment of paid-in capital: the repayment minus the free part. -/
+/-- The taxed part of a repayment of paid-in capital: what goes beyond the verkrijgingsprijs, or all
+of it when the conditions are not met. -/
 @[artikel "Wet IB 2001" "4.13 lid 1 b, c en d"]
 def teruggaafRegulierVoordeel (teruggaaf verkrijgingsprijs : Euro) (voorwaarden : Bool) : Euro :=
   teruggaaf - teruggaafBuitenReguliereVoordelen teruggaaf verkrijgingsprijs voorwaarden
@@ -309,22 +294,23 @@ def verkrijgingsprijsNaTeruggaaf (verkrijgingsprijs teruggaaf : Euro) (voorwaard
 
 /-! ## Excessive borrowing from the own company (art. 4.13 lid 1 f, 4.14a, 4.14b) -/
 
-/-- The maximum of art. 4.14a lid 2: the base plus the running total of earlier fictief reguliere
-voordelen.
+/-- What someone can owe his own company before borrowing is taxed: € 500.000 plus what was already
+taxed as fictief regulier voordeel in earlier years.
 
-«Het maximumbedrag, bedoeld in het eerste lid, bedraagt € 500.000, vermeerderd met de bedragen die
-eerder op grond van artikel 4.13, eerste lid, onderdeel f, of op grond van een naar aard en
-strekking daarmee vergelijkbare buitenlandse regeling in de heffing zijn betrokken.»
-`basis` is the printed amount of the year (`p.maximumbedragSchulden`; 700.000 in 2023), `saldo`
-the earlier amounts with their sign, positive minus negative, for the taxpayer and the partner
-together (lid 3). Model reading: «vermeerderd met» a negative amount lowers the maximum, as the MvT
-says («bij een negatief fictief regulier voordeel leidt dit tot een lager maximumbedrag, doch ten
-minste € 500.000», Kamerstuk 35 496, nr. 3); no source reads it otherwise. -/
+Art. 4.14a lid 2: «Het maximumbedrag, bedoeld in het eerste lid, bedraagt € 500.000, vermeerderd met
+de bedragen die eerder op grond van artikel 4.13, eerste lid, onderdeel f, [...] in de heffing zijn
+betrokken.»
+`basis` is the printed amount of the year (`p.maximumbedragSchulden`; € 700.000 in 2023). `saldo` is
+the sum of the earlier amounts of the taxpayer and the partner together (lid 3), the negative ones
+subtracted. So a negative amount lowers the maximum again, as the memorie van toelichting says: «bij
+een negatief fictief regulier voordeel leidt dit tot een lager maximumbedrag, doch ten minste
+€ 500.000» (Kamerstuk 35 496, nr. 3). -/
 @[artikel "Wet IB 2001" "4.14a lid 2 en 3"]
 def maximumbedrag (basis saldo : Euro) : Euro := basis + saldo
 
-/-- The fictief regulier voordeel of a year: positive above the maximum, negative below it, but
-never more negative than the running total.
+/-- The income someone is deemed to have from borrowing too much from his own company: the debt,
+counted as at least € 500.000, minus this year's maximum (`fictiefRegulierVoordeel_eq`). It is
+negative after a repayment, but never by more than was taxed before.
 
 Art. 4.14a lid 1: «Als het bovenmatige deel van schulden, bedoeld in artikel 4.13, eerste lid,
 onderdeel f, wordt in aanmerking genomen: a. als positief bedrag: de totale som van die schulden
@@ -333,35 +319,35 @@ de totale som van die schulden voor zover deze lager is dan het maximumbedrag, b
 tweede lid, doch ten hoogste het bedrag dat eerder ingevolge onderdeel a [...] in de heffing is
 betrokken, voor zover ter zake van dat bedrag nog niet eerder een negatief bedrag als het
 bovenmatige deel van schulden in aanmerking is genomen.»
-`schulden` is the nominal total at the end of the year (lid 4) of the taxpayer and the partner
-together, counted once (lid 3), after the exclusions of lid 6 and 7, art. 4.13 lid 4 and 10a.23,
-plus debts of relatives under art. 4.14b (`toegerekendeSchuldVerbondenPersoon`). Without an
-aanmerkelijk belang at the end of the year pass `schuldenEindeJaar`. Model simplification: amounts
-taxed abroad and the start of residence (art. 4.14c) are left out, so `saldo` is what was taxed
-here. -/
+`basis` and `saldo` are those of `maximumbedrag`. `schulden` is the total at the end of the year
+(lid 4) of the taxpayer and the partner, counted once (lid 3): without the debts the law excludes,
+with those of relatives (`toegerekendeSchuldVerbondenPersoon`), and with nil for someone who has no
+aanmerkelijk belang any more (`schuldenEindeJaar`). Amounts taxed abroad and the start of residence
+(art. 4.14c) are left out. -/
 @[artikel "Wet IB 2001" "4.13 lid 1 f, 4.14a lid 1, 3 en 4"]
 def fictiefRegulierVoordeel (basis saldo schulden : Euro) : Euro :=
   if maximumbedrag basis saldo < schulden then schulden - maximumbedrag basis saldo
   else -min (maximumbedrag basis saldo - schulden) saldo
 
-/-- The running total after the year: the old total plus this year's fictief regulier voordeel.
-It is the `saldo` of next year's `maximumbedrag` (see `saldo_na_jaar`). -/
+/-- What has been taxed as fictief regulier voordeel up to and including this year: the `saldo` of
+next year's `maximumbedrag`. -/
 @[artikel "Wet IB 2001" "4.14a lid 1 b en lid 2"]
 def saldoFictiefRegulierVoordeel (basis saldo schulden : Euro) : Euro :=
   saldo + fictiefRegulierVoordeel basis saldo schulden
 
-/-- The debts to use at the end of the year.
+/-- The debt that counts at the end of the year: nil once the aanmerkelijk belang has ended.
 
 Art. 4.14a lid 5: «Indien de belastingplichtige aan het einde van het jaar, anders dan door een
 vervreemding als bedoeld in artikel 4.16, eerste lid, aanhef en onderdeel h, niet langer een
 aanmerkelijk belang heeft, wordt het eerste lid toegepast alsof de belastingplichtige op dat moment
-een aanmerkelijk belang heeft en het bedrag van de schulden nihil is.» Emigration (onderdeel h) is
-left out. -/
+een aanmerkelijk belang heeft en het bedrag van de schulden nihil is.» Onderdeel h is emigration,
+which is left out. -/
 @[artikel "Wet IB 2001" "4.14a lid 5"]
 def schuldenEindeJaar (schulden : Euro) (aanmerkelijkBelangAanEinde : Bool) : Euro :=
   if aanmerkelijkBelangAanEinde then schulden else 0
 
-/-- The debt of a lineal relative without an aanmerkelijk belang that counts for one taxpayer.
+/-- The debt of a child, parent or other lineal relative that counts as the taxpayer's own: what the
+relative, who has no aanmerkelijk belang himself, owes above € 500.000.
 
 Art. 4.14b lid 1: «Schulden die een met de belastingplichtige verbonden persoon [...] heeft bij
 vennootschappen waarin de belastingplichtige een aanmerkelijk belang [...] heeft, maar waarin de
@@ -372,9 +358,9 @@ bedoeld in artikel 4.14a, zesde lid.» Lid 2: «Het bedrag van € 500.000, bedo
 geldt voor de verbonden persoon en zijn partner gezamenlijk.» Lid 4: «[...] wordt het ingevolge het
 eerste lid als schulden in aanmerking te nemen bedrag in gelijke delen bij ieder van hen in
 aanmerking genomen.»
-`schulden` is the debt of the relative and the relative's partner together, `uitgezonderd` their
-own-home debts under art. 4.14a lid 6, `aantal` the number of taxpayers among whom it is split
-(1 or more; Lean gives nil for 0). Lid 3 and 5 are for the caller. -/
+`basis` is that € 500.000, `schulden` the debt of the relative and his partner together,
+`uitgezonderd` their own-home debts under art. 4.14a lid 6, and `aantal` the number of taxpayers it
+is split over, 1 or more. Lid 3 and 5 are for the caller. -/
 @[artikel "Wet IB 2001" "4.14b lid 1, 2 en 4"]
 def toegerekendeSchuldVerbondenPersoon (basis schulden uitgezonderd : Euro) (aantal : ℕ) : Euro :=
   voorZoverMeerDan (schulden - uitgezonderd) basis / aantal
@@ -403,29 +389,36 @@ structure Transactie where
 attribute [artikel "Wet IB 2001" "4.20, 4.21 lid 1"] Transactie.tegenprestatie Transactie.kosten
 attribute [artikel "Wet IB 2001" "4.22 lid 1"] Transactie.waarde Transactie.zakelijk
 
-/-- The consideration that counts: the agreed one, or the market value (art. 4.22 lid 1). -/
+/-- The price that counts: the agreed one, or the market value when there is no businesslike price
+(art. 4.22 lid 1). -/
 @[artikel "Wet IB 2001" "4.22 lid 1"]
 def Transactie.tegenprestatieInAanmerking (t : Transactie) : Euro :=
   if t.zakelijk then t.tegenprestatie else t.waarde
 
-/-- Art. 4.20: «Onder overdrachtsprijs wordt verstaan de tegenprestatie bij de vervreemding,
-verminderd met de ten laste van de vervreemder komende kosten.» With art. 4.22 lid 1 the market
-value replaces only the consideration; the costs still count. -/
+/-- What the seller gets for the shares, minus the costs he pays.
+
+Art. 4.20: «Onder overdrachtsprijs wordt verstaan de tegenprestatie bij de vervreemding, verminderd
+met de ten laste van de vervreemder komende kosten.» The costs also count when art. 4.22 lid 1 puts
+the market value in place of the price. -/
 @[artikel "Wet IB 2001" "4.20, 4.22 lid 1"]
 def Transactie.overdrachtsprijs (t : Transactie) : Euro := t.tegenprestatieInAanmerking - t.kosten
 
-/-- Art. 4.21 lid 1: «Onder verkrijgingsprijs wordt verstaan de tegenprestatie bij de verkrijging
-vermeerderd met de ten laste van de verkrijger gekomen kosten.» With art. 4.22 lid 1. -/
+/-- What the buyer paid for the shares, plus the costs he paid.
+
+Art. 4.21 lid 1: «Onder verkrijgingsprijs wordt verstaan de tegenprestatie bij de verkrijging
+vermeerderd met de ten laste van de verkrijger gekomen kosten.» -/
 @[artikel "Wet IB 2001" "4.21 lid 1, 4.22 lid 1"]
 def Transactie.verkrijgingsprijs (t : Transactie) : Euro := t.tegenprestatieInAanmerking + t.kosten
 
-/-- Art. 4.19 lid 1: «De vervreemdingsvoordelen worden gesteld op de overdrachtsprijs verminderd
-met de verkrijgingsprijs.» It can be negative. -/
+/-- The gain on a sale: the price now minus the price paid then. A loss is negative.
+
+Art. 4.19 lid 1: «De vervreemdingsvoordelen worden gesteld op de overdrachtsprijs verminderd met de
+verkrijgingsprijs.» -/
 @[artikel "Wet IB 2001" "4.19 lid 1"]
 def vervreemdingsvoordeel (overdrachtsprijs verkrijgingsprijs : Euro) : Euro :=
   overdrachtsprijs - verkrijgingsprijs
 
-/-- The shares of one class one person holds, with their total verkrijgingsprijs.
+/-- The shares of one class that one person holds, with what they cost together.
 
 Art. 4.21 lid 2: «Indien een belastingplichtige aandelen of winstbewijzen van eenzelfde soort heeft
 met een verschillende verkrijgingsprijs, wordt de verkrijgingsprijs van die aandelen of
@@ -440,13 +433,13 @@ structure Pakket where
 
 attribute [artikel "Wet IB 2001" "4.21 lid 2"] Pakket.aantal Pakket.totaleVerkrijgingsprijs
 
-/-- Buying more shares of the class: the number and the total price go up (art. 4.21 lid 1 and 2).
-`prijs` is the verkrijgingsprijs of the new lot (`Transactie.verkrijgingsprijs`). -/
+/-- Buying `aantal` more shares of the class, with a verkrijgingsprijs of `prijs` together
+(art. 4.21 lid 1 and 2). -/
 @[artikel "Wet IB 2001" "4.21 lid 1 en 2"]
 def Pakket.koop (k : Pakket) (aantal : ℚ) (prijs : Euro) : Pakket :=
   ⟨k.aantal + aantal, k.totaleVerkrijgingsprijs + prijs⟩
 
-/-- The verkrijgingsprijs of `n` shares of the class: `n` times the average (art. 4.21 lid 2). -/
+/-- What `n` shares of the class cost: `n` times the average price (art. 4.21 lid 2). -/
 @[artikel "Wet IB 2001" "4.21 lid 2"]
 def Pakket.verkrijgingsprijsVan (k : Pakket) (n : ℚ) : Euro :=
   k.totaleVerkrijgingsprijs * n / k.aantal
@@ -456,25 +449,24 @@ def Pakket.verkrijgingsprijsVan (k : Pakket) (n : ℚ) : Euro :=
 Art. 4.21 lid 3: «Indien bij een vervreemding een verkrijgingsprijs in aanmerking is genomen met
 toepassing van het tweede lid, wordt bij de berekening van de verkrijgingsprijs van de
 niet-vervreemde aandelen of winstbewijzen uitgegaan van de bij de vervreemding in aanmerking
-genomen verkrijgingsprijs.» The rest keeps the same average
-(`gemiddelde_verkrijgingsprijs_na_verkoop`). -/
+genomen verkrijgingsprijs.» So the shares kept have the same average price as before. -/
 @[artikel "Wet IB 2001" "4.21 lid 3"]
 def Pakket.verkoop (k : Pakket) (n : ℚ) : Pakket :=
   ⟨k.aantal - n, k.totaleVerkrijgingsprijs - k.verkrijgingsprijsVan n⟩
 
-/-- Shares that become part of an aanmerkelijk belang after they were acquired take the market
-value then as their price.
+/-- Shares that enter box 2 after they were bought, for example because the holding grows to 5%,
+enter at their market value. Growth from before that day is not taxed in box 2.
 
 Art. 4.23: «Indien een aandeel of winstbewijs op een tijdstip na de verkrijging daarvan tot een
 aanmerkelijk belang gaat behoren, wordt de verkrijgingsprijs van dat aandeel of winstbewijs gesteld
 op de waarde in het economische verkeer die op dat tijdstip daaraan kan worden toegekend.»
-So growth before the shares entered box 2 is not taxed in box 2. `waarde` is the value of all the
-shares of `k` at that moment. -/
+`waarde` is the value of all the shares of `k` at that moment. -/
 @[artikel "Wet IB 2001" "4.23"]
 def Pakket.naarAanmerkelijkBelang (k : Pakket) (waarde : Euro) : Pakket :=
   { k with totaleVerkrijgingsprijs := waarde }
 
-/-- The vervreemdingsvoordeel that counts when the seller keeps the interest.
+/-- The gain or loss that counts now. A loss does not count when the seller (almost) keeps his
+interest in the company.
 
 Art. 4.24 lid 1: «Indien de belastingplichtige aandelen of winstbewijzen vervreemdt maar zijn
 belang bij de activiteiten van de vennootschap direct of indirect geheel of nagenoeg geheel
@@ -484,8 +476,8 @@ behoudt, wordt een negatief vervreemdingsvoordeel niet in aanmerking genomen.»
 def vervreemdingsvoordeelInAanmerking (voordeel : Euro) (belangBehouden : Bool) : Euro :=
   if belangBehouden then max 0 voordeel else voordeel
 
-/-- The loss that art. 4.24 lid 1 did not take: it is added to the verkrijgingsprijs of the shares
-the seller kept or of the shares through which he kept the interest.
+/-- The loss that did not count because the seller kept his interest. It is not gone: it is added to
+the verkrijgingsprijs of the shares he kept, or of the shares through which he kept the interest.
 
 Art. 4.24 lid 2: «Het negatieve vervreemdingsvoordeel dat op grond van het eerste lid niet in
 aanmerking wordt genomen, wordt: a. indien de belastingplichtige aandelen in de vennootschap
@@ -496,7 +488,7 @@ belang direct of indirect heeft behouden;» -/
 def nietGenomenVerlies (voordeel : Euro) (belangBehouden : Bool) : Euro :=
   vervreemdingsvoordeelInAanmerking voordeel belangBehouden - voordeel
 
-/-- The vervreemdingsvoordeel of a liquidation payment.
+/-- The gain when a company that is wound up pays out: what is paid above the verkrijgingsprijs.
 
 Art. 4.34 lid 1: «In geval van een liquidatie-uitkering wordt als vervreemdingsvoordeel in
 aanmerking genomen hetgeen wordt uitgekeerd boven de verkrijgingsprijs van de desbetreffende
@@ -513,7 +505,7 @@ is genomen, wordt de verkrijgingsprijs verminderd.» -/
 def verkrijgingsprijsNaLiquidatieuitkering (uitkering verkrijgingsprijs : Euro) : Euro :=
   verkrijgingsprijs - (uitkering - liquidatievoordeel uitkering verkrijgingsprijs)
 
-/-- The negative benefit when the liquidation is complete.
+/-- The loss when the winding up is complete: the verkrijgingsprijs that was never paid back.
 
 Art. 4.34 lid 3: «Indien bij ontbinding van de vennootschap nadat de vereffening van het vermogen is
 voltooid, na toepassing van het tweede lid een bedrag aan verkrijgingsprijs resteert, wordt het
@@ -522,73 +514,79 @@ restant aan verkrijgingsprijs aangemerkt als negatief vervreemdingsvoordeel.» -
 def vervreemdingsvoordeelBijOntbinding (resterendeVerkrijgingsprijs : Euro) : Euro :=
   -max 0 resterendeVerkrijgingsprijs
 
-/-! ## Roll-over at death and gift: the acquisition-price arithmetic
+/-! ## Passing a business on at death or by gift
 
-Whether art. 4.17a or 4.17c applies, and which assets are business assets, are facts. -/
+On request, the part of the shares that stands for business assets is then not taxed, and the heirs
+or the donee take over the old verkrijgingsprijs. Whether the conditions of art. 4.17a or 4.17c are
+met, and which assets are business assets, are facts. -/
 
-/-- The ondernemingsvermogen: business assets plus investments up to 5% of them.
+/-- The part of the company that counts as a business: the business assets, plus investments up to
+5% of them.
 
 Art. 4.17a lid 6: «Voor de toepassing van dit artikel worden als ondernemingsvermogen aangemerkt:
 a. de bezittingen en schulden voor zover toerekenbaar aan de onderneming of medegerechtigdheid,
 bedoeld in het eerste lid, onderdeel a, vermeerderd met: b. het beleggingsvermogen tot ten hoogste
 vijf percent van de waarde in het economische verkeer van de bezittingen en schulden, bedoeld in
-onderdeel a.» Art. 4.17c lid 3 applies it to gifts. Both amounts are the parts that belong to the
-shares transferred (a fact; lid 7 to 12 decide what is business). -/
+onderdeel a.» Art. 4.17c lid 3 applies it to gifts. Both amounts are for the shares transferred.
+A negative business value leaves no room for investments. -/
 @[artikel "Wet IB 2001" "4.17a lid 6, 4.17c lid 3"]
 def ondernemingsvermogen (bedrijfsvermogen beleggingsvermogen : Euro) : Euro :=
-  bedrijfsvermogen + min beleggingsvermogen (pct 5 * bedrijfsvermogen)
+  bedrijfsvermogen + min beleggingsvermogen (pct 5 * max 0 bedrijfsvermogen)
 
-/-- The part of a gift's overdrachtsprijs that is not a disposal under the roll-over.
+/-- The part of a gift of shares that is not taxed now, because it stands for business assets.
 
 Art. 4.17c lid 2: «Indien het eerste lid toepassing vindt, wordt niet als vervreemding aangemerkt
 het deel van de overdrachtsprijs dat toerekenbaar is aan het ondernemingsvermogen van de
 vennootschap waarop de aandelen of winstbewijzen betrekking hebben, doch nooit meer dan de
-overdrachtsprijs verminderd met de tegenprestatie.» For an inheritance (art. 4.17a lid 2) there is
-no cap and no tegenprestatie: the part is the ondernemingsvermogen itself. -/
+overdrachtsprijs verminderd met de tegenprestatie.»
+`toerekenbaar` is the `ondernemingsvermogen`. The part is nil, not negative, when the donee pays
+more than the overdrachtsprijs (which is after the donor's costs). For an inheritance (art. 4.17a
+lid 2) there is no such maximum: the part is the ondernemingsvermogen itself. -/
 @[artikel "Wet IB 2001" "4.17c lid 2"]
 def nietVervreemdBijSchenking (overdrachtsprijs toerekenbaar tegenprestatie : Euro) : Euro :=
-  min toerekenbaar (overdrachtsprijs - tegenprestatie)
+  max 0 (min toerekenbaar (overdrachtsprijs - tegenprestatie))
 
-/-- The verkrijgingsprijs used for the taxed part under a roll-over.
+/-- The verkrijgingsprijs that may be used against the taxed part of the gift or inheritance: all of
+it, but not more than that part. So the taxed part never gives a loss.
 
 Art. 4.19 lid 2: «Ingeval artikel 4.17a of artikel 4.17c toepassing vindt, wordt in afwijking van
 het eerste lid, tweede volzin, als verkrijgingsprijs in aanmerking genomen de verkrijgingsprijs die
 in aanmerking zou zijn genomen ingeval niet was verzocht om toepassing van artikel 4.17a,
 onderscheidenlijk artikel 4.17c, met dien verstande dat ingeval alsdan de verkrijgingsprijs meer
 zou bedragen dan de overdrachtsprijs, als verkrijgingsprijs wordt genomen een bedrag gelijk aan de
-overdrachtsprijs.» `belasteOverdrachtsprijs` is the overdrachtsprijs minus the part that is not a
-disposal. -/
+overdrachtsprijs.»
+`belasteOverdrachtsprijs` is the overdrachtsprijs minus the part that is not taxed now. -/
 @[artikel "Wet IB 2001" "4.19 lid 2"]
 def verkrijgingsprijsBijDoorschuiving (verkrijgingsprijs belasteOverdrachtsprijs : Euro) : Euro :=
   min verkrijgingsprijs belasteOverdrachtsprijs
 
-/-- The verkrijgingsprijs the heirs or the donee take over for the rolled-over part.
+/-- The verkrijgingsprijs that the heirs or the donee take over for the untaxed part: what is left
+of the old one.
 
 Art. 4.39a lid 1: «[...] geldt bij de erfgenamen als verkrijgingsprijs voor het deel van de
 overgang dat ingevolge artikel 4.17a niet als vervreemding wordt aangemerkt, de verkrijgingsprijs
 die gold voor de erflater, verminderd met het deel daarvan dat ingevolge artikel 4.19, tweede lid,
 bij hem in aanmerking is genomen voor de bepaling van het vervreemdingsvoordeel.» Art. 4.39c lid 1
-says the same for a gift. For the taxed part they acquire at market value (art. 4.21, 4.22). -/
+says the same for a gift. The taxed part they acquire at market value (art. 4.21, 4.22). -/
 @[artikel "Wet IB 2001" "4.39a lid 1, 4.39c lid 1"]
 def doorgeschovenVerkrijgingsprijs (verkrijgingsprijs gebruikt : Euro) : Euro :=
   verkrijgingsprijs - gebruikt
 
 /-! ## Inkomen and belastbaar inkomen (art. 4.12, 6.2 lid 3, 4.1) -/
 
-/-- The part of the persoonsgebonden aftrek that box 2 absorbs.
+/-- The part of the persoonsgebonden aftrek that comes off the box 2 income: what box 1 and box 3
+could not use, down to a box 2 income of nil.
 
 Art. 6.2 lid 3: «Voorzover de persoonsgebonden aftrek het inkomen uit werk en woning en het
 belastbaar inkomen uit sparen en beleggen van het kalenderjaar niet vermindert, vermindert de
 aftrek het inkomen uit aanmerkelijk belang van het jaar, maar niet verder dan tot nihil.»
-`restant` is what box 1 and box 3 left (≥ 0); `inkomenVoorAftrek` the person's box 2 income before
-the aftrek (after the partner split). Te conserveren inkomen (lid 4) is left out. The whole
-assessment applies it in `NlTax.Inkomstenbelasting.persoonsgebondenAftrekAanmerkelijkBelang`. -/
+`restant` is what box 1 and box 3 left, nil or more; `inkomenVoorAftrek` is the person's own box 2
+income, after the split with a partner. Te conserveren inkomen (lid 4) is left out. -/
 @[artikel "Wet IB 2001" "6.2 lid 3"]
 def persoonsgebondenAftrekBox2 (restant inkomenVoorAftrek : Euro) : Euro :=
   min restant (max 0 inkomenVoorAftrek)
 
-/-- Inkomen uit aanmerkelijk belang: the income before the aftrek minus the part of the
-persoonsgebonden aftrek that box 2 absorbs.
+/-- A person's inkomen uit aanmerkelijk belang, after the persoonsgebonden aftrek.
 
 Art. 4.12, last words: «verminderd met de persoonsgebonden aftrek (hoofdstuk 6).» A negative result
 is a loss (art. 4.47); the aftrek never makes or enlarges one
@@ -597,7 +595,9 @@ is a loss (art. 4.47); the aftrek never makes or enlarges one
 def inkomenUitAanmerkelijkBelang (inkomenVoorAftrek restant : Euro) : Euro :=
   inkomenVoorAftrek - persoonsgebondenAftrekBox2 restant inkomenVoorAftrek
 
-/-- Art. 4.1: «Belastbaar inkomen uit aanmerkelijk belang is het inkomen uit aanmerkelijk belang
+/-- The amount that the box 2 table is applied to: the income minus the losses of other years.
+
+Art. 4.1: «Belastbaar inkomen uit aanmerkelijk belang is het inkomen uit aanmerkelijk belang
 verminderd met de te verrekenen verliezen uit aanmerkelijk belang (afdeling 4.10).»
 `teVerrekenenVerliezen` is `Jaarverrekening.verrekend` of the year. -/
 @[artikel "Wet IB 2001" "4.1"]
@@ -627,28 +627,31 @@ attribute [modelkeuze "afgeleide gelijkheidstoets, nodig voor de rekentests"]
 @[modelkeuze "hulpfunctie: som van verliesbedragen"]
 def som (l : List Verlies) : Euro := (l.map Verlies.bedrag).sum
 
-/-- How many years after the loss year a loss can still be set off.
+/-- How many years after the loss year a loss can still be set off: six, but nine for a loss of 2018
+or earlier.
 
 Art. 4.49 lid 1: «Het verlies uit aanmerkelijk belang wordt verrekend met de inkomens uit
 aanmerkelijk belang van het voorafgaande kalenderjaar en de zes volgende kalenderjaren.»
-Model choice: losses of 2018 and earlier keep nine years. Belastingplan 2019 (Stb. 2018, 504) only
-replaced «negen» by «zes»; the MvT says: «Voor verliezen uit aanmerkelijk belang die zijn ontstaan
-in 2018 of eerdere jaren blijft gelden dat deze verrekenbaar zijn met de inkomens uit aanmerkelijk
-belang van het voorafgaande jaar en de negen volgende kalender jaren.» (Kamerstuk 35 026, nr. 3).
-No article with that rule was found; art. XXXVI only makes sense with it. -/
+Model choice: the nine years. Belastingplan 2019 (Stb. 2018, 504) only replaced «negen» by «zes»,
+and no article was found that keeps nine years for old losses. But its memorie van toelichting says
+so: «Voor verliezen uit aanmerkelijk belang die zijn ontstaan in 2018 of eerdere jaren blijft gelden
+dat deze verrekenbaar zijn met de inkomens uit aanmerkelijk belang van het voorafgaande jaar en de
+negen volgende kalender jaren.» (Kamerstuk 35 026, nr. 3). And the special order of art. XXXVI
+(`volgorde`) has no purpose without it. -/
 @[artikel "Wet IB 2001" "4.49 lid 1",
   modelkeuze "verliezen van 2018 en eerder: negen jaar, volgens de MvT; geen wetsartikel gevonden"]
 def termijnVoorwaarts (verliesjaar : ℕ) : ℕ := if verliesjaar ≤ 2018 then 9 else 6
 
-/-- The place of a loss in the order of set-off: earlier is set off first.
+/-- The place of a loss in the order of set-off, lowest first. The oldest loss goes first, except
+that 2019 sits between 2016 and 2017, and 2020 between 2017 and 2018; the halves stand for those
+places. So the order is 2016, 2019, 2017, 2020, 2018, 2021, and so on.
 
 Art. 4.49 lid 3: «De verrekening vindt plaats in de volgorde waarin de verliezen zijn ontstaan en de
 inkomens zijn genoten.» Belastingplan 2019 art. XXXVI: «In afwijking van artikel 4.49, derde lid,
 van de Wet inkomstenbelasting 2001 wordt een verlies uit aanmerkelijk belang: a. dat wordt geleden
 in het kalenderjaar 2019 verrekend vóór verliezen uit aanmerkelijk belang die zijn of worden geleden
 in de kalenderjaren 2017 en 2018; b. dat wordt geleden in het kalenderjaar 2020 verrekend vóór een
-verlies uit aanmerkelijk belang dat is of wordt geleden in het kalenderjaar 2018.»
-So the order runs 2016, 2019, 2017, 2020, 2018, 2021, ... -/
+verlies uit aanmerkelijk belang dat is of wordt geleden in het kalenderjaar 2018.» -/
 @[artikel "Wet IB 2001" "4.49 lid 3; Belastingplan 2019 (Stb. 2018, 504) art. XXXVI"]
 def volgorde (verliesjaar : ℕ) : ℚ :=
   if verliesjaar = 2019 then 2016 + 1 / 2
@@ -659,16 +662,15 @@ def volgorde (verliesjaar : ℕ) : ℚ :=
 @[artikel "Wet IB 2001" "4.49 lid 3; Belastingplan 2019 (Stb. 2018, 504) art. XXXVI"]
 def voegVerliesToe (v : Verlies) : List Verlies → List Verlies
   | [] => [v]
-  | w :: rest => if volgorde v.jaar < volgorde w.jaar then v :: w :: rest else w :: voegVerliesToe v rest
+  | w :: rest =>
+    if volgorde v.jaar < volgorde w.jaar then v :: w :: rest else w :: voegVerliesToe v rest
 
-/-- Set the losses of `verliezen`, in list order, off against the income `ruimte` of year `jaar`.
-Returns the parts used (in order) and the losses left.
+/-- Set earlier losses off against the income `ruimte` of the year `jaar`, in the order of the list,
+each for as much as still fits. Returns two lists: the parts used, and what is left of the losses.
 
-Art. 4.49 lid 1 and 3. A loss can be used in `jaar` up to its last forward year
-(`termijnVoorwaarts`). Each loss takes as much of what is left of the income as it can. A loss
-whose term has passed is skipped but stays in the list: it is still a «nog niet verrekend
-verlies» that art. 4.53 can turn into a belastingkorting, up to the ninth year after the loss
-(art. 4.53 lid 4). The list holds only losses of earlier years (`Verliesstand`). -/
+Art. 4.49 lid 1 and 3. A loss past its last year (`termijnVoorwaarts`) is skipped but stays in the
+second list: art. 4.53 can still turn it into a belastingkorting, up to the ninth year after the
+loss. The list holds only losses of earlier years (`Verliesstand`). -/
 @[artikel "Wet IB 2001" "4.49 lid 1 en 3, 4.53 lid 1"]
 def verrekenMetVerliezen (jaar : ℕ) : Euro → List Verlies → List Verlies × List Verlies
   | _, [] => ([], [])
@@ -676,33 +678,32 @@ def verrekenMetVerliezen (jaar : ℕ) : Euro → List Verlies → List Verlies �
     if jaar ≤ v.jaar + termijnVoorwaarts v.jaar then
       let gebruikt := min ruimte v.bedrag
       let r := verrekenMetVerliezen jaar (ruimte - gebruikt) rest
+      -- the part used, if any, and the part left, if any, in front of those of the later losses
       ((if 0 < gebruikt then [⟨v.jaar, gebruikt⟩] else []) ++ r.1,
         (if gebruikt < v.bedrag then [⟨v.jaar, v.bedrag - gebruikt⟩] else []) ++ r.2)
     else
       let r := verrekenMetVerliezen jaar ruimte rest
       (r.1, v :: r.2)
 
-/-- The loss position of one person at the end of a year: the year, the belastbaar inkomen of that
-year still open to a loss of the next year (carry-back), and the unused losses in the order of
-set-off.
+/-- What has to be remembered about losses from one year to the next: the year, how much of its
+belastbaar inkomen a loss of the next year can still go back to, and the unused losses.
 
-Art. 4.49 lid 1 (one year back). Losses are personal: partners each keep their own (the split of
-art. 2.17 comes before). Start a person with the last year done, e.g.
-`⟨2025, belastbaar inkomen 2025, losses⟩`. -/
+Art. 4.49 lid 1 and 3. Losses are personal: partners each keep their own. Start a person with the
+last year done: `⟨2025, belastbaar inkomen of 2025, losses⟩`. -/
 @[artikel "Wet IB 2001" "4.49 lid 1 en 3"]
 structure Verliesstand where
   /-- The last year processed. -/
   jaar : ℕ
   /-- The belastbaar inkomen of that year not yet absorbed by a later loss (nil or more). -/
   openInkomen : Euro
-  /-- Losses not yet set off, in the order of set-off; those past their set-off term stay for the
-  belastingkorting of art. 4.53. -/
+  /-- Losses not yet set off, in the order of set-off (`volgorde`). Those past their term stay for
+  the belastingkorting of art. 4.53. -/
   verliezen : List Verlies
 
 attribute [artikel "Wet IB 2001" "4.49 lid 1"] Verliesstand.jaar Verliesstand.openInkomen
 attribute [artikel "Wet IB 2001" "4.49 lid 1 en 3"] Verliesstand.verliezen
 
-/-- The result of the loss set-off of one year. -/
+/-- What happens with the losses in one year. -/
 @[artikel "Wet IB 2001" "4.1, 4.49"]
 structure Jaarverrekening where
   /-- The earlier losses used against this year's income, in order (the parts used). -/
@@ -717,21 +718,20 @@ attribute [artikel "Wet IB 2001" "4.1, 4.49 lid 1 en 3"] Jaarverrekening.gebruik
 attribute [artikel "Wet IB 2001" "4.49 lid 1, 4.51"] Jaarverrekening.achterwaarts
 attribute [artikel "Wet IB 2001" "4.49"] Jaarverrekening.stand
 
-/-- The te verrekenen verliezen of the year, for art. 4.1: the sum of the parts used. -/
+/-- The earlier losses that come off this year's income: the te verrekenen verliezen of art. 4.1. -/
 @[artikel "Wet IB 2001" "4.1"]
 def Jaarverrekening.verrekend (r : Jaarverrekening) : Euro := som r.gebruikt
 
-/-- The loss set-off for the year after `s.jaar`, with that year's inkomen uit aanmerkelijk belang
-`inkomen` (after the aftrek).
+/-- The losses in the year after `s.jaar`, when that year's inkomen uit aanmerkelijk belang is
+`inkomen`.
 
-Art. 4.49 lid 1 and 3 (`verrekenMetVerliezen`). A positive income is reduced by the earlier
-losses in order and what is left stays open for a loss of the next year. A negative income is a
-new loss (art. 4.47): it first goes back to the income still open from the year before, and the
-rest joins the list in its place.
-Model choice: the set-off stops at nil. «niet verder dan tot nihil» is not in art. 4.49; it
-follows from setting off «met de inkomens» and art. 4.1. -/
+A positive income is reduced by the earlier losses, and what is left stays open for a loss of the
+next year. A negative income is a new loss (art. 4.47): it first goes back to the income of the year
+before, and the rest is kept for later years (art. 4.49 lid 1 and 3).
+Model choice: the set-off stops at nil. Art. 4.49 does not say «niet verder dan tot nihil»; it
+follows from setting off «met de inkomens» and from art. 4.1. -/
 @[artikel "Wet IB 2001" "4.47, 4.49 lid 1 en 3",
-  modelkeuze "verliesverrekening niet verder dan tot nihil; volgt uit 4.1 en 4.49, niet met zoveel woorden"]
+  modelkeuze "verliesverrekening niet verder dan tot nihil: volgt uit 4.1 en 4.49, staat er niet"]
 def verrekenJaar (s : Verliesstand) (inkomen : Euro) : Jaarverrekening :=
   if 0 ≤ inkomen then
     let r := verrekenMetVerliezen (s.jaar + 1) inkomen s.verliezen
@@ -748,17 +748,18 @@ def verrekenJaren : Verliesstand → List Euro → List Jaarverrekening
   | _, [] => []
   | s, x :: xs => verrekenJaar s x :: verrekenJaren (verrekenJaar s x).stand xs
 
-/-- The belastingkorting for a loss left when the aanmerkelijk belang has ended.
+/-- The belastingkorting: someone whose aanmerkelijk belang has ended can have 24,5% of an unused
+loss taken off his box 1 tax.
 
 Art. 4.53 lid 1: «Indien de belastingplichtige en zijn partner in het kalenderjaar en het daaraan
 voorafgaande kalenderjaar geen aanmerkelijk belang hebben, wordt een nog niet verrekend verlies uit
 aanmerkelijk belang op verzoek van de belastingplichtige omgezet in een belastingkorting voor
 verlies uit aanmerkelijk belang.» Lid 2: «De belastingkorting bedraagt het in de eerste regel van
 de vierde kolom van de tabel in artikel 2.12 opgenomen percentage van het nog niet verrekende
-verlies.» It reduces only the box 1 tax, with the premie volksverzekeringen when both are in one
+verlies.» It lowers only the box 1 tax, and the premie volksverzekeringen when both are in one
 assessment (art. 2.11a lid 1 and 2).
-Model choice: `p` is the table of the year of conversion; lid 2 names no year, and the
-Belastingdienst takes the year in which the credit is first set off. -/
+Model choice: `p` is the table of the year of conversion. Lid 2 names no year; the Belastingdienst
+takes the year in which the credit is first set off. -/
 @[artikel "Wet IB 2001" "4.53 lid 1 en 2",
   modelkeuze "percentage van het jaar van omzetting (Belastingdienst); lid 2 noemt geen jaar"]
 def belastingkortingVerlies (p : Parameters) (nogNietVerrekendVerlies : Euro) : Euro :=
@@ -769,9 +770,9 @@ def belastingkortingVerlies (p : Parameters) (nogNietVerrekendVerlies : Euro) : 
 Art. 4.53 lid 4: «De belastingkorting voor verlies uit aanmerkelijk belang vermindert de belasting
 op het belastbare inkomen uit werk en woning van het in het eerste lid, eerste volzin, eerstbedoelde
 kalenderjaar en de zeven daarop volgende jaren, maar uiterlijk van het negende jaar volgend op het
-jaar waarin het verlies is geleden.» `omzettingsjaar` is the year of lid 1 for which the
-conversion is asked; the first year of use is that year. The death case of lid 4, second sentence
-(only the year of death), is left out. -/
+jaar waarin het verlies is geleden.» `omzettingsjaar` is the year for which the conversion is asked,
+which is also the first year of use. The rule for the year of death (lid 4, second sentence) is left
+out. -/
 @[artikel "Wet IB 2001" "4.53 lid 4"]
 def laatsteJaarBelastingkorting (omzettingsjaar verliesjaar : ℕ) : ℕ :=
   min (omzettingsjaar + 7) (verliesjaar + 9)
@@ -793,12 +794,13 @@ lemma verrekenMetVerliezen_som (jaar : ℕ) :
     have ih' := verrekenMetVerliezen_som jaar rest ruimte h0 hr
     simp only [verrekenMetVerliezen]
     split_ifs <;> simp only [som, List.map_append, List.sum_append, List.map_cons, List.map_nil,
-      List.sum_cons, List.sum_nil] at ih ih' ⊢ <;> constructor <;> linarith [ih.1, ih.2, ih'.1, ih'.2]
+      List.sum_cons, List.sum_nil] at ih ih' ⊢ <;> constructor <;>
+      linarith [ih.1, ih.2, ih'.1, ih'.2]
 
 /-! ## Results -/
 
-/-- € 68.844 of box 2 income costs € 0,225 LESS tax than € 68.843 (art. 2.12, 2026): kolom III
-(16.866) is below 24,5% of 68.843 (16.866,535). -/
+/-- One euro more can cost less tax: box 2 income of € 68.844 is taxed € 0,225 less than € 68.843 in
+2026, because kolom III (€ 16.866) is below 24,5% of € 68.843 (€ 16.866,535) (art. 2.12). -/
 theorem belasting_daalt_boven_grens :
     belastingAanmerkelijkBelang p2026 68844 < belastingAanmerkelijkBelang p2026 68843 := by
   decide +kernel
@@ -822,14 +824,16 @@ theorem gelijke_verdeling_dubbele_eerste_schijf (j : Euro) (h0 : 0 ≤ j) (h : j
 split of it into two parts of nil or more (art. 2.12, 2.17 lid 2). The € 0,535 is the drop at the
 bracket limit. -/
 theorem gelijke_verdeling_bijna_optimaal (u v : Euro) (hu : 0 ≤ u) (hv : 0 ≤ v) :
-    belastingAanmerkelijkBelang p2026 ((u + v) / 2) + belastingAanmerkelijkBelang p2026 ((u + v) / 2)
+    belastingAanmerkelijkBelang p2026 ((u + v) / 2)
+        + belastingAanmerkelijkBelang p2026 ((u + v) / 2)
       ≤ belastingAanmerkelijkBelang p2026 u + belastingAanmerkelijkBelang p2026 v + 107 / 200 := by
   unfold belastingAanmerkelijkBelang
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- With one class of shares and no rights or family facts, the shares are box 2 exactly when the
-taxpayer and partner hold at least 5% of the capital that counts; exactly 5% is box 2, anything
-less is box 3 (art. 4.6 a, 4.8, 2.14 lid 2). -/
+/-- Shares are box 2 from exactly 5% on. This is for a company with one class of shares, held by
+the taxpayer and the partner together, without rights to more shares and without relatives or a
+roll-over that bring the shares into box 2; below 5% the shares are then box 3 (art. 4.6 a, 4.8,
+2.14 lid 2). -/
 theorem vijf_procent_grens (aandelen geplaatst ingekocht : ℚ) (hk : 0 < geplaatst - ingekocht) :
     behoortTotAanmerkelijkBelang [{ aandelen, geplaatst, ingekocht }] false false ↔
       pct 5 * (geplaatst - ingekocht) ≤ aandelen := by
@@ -839,27 +843,24 @@ theorem vijf_procent_grens (aandelen geplaatst ingekocht : ℚ) (hk : 0 < geplaa
   intro h
   linarith
 
-/-- The running total of fictief reguliere voordelen after a year depends only on that year's
-debt: it is the debt above the base, or nil (art. 4.14a lid 1 and 2, read with the MvT). -/
+/-- What has been taxed for borrowing from the own company depends only on the debt at the end of
+the last year, whatever happened before: it is the debt above the base (€ 500.000), or nil (art.
+4.14a lid 1 and 2, read with the memorie van toelichting; for an earlier total of nil or more). -/
 theorem saldo_na_jaar (basis saldo schulden : Euro) (h : 0 ≤ saldo) :
     saldoFictiefRegulierVoordeel basis saldo schulden = max 0 (schulden - basis) := by
   unfold saldoFictiefRegulierVoordeel fictiefRegulierVoordeel maximumbedrag
-  split_ifs with h1
-  · rw [max_eq_right (by linarith)]; ring
-  · rcases le_total (basis + saldo - schulden) saldo with h2 | h2
-    · rw [min_eq_left h2, max_eq_right (by linarith)]; ring
-    · rw [min_eq_right h2, max_eq_left (by linarith)]; ring
+  simp only [min_def, max_def]
+  split_ifs <;> linarith
 
-/-- The fictief regulier voordeel of a year is the debt, counted as at least the base, minus the
-maximum; so a repayment gives back at most what was taxed before (art. 4.14a lid 1 and 2). -/
+/-- The fictief regulier voordeel of a year is the debt, counted as at least the base (€ 500.000),
+minus the maximum. So a repayment gives back at most what was taxed before (art. 4.14a lid 1 and 2;
+for an earlier total of nil or more). -/
 theorem fictiefRegulierVoordeel_eq (basis saldo schulden : Euro) (h : 0 ≤ saldo) :
-    fictiefRegulierVoordeel basis saldo schulden = max schulden basis - maximumbedrag basis saldo := by
-  have hs := saldo_na_jaar basis saldo schulden h
-  unfold saldoFictiefRegulierVoordeel at hs
-  unfold maximumbedrag
-  rcases le_total schulden basis with h2 | h2
-  · rw [max_eq_right h2]; rw [max_eq_left (by linarith)] at hs; linarith
-  · rw [max_eq_left h2]; rw [max_eq_right (by linarith)] at hs; linarith
+    fictiefRegulierVoordeel basis saldo schulden
+      = max schulden basis - maximumbedrag basis saldo := by
+  unfold fictiefRegulierVoordeel maximumbedrag
+  simp only [min_def, max_def]
+  split_ifs <;> linarith
 
 /-- Selling part of a class of shares does not change the average verkrijgingsprijs of the shares
 kept (art. 4.21 lid 2 and 3). -/
@@ -871,20 +872,15 @@ theorem gemiddelde_verkrijgingsprijs_na_verkoop (k : Pakket) (n : ℚ) (h : n < 
   have h1 : k.aantal - n ≠ 0 := by linarith
   field_simp
 
-/-- The persoonsgebonden aftrek never creates or enlarges a box 2 loss: a positive income stays
-nil or more, a negative one is left as it is (art. 4.12, 6.2 lid 3). -/
+/-- The persoonsgebonden aftrek never creates or enlarges a box 2 loss, and never raises the income:
+a positive income stays nil or more, a negative one is left as it is (art. 4.12, 6.2 lid 3). -/
 theorem persoonsgebondenAftrek_maakt_geen_verlies (inkomenVoorAftrek restant : Euro)
     (hr : 0 ≤ restant) :
     min 0 inkomenVoorAftrek ≤ inkomenUitAanmerkelijkBelang inkomenVoorAftrek restant ∧
       inkomenUitAanmerkelijkBelang inkomenVoorAftrek restant ≤ inkomenVoorAftrek := by
   unfold inkomenUitAanmerkelijkBelang persoonsgebondenAftrekBox2
-  rcases le_total 0 inkomenVoorAftrek with h | h
-  · rw [max_eq_right h, min_eq_left h]
-    have := min_le_right restant inkomenVoorAftrek
-    have := le_min hr h
-    constructor <;> linarith
-  · rw [max_eq_left h, min_eq_right h, min_eq_right hr]
-    constructor <;> linarith
+  simp only [min_def, max_def]
+  constructor <;> split_ifs <;> linarith
 
 /-- Loss set-off never takes the belastbaar inkomen below nil and never raises it
 (art. 4.1, 4.49). -/

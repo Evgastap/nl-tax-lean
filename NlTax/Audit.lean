@@ -28,7 +28,6 @@ import NlTax.Tests.Inkomensvoorzieningen
 import NlTax.Tests.Verliezen
 import NlTax.Tests.PersoonsgebondenAftrek
 import NlTax.Tests.Toeslagen
-import NlTax.Tests.Toeslagen2
 import NlTax.Theorems.Tarief
 import NlTax.Theorems.Heffingskortingen
 import NlTax.Theorems.MarginaleDruk
@@ -47,6 +46,7 @@ import NlTax.Theorems.PersoonsgebondenAftrek
 import NlTax.Theorems.Toeslagen
 import NlTax.Meta.Audit
 
-/-! Build-time audit over every module of the library (see `NlTax.Meta.Audit`). -/
+/-! Audit, during the build, of every module in the imports above (see `NlTax.Meta.Audit`).
+`scripts/check.sh` fails when a file under `NlTax/` is missing from them. -/
 
 #audit_nltax

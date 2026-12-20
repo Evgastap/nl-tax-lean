@@ -28,10 +28,6 @@ def voorZoverMeerDan (x grens : Euro) : Euro := max 0 (x - grens)
 @[modelkeuze "de wetsformule 'doch niet verder dan tot nihil'"]
 def verminderdTotNihil (x af : Euro) : Euro := max 0 (x - af)
 
-end NlTax
-
-namespace NlTax
-
 /-! ## Belastingdienst practice rounding (not law)
 
 The law has no rounding rule for income, tax, premiums or credits in an assessment. The

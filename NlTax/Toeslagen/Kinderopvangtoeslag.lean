@@ -3,34 +3,37 @@ import NlTax.Toeslagen.Awir
 /-!
 # Kinderopvangtoeslag 2026 (Wet kinderopvang, Besluit kinderopvangtoeslag)
 
+The kinderopvangtoeslag pays a percentage of the cost of registered childcare. The percentage comes
+from a table of 69 income bands: 96% for most incomes, falling to 36,5% for the first child and
+68,2% for each other child. The hours and the price per hour that count have a cap.
+
 In this file
-* `Parameters` with `p2026`: the maximum hourly prices (Besluit art. 4), the 230 hours (art. 8a),
-  the table of Bijlage I as data (`tabel2026`, 69 rows) and the 36,5% of art. 8 lid 3.
-* The row of the table for an income and the two percentages (art. 6 and 8).
-* Per child per month: the hours that count (230 a month, and 230 times the months with a right
-  in the year, art. 8a) and the costs at the capped hourly price (art. 1 d and 4).
-* The first child (art. 3) and the toeslag for one month (art. 2 and 8): `toeslagInMaand`.
+* The figures of 2026 (`p2026`): the highest price per hour (Besluit art. 4), the 230 hours
+  (art. 8a), and the table of Bijlage I as data (`tabel2026`).
+* The percentages for an income (art. 6 and 8).
+* Per child per month: the hours that count and their costs (art. 1 d, 4 and 8a).
+* Which child is the first child (art. 3), and the toeslag for one month (art. 2 and 8).
 * The award: the twelve months added up, rounded, nil below € 24 (Awir art. 14):
-  `kinderopvangtoeslag`. There is no wealth test and no income ceiling.
-* Results: the table has no gaps, art. 8 lid 3 agrees with it, every income gets at least 36,5%,
-  96% up to € 56.412, more hours can give less toeslag, and one euro of income can cost € 774,87.
+  `kinderopvangtoeslag`. There is no wealth test and no income above which it ends.
+* Results: the table has no gaps, every income gets at least 36,5%, 96% up to € 56.412, more hours
+  can give less toeslag, and one euro of income can cost € 774,87.
 
 Left out
-* Who has a right (Wko art. 1.5 and 1.6: registered care, work or a listed route, child benefit,
-  address): the caller gives each parent's months of art. 8a lid 1 b. With 0 months for one of
-  them the year maximum is 0, so there is no toeslag: the right is for the year (art. 1.6 lid 1).
-* Paid against billed costs (Wko art. 1.5 lid 1): the caller passes the paid hours and price.
-* Two kinds of care for one child in one month (handboek: the cheapest care loses the hours).
-* Advances and the three-month limit for an application (Wko art. 1.3).
+* Who has a right (Wko art. 1.5 and 1.6: registered care, work or another listed reason, child
+  benefit, address): the caller gives the months with a right of each parent (art. 8a lid 1 b).
+  With 0 months for one of them the year maximum is 0 hours, so there is no toeslag.
+* Billed but unpaid costs (Wko art. 1.5 lid 1): the caller passes the hours and price paid.
+* Two kinds of care for one child in one month (the handbook cuts the hours of the cheapest care).
+* Advances, and the limit of three months back for an application (Wko art. 1.3).
 
 Open legal questions
 * Which months lose hours when the year maximum binds: the model uses it up in calendar order
   (`urenDieTellen`).
-* The first child is chosen on the hours after the caps, as the brochure does; the official
-  calculator compares the hours before (`eersteKind`).
+* The first child is the one with the most hours after the caps, as the Dienst Toeslagen brochure
+  does; the official online calculator compares the hours before (`eersteKind`).
 * An income with cents counts in the band of its whole euros (`rijVoorInkomen`).
-* PhD candidates in 2026 (Wko art. 1.6 lid 1 m, back to 2025, but not in art. 8a until 2027):
-  their months are a fact the caller gives.
+* PhD candidates in 2026 (Wko art. 1.6 lid 1 m, back to 2025, but not in art. 8a until 2027): the
+  caller gives their months.
 * The € 24 test after rounding (`Awir.tegemoetkoming`).
 -/
 
@@ -38,7 +41,7 @@ namespace NlTax.Toeslagen.Kinderopvangtoeslag
 
 open Awir
 
-/-! ## Parameters -/
+/-! ## The figures of the year -/
 
 /-- One row of the table of Bijlage I: an income band and the two percentages. -/
 @[artikel "Besluit kinderopvangtoeslag" "6, 8 lid 2, bijlage I"]
@@ -55,7 +58,7 @@ structure Rij where
 attribute [artikel "Besluit kinderopvangtoeslag" "bijlage I"] Rij.vanaf Rij.totEnMet Rij.eersteKind
   Rij.volgendKind
 
-/-- The three kinds of care that have their own maximum hourly price (art. 4 lid 1). -/
+/-- The three kinds of care, each with its own highest price per hour (art. 4 lid 1). -/
 @[artikel "Besluit kinderopvangtoeslag" "4 lid 1"]
 inductive Opvangsoort where
   /-- Dagopvang in a kindercentrum. -/
@@ -65,7 +68,7 @@ inductive Opvangsoort where
   /-- Gastouderopvang, by day or after school. -/
   | gastouderopvang
 
-/-- The year-dependent figures of the kinderopvangtoeslag. -/
+/-- The figures of the kinderopvangtoeslag that change every year. -/
 @[artikel "Besluit kinderopvangtoeslag" "4, 8, 8a, bijlage I"]
 structure Parameters where
   /-- Maximum uurprijs dagopvang (art. 4 lid 1 a) (2026: 11,23). -/
@@ -74,7 +77,8 @@ structure Parameters where
   maximumUurprijsBuitenschoolseOpvang : Euro
   /-- Maximum uurprijs gastouderopvang (art. 4 lid 1 c) (2026: 8,49). -/
   maximumUurprijsGastouderopvang : Euro
-  /-- The hours per child per month, and per month with a right in the year (art. 8a) (230). -/
+  /-- The highest number of hours per child per month, and per month with a right in the year
+  (art. 8a) (230). -/
   urenPerMaand : ℚ
   /-- The table of Bijlage I, rows in order of income. -/
   tabel : List Rij
@@ -93,8 +97,8 @@ attribute [artikel "Besluit kinderopvangtoeslag" "8 lid 3"] Parameters.inkomenVa
 
 /-- The table of Bijlage I, «Kinderopvangtoeslagtabel 2026» (Stb. 2025, 233), all 69 rows:
 vanaf, tot en met, eerste kind, volgend kind. The first row reads «€ 0 € 24.149 96,0% 96,0%»,
-the last «€ 235.698 en hoger 36,5% 68,2%». Checked row by row against the consolidated text, the
-Staatsblad and the Dienst Toeslagen brochure (notes, section 3). -/
+the last «€ 235.698 en hoger 36,5% 68,2%». The rows are as in the consolidated text, the Staatsblad
+and the Dienst Toeslagen brochure "Berekening kinderopvangtoeslag 2026" (TG 080 - 1Z61FD). -/
 @[artikel "Besluit kinderopvangtoeslag" "bijlage I (tekst per 2026-01-01)"]
 def tabel2026 : List Rij := [
     ⟨0, some 24149, 96.0, 96.0⟩,
@@ -187,14 +191,14 @@ def p2026 : Parameters where
 
 /-! ## The percentages (art. 6 and 8) -/
 
-/-- The row of the table that holds `inkomen`: going down the table, the first row whose «tot en
-met» the income does not pass; the last row («en hoger») takes every higher income.
+/-- The row of the table for an income: going down the table, the first row whose «tot en met» the
+income does not pass. The last row («en hoger») takes every higher income.
 
 Art. 6: «Voor de berekening van de kinderopvangtoeslag is de verdeling van de toetsingsinkomens in
 inkomensgroepen in de bij dit besluit behorende bijlage I opgenomen.»
 Model choice: an income with cents belongs to the band of its whole euros (`inkomen < tot en met
-+ 1`). An income below € 0 is not in the table and gets row 1, as the official calculator does. An
-empty table would give a row of 0%. -/
++ 1`). An income below € 0 is not in the table and gets the first row, as the official calculator
+does. An empty table would give a row of 0%. -/
 @[artikel "Besluit kinderopvangtoeslag" "6, bijlage I",
   modelkeuze "centen in de band van de hele euro's; negatief inkomen in rij 1"]
 def rijVoorInkomen (inkomen : Euro) : List Rij → Rij
@@ -204,7 +208,8 @@ def rijVoorInkomen (inkomen : Euro) : List Rij → Rij
     | none => r
     | some totEnMet => if inkomen < totEnMet + 1 then r else rijVoorInkomen inkomen rest
 
-/-- The percentage for the first child at a toetsingsinkomen (the joint income with a partner).
+/-- The percentage of the costs paid for the first child, at a toetsingsinkomen (with a partner the
+joint income).
 
 Art. 8 lid 1: «De kinderopvangtoeslag wordt uitgedrukt in een percentage van de kosten van
 kinderopvang.» Lid 2: «De percentages, bedoeld in het eerste lid, worden vermeld in bijlage I.»
@@ -215,7 +220,7 @@ def percentageEersteKind (p : Parameters) (inkomen : Euro) : ℚ :=
   if p.inkomenVasteVoet ≤ inkomen then p.percentageVasteVoet
   else (rijVoorInkomen inkomen p.tabel).eersteKind
 
-/-- The percentage for every other child (art. 8 lid 1 and 2, bijlage I). -/
+/-- The percentage of the costs paid for every other child (art. 8 lid 1 and 2, bijlage I). -/
 @[artikel "Besluit kinderopvangtoeslag" "8 lid 1 en 2"]
 def percentageVolgendKind (p : Parameters) (inkomen : Euro) : ℚ :=
   (rijVoorInkomen inkomen p.tabel).volgendKind
@@ -229,7 +234,7 @@ structure Opvang where
   soort : Opvangsoort
   /-- The hours of care paid for this month. -/
   uren : ℚ
-  /-- The price per hour paid (total paid costs / hours if the bill is not per hour). -/
+  /-- The price per hour paid (the costs paid divided by the hours, if the bill is not per hour). -/
   prijsPerUur : Euro
 
 attribute [artikel "Besluit kinderopvangtoeslag" "4 lid 1"] Opvang.soort
@@ -238,19 +243,19 @@ attribute [artikel "Besluit kinderopvangtoeslag" "1 onderdeel d, 4 lid 2"] Opvan
 
 /-- A child in paid care, given by its care in each month (0 hours in a month without care). -/
 @[modelkeuze "een kind als zijn opvang per maand"]
-structure Kind where
+structure KindInOpvang where
   /-- The care in month `m`. -/
   opvang : ℕ → Opvang
 
-attribute [artikel "Besluit kinderopvangtoeslag" "2, 3"] Kind.opvang
+attribute [artikel "Besluit kinderopvangtoeslag" "2, 3"] KindInOpvang.opvang
 
-/-- The children in care and, for the year maximum of art. 8a, the number of months in which the
-parent and the partner worked or had another route of art. 8a lid 1 b. Without a partner, leave
-`maandenPartner` at 12. -/
+/-- The children in care, and for the year maximum of art. 8a the number of months in which the
+parent and the partner worked or had another reason listed in art. 8a lid 1 b. Without a partner,
+leave `maandenPartner` at 12. -/
 @[modelkeuze "kinderen en maanden met recht als invoer"]
 structure Gezin where
   /-- The children in paid care this year. -/
-  kinderen : List Kind
+  kinderen : List KindInOpvang
   /-- The months of art. 8a lid 1 b of the parent who applies. -/
   maandenAanvrager : ℕ := 12
   /-- The months of art. 8a lid 1 b of the partner (12 if there is no partner). -/
@@ -260,15 +265,15 @@ attribute [artikel "Besluit kinderopvangtoeslag" "2, 3"] Gezin.kinderen
 attribute [artikel "Besluit kinderopvangtoeslag" "8a lid 1 onderdeel b, lid 2"]
   Gezin.maandenAanvrager Gezin.maandenPartner
 
-/-- The maximum uurprijs for a kind of care (art. 4 lid 1). -/
+/-- The highest price per hour that counts, for a kind of care (art. 4 lid 1). -/
 @[artikel "Besluit kinderopvangtoeslag" "4 lid 1"]
 def maximumUurprijs (p : Parameters) : Opvangsoort → Euro
   | .dagopvang => p.maximumUurprijsDagopvang
   | .buitenschoolseOpvang => p.maximumUurprijsBuitenschoolseOpvang
   | .gastouderopvang => p.maximumUurprijsGastouderopvang
 
-/-- The year maximum of hours per child: 230 times the months of the parent or partner with the
-fewest months.
+/-- The most hours per child in a year: 230 times the months with a right of the parent or partner
+who has the fewest.
 
 Art. 8a lid 1: «[...] bedraagt voor ieder kind niet meer dan: [...] b. per berekeningsjaar 230 uren,
 vermenigvuldigd met het aantal maanden waarin de ouder of partner in dat berekeningsjaar: 1°.
@@ -285,17 +290,17 @@ Art. 8a lid 1: «Het aantal uren kinderopvang dat voor kinderopvangtoeslag in aa
 bedraagt voor ieder kind niet meer dan: a. 230 uren per kalendermaand; b. per berekeningsjaar 230
 uren, vermenigvuldigd met het aantal maanden [...]»
 Hours in a month in which nobody worked still count, within the year maximum: the right is for
-the year (handboek hoofdstuk 22: «Jaarrecht»). Model choice: the law does not say which months
-lose hours when the year maximum binds; the model uses it up in calendar order. -/
+the year (Handboek Toeslagen hoofdstuk 22: «Jaarrecht»). Model choice: the law does not say which
+months lose hours when the year maximum binds; the model uses it up in calendar order. -/
 @[artikel "Besluit kinderopvangtoeslag" "8a lid 1",
   modelkeuze "jaarmaximum op volgorde van de maanden verbruikt (de wet zwijgt)"]
-def urenDieTellen (p : Parameters) (jaarmaximum : ℚ) (k : Kind) (m : ℕ) : ℚ :=
+def urenDieTellen (p : Parameters) (jaarmaximum : ℚ) (k : KindInOpvang) (m : ℕ) : ℚ :=
   let urenInMaand := fun j => min (k.opvang j).uren p.urenPerMaand
   let eerder := ((maanden.filter (· < m)).map urenInMaand).sum
   min (urenInMaand m) (verminderdTotNihil jaarmaximum eerder)
 
-/-- The kosten van kinderopvang of one child: the hours times the price, at most the maximum
-uurprijs.
+/-- The costs of childcare that count for one child: the hours times the price, with the price at
+most the highest price per hour.
 
 Art. 1 d: «kosten van kinderopvang: het aantal uren kinderopvang per kind, vermenigvuldigd met de
 voor die kinderopvang te betalen prijs [...]» Art. 4 lid 2: «Indien de prijs per uur kinderopvang
@@ -318,12 +323,13 @@ structure UrenEnKosten where
 attribute [artikel "Besluit kinderopvangtoeslag" "3 lid 2, 8a"] UrenEnKosten.uren
 attribute [artikel "Besluit kinderopvangtoeslag" "1 onderdeel d, 3 lid 3"] UrenEnKosten.kosten
 
-/-- The first child: the child with the most hours, and with as many hours the highest costs.
+/-- The first child, which gets the lower percentage: the child with the most hours, and among
+children with as many hours the one with the highest costs.
 
 Art. 3 lid 2: «Het kind met het hoogste aantal uren kinderopvang wordt [...] als eerste kind
 beschouwd.» Lid 3: «In het geval meer kinderen van een ouder een zelfde aantal uren gebruik maken
 van kinderopvang, wordt het kind met de hoogste kosten van kinderopvang als eerste kind
-beschouwd.» Lid 4 lets Dienst Toeslagen choose between children with equal hours and costs; the
+beschouwd.» Lid 4 lets Dienst Toeslagen choose between children with equal hours and costs. The
 amount is the same whichever it picks, so the model takes the first in the list.
 Model choice: hours and costs after the caps, as in the Dienst Toeslagen brochure. -/
 @[artikel "Besluit kinderopvangtoeslag" "3",
@@ -335,8 +341,8 @@ def eersteKind (kinderen : List UrenEnKosten) : UrenEnKosten :=
       else eerste)
     ⟨0, 0⟩
 
-/-- The toeslag for one month: the first child's costs at the first-child percentage, the other
-children's costs at the percentage for a next child.
+/-- The toeslag for one month: the costs of the first child at the first-child percentage, the
+costs of the other children at the percentage for a next child.
 
 Art. 2: «De hoogte van de kinderopvangtoeslag wordt voor iedere kalendermaand afzonderlijk
 bepaald.» Art. 3 lid 1: «Indien meer dan één kind van een ouder gebruik maakt van kinderopvang,
@@ -349,8 +355,8 @@ def toeslagInMaand (percentageEerste percentageVolgend : ℚ) (kinderen : List U
   let alleKosten := (kinderen.map UrenEnKosten.kosten).sum
   pct percentageEerste * eerste + pct percentageVolgend * (alleKosten - eerste)
 
-/-- The kinderopvangtoeslag for month `m`. The income is the claimant's toetsingsinkomen plus the
-partner's in a month with a partner (Awir art. 7 lid 1); medebewoners do not count. -/
+/-- The kinderopvangtoeslag for month `m`. The income is that of the claimant, plus that of the
+partner in a month with a partner (Awir art. 7 lid 1); medebewoners do not count. -/
 @[artikel "Besluit kinderopvangtoeslag" "2, 3, 8; Awir 7 lid 1"]
 def bedragInMaand (p : Parameters) (h : Huishouden) (g : Gezin) (m : ℕ) : Euro :=
   let inkomen := gezamenlijkInkomen h m
@@ -364,16 +370,16 @@ def bedragInMaand (p : Parameters) (h : Huishouden) (g : Gezin) (m : ℕ) : Euro
 def somMaandbedragen (p : Parameters) (h : Huishouden) (g : Gezin) : Euro :=
   (maanden.map (bedragInMaand p h g)).sum
 
-/-- The kinderopvangtoeslag awarded for the year: rounded, and nil below € 24 (Awir art. 14 lid 4
-and 5). There is no wealth test: the Wko does not make the right depend on wealth (Awir art. 7
-lid 3 applies only where a regeling says so). -/
+/-- The kinderopvangtoeslag awarded for the year: the twelve months added up, rounded, and nil
+below € 24 (Awir art. 14 lid 4 and 5). There is no wealth test: the Wko does not ask for one, and
+Awir art. 7 lid 3 applies only where a law says so. -/
 @[artikel "Besluit kinderopvangtoeslag" "2; Awir 14 lid 4 en 5"]
 def kinderopvangtoeslag (p : Parameters) (h : Huishouden) (g : Gezin) : ℤ :=
   tegemoetkoming (somMaandbedragen p h g)
 
 /-! ## Helpers -/
 
-/-- If some row of `l₁` is open or holds the income, the row found lies in `l₁`. -/
+/-- If a row of `l₁` is open or holds the income, the row found lies in `l₁`. -/
 lemma rijVoorInkomen_mem (x : Euro) (l₁ l₂ : List Rij)
     (h : ∃ r ∈ l₁, r.totEnMet = none ∨ ∃ t ∈ r.totEnMet, x < t + 1) :
     rijVoorInkomen x (l₁ ++ l₂) ∈ l₁ := by
@@ -485,10 +491,11 @@ theorem zesennegentig_procent_tot_56412 {x : Euro} (hx : x < 56413) :
   simp only [hv, ↓reduceIte]
   exact ⟨h1, h2⟩
 
-/-- One more hour of care can lower the toeslag. At an income of € 170.000 (36,5% and 80,6%), a
-child in dagopvang at € 11,23 and a child at a gastouder at € 8,49 for 100 hours: with 99 hours of
-dagopvang the gastouder child is first and the month gives € 1.205,97162; with 100 hours the
-dagopvang child is first (same hours, higher costs) and it gives € 1.094,189 (Besluit art. 3). -/
+/-- One more hour of care can lower the toeslag, because it can change which child is the first
+child. At an income of € 170.000 (36,5% and 80,6%), with one child at a gastouder for 100 hours at
+€ 8,49: a second child in dagopvang at € 11,23 for 99 hours gives € 1.205,97162 for the month, and
+for 100 hours € 1.094,189. At 100 hours both children have as many hours, so the dearer dagopvang
+child becomes the first child and gets the low percentage (Besluit art. 3). -/
 theorem meer_uren_minder_toeslag :
     bedragInMaand p2026 { toetsingsinkomen := 170000 }
         { kinderen := [⟨fun _ => ⟨.dagopvang, 99, 11.23⟩⟩,
@@ -498,10 +505,10 @@ theorem meer_uren_minder_toeslag :
                        ⟨fun _ => ⟨.gastouderopvang, 100, 8.49⟩⟩] } 1 = 1094.189 := by
   decide +kernel
 
-/-- One euro of income can cost € 774,87 a year: one child in dagopvang 230 hours a month at the
-maximum price all year (€ 30.994,80) goes from 83,7% to 81,2% when the joint income goes from
-€ 84.693 to € 84.694. No band edge lowers the first-child rate by more than these 2,5 points, so
-for one child this is the largest jump (Besluit bijlage I). -/
+/-- One euro of income can cost € 774,87 of kinderopvangtoeslag a year: for one child in dagopvang
+230 hours a month at the highest price (€ 30.994,80 a year) the percentage goes from 83,7% to 81,2%
+when the joint income goes from € 84.693 to € 84.694. No band edge lowers the first-child
+percentage by more than these 2,5 points, so for one child no jump is larger (Besluit bijlage I). -/
 theorem grootste_sprong :
     tabel2026.IsChain (fun r s => r.eersteKind - s.eersteKind ≤ 2.5) ∧
     somMaandbedragen p2026 { toetsingsinkomen := 84693 }
@@ -514,7 +521,7 @@ theorem grootste_sprong :
         { kinderen := [⟨fun _ => ⟨.dagopvang, 230, 11.23⟩⟩] } = 25168 := by
   decide +kernel
 
-/-- A price above the maximum uurprijs adds nothing: the costs count at the maximum price
+/-- A price above the highest price per hour adds nothing: the costs count at that highest price
 (Besluit art. 4 lid 2). -/
 theorem kosten_boven_maximum (p : Parameters) (uren : ℚ) (o : Opvang)
     (h : maximumUurprijs p o.soort ≤ o.prijsPerUur) :
@@ -522,7 +529,7 @@ theorem kosten_boven_maximum (p : Parameters) (uren : ℚ) (o : Opvang)
   rw [kosten, min_eq_right h]
 
 /-- No child ever counts more than 230 hours in a month (Besluit art. 8a lid 1 a). -/
-theorem hoogstens_230_uren (g : Gezin) (k : Kind) (m : ℕ) :
+theorem hoogstens_230_uren (g : Gezin) (k : KindInOpvang) (m : ℕ) :
     urenDieTellen p2026 (jaarmaximumUren p2026 g) k m ≤ 230 := by
   simp only [urenDieTellen]
   exact (min_le_left _ _).trans (min_le_right _ _)

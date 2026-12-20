@@ -4,57 +4,29 @@ import NlTax.Theorems.MarginaleDruk
 /-!
 # Theorems: business profit in box 1 (afdeling 3.2 Wet IB 2001)
 
-Results about `NlTax.Box1.Winst` with the 2026 figures (`p2026`). The module proves the basic
-bounds itself (the zelfstandigenaftrek at most the profit, nothing lost in a year, 87,3%, the KIA
-at most € 20.072, the lifetime stakingsaftrek); this file is about what an ondernemer notices.
+What the rules of `NlTax.Box1.Winst` mean for someone with a business in 2026.
 
 In this file
-1. Hours: one hour short of 1.225 costs the whole zelfstandigenaftrek of the year; for a starter
-   with a disability benefit one hour more costs up to € 8.677 of deduction; the 500th hour of
-   S&O work is worth € 15.979 of deduction; the partner's 1.750th hour adds 1% of the profit to
-   the meewerkaftrek.
-2. What a deduction is worth: the rate correction of art. 2.10 lid 2 starts at a profit of
-   € 78.426, whatever the deductions; in the top bracket the levy is 37,56% of the belastbare winst
-   plus 11,94% of the profit; the ondernemersaftrek never saves more than 37,56 cents of box 1 levy
-   per euro of belastbare winst; in the whole assessment the zelfstandigenaftrek saves at most
-   € 460,50, most at a middle profit; whether a KIA of the same size saves more or less depends on
-   the profit.
-3. Investments and sales: two years of investments can get twice the KIA of one year, small ones
-   gain from bundling; the € 2.900 threshold and the five-year term of the
-   desinvesteringsbijtelling.
-4. Unused zelfstandigenaftrek: the AOW age halves only the amount of the year itself, not the
-   amounts carried from earlier years; an amount is used in its ninth year and gone in its tenth.
+1. Hours: what one hour more or less does to the deductions.
+2. What a deduction is worth: the rate correction of art. 2.10 lid 2, and what the
+   zelfstandigenaftrek and a kleinschaligheidsinvesteringsaftrek (KIA) save in the whole assessment.
+3. Investments and sales: spreading or bundling them over the years.
+4. Unused zelfstandigenaftrek of earlier years.
 
-Where tax is computed, the ondernemer is under the AOW age, born after 1945, and has no other
-income, no partner, no own home, no persoonsgebonden aftrek and nothing in box 2 or box 3
-(`heffing`, `aangifte`).
+Where tax is computed (`heffing`, `aangifte`), the ondernemer is below the AOW age and has no other
+income, no partner, no own home, no persoonsgebonden aftrek and nothing in box 2 or box 3.
 
 Left out
-* Toeslagen and the income-related Zvw contribution.
-* Partners: the module's only partner rule is the meewerkaftrek. The KIA of a joint business is in
-  the module (`kia_vennoten_samen_een_tabel`).
-* Later years: the KIA table of 2027 is not law yet, so the results over two years use 2025 and
-  2026.
-* What the module leaves out: the profit itself, which hours and assets count, roll-overs.
+* The income-related Zvw contribution. It is levied on the belastbare winst too (Zvw art. 43), so a
+  deduction lowers it as well. The savings below are for income tax and premie volksverzekeringen.
+* Toeslagen.
+* Investments in 2027 and later: the KIA table of 2027 is not law yet.
+* What the module leaves out: how the profit is worked out, which hours and assets count.
 
-Open legal questions the results rest on (model choices of the module)
-* The threshold of art. 3.47 is that of the year of sale, which matters for goods bought in 2022 to
-  2024 (`desinvestering_drempel_is_een_sprong`), and goods sold after their five years count towards
-  it (`desinvestering_spreiden`).
-* The meewerkaftrek over a negative profit is nil (`meewerkaftrek_springt_bij_1750_uur`).
-
-Findings (claims that are false, each proved false below)
-* "In the top bracket a deduction saves 49,50 cents per euro": false. The zelfstandigenaftrek of
-  € 1.200 saves € 393,48 there, not € 594 (`waarde_zelfstandigenaftrek_in_de_aanslag`), and no part
-  of the ondernemersaftrek saves more than 37,56 cents of box 1 levy per euro of belastbare winst
-  (`aftrek_bespaart_hoogstens_3756`, `heffing_in_de_topschijf`).
-* "A deduction is worth more at a higher income": false. The zelfstandigenaftrek saves € 460,50 at
-  a profit of € 60.000 and € 393,48 at € 150.000 (`waarde_zelfstandigenaftrek_in_de_aanslag`).
-* "A KIA is always worth more than a zelfstandigenaftrek of the same size": false. At a profit of
-  € 30.000 it saves € 351,12 against € 374,52, at € 100.000 € 614,88 against € 393,48
-  (`kia_of_zelfstandigenaftrek`).
-* "Working more hours never raises a starter's belastbare winst": false with a disability benefit
-  (`een_uur_meer_kost_bij_arbeidsongeschiktheid`).
+Open questions, answered as in `NlTax.Box1.Winst`
+* The threshold of art. 3.47: that of the year of sale, and goods sold after their five years count
+  towards it (`desinvesteringsbijtelling`).
+* A negative profit gives no meewerkaftrek (`meewerkaftrek`).
 -/
 
 namespace NlTax.Theorems.Winst
@@ -68,14 +40,14 @@ local notation "AK" => Heffingskortingen.arbeidskorting Heffingskortingen.p2026
 
 /-! ## The taxpayer -/
 
-/-- The grondslagverminderende posten of art. 2.10 lid 3 of an ondernemer who makes no assets
-available (no tbs-resultaat). -/
+/-- The deductions that count for the rate correction (art. 2.10 lid 3), for an ondernemer who lets
+no assets to an own company or a relative. -/
 @[modelkeuze "hulpfunctie: posten van art. 2.10 lid 3 zonder terbeschikkingstelling"]
 def posten (o : Ondernemer) : Euro :=
   Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0)
 
-/-- Box 1 tax with the correction of art. 2.10 lid 2, plus the premie volksverzekeringen, of an
-ondernemer under the AOW age, born after 1945, whose only box 1 income is his belastbare winst. -/
+/-- Box 1 tax and premie volksverzekeringen, before credits, of an ondernemer below the AOW age
+whose only box 1 income is his belastbare winst. -/
 @[modelkeuze "invoer: ondernemer onder de AOW-leeftijd met alleen deze winst in box 1"]
 def heffing (o : Ondernemer) : Euro :=
   Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false (belastbareWinst p2026 o) (posten o)
@@ -90,8 +62,8 @@ def aangifte (o : Ondernemer) : Inkomstenbelasting.Aangifte where
   mkbWinstvrijstelling := mkbWinstvrijstelling p2026 o
   winstNaOndernemersaftrek := winstNaOndernemersaftrek p2026 o
 
-/-- What such an ondernemer with this profit and these hours, and nothing else, owes for 2026
-after the credits. -/
+/-- What an ondernemer with this profit and these hours, and nothing else, owes for 2026 after the
+credits: income tax and premie volksverzekeringen, not the Zvw contribution. -/
 @[modelkeuze "invoer: alleen winst en uren, verder alles standaard"]
 def verschuldigdBij (winst uren : ℚ) : Euro :=
   Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
@@ -150,7 +122,7 @@ lemma ondernemersaftrek_zonder_uren {o : Ondernemer} (h : ¬ urencriterium o) :
   rw [ondernemersaftrek, zelfstandigenaftrek_zonder_uren p2026 h, h2, h3]
   ring
 
-/-- The box 1 levy written out: table, correction and 27,65% premium on at most € 38.883. -/
+/-- `heffing` written out: table, correction and 27,65% premium on at most € 38.883. -/
 lemma heffing_eq (o : Ondernemer) :
     heffing o = T (belastbareWinst p2026 o)
       + Box1.tariefsaanpassing Box1.tarief2026 (belastbareWinst p2026 o) (posten o)
@@ -159,14 +131,14 @@ lemma heffing_eq (o : Ondernemer) :
     MarginaleDruk.premium_rate_under_aow_age]
   rfl
 
-/-- With a positive profit after the ondernemersaftrek the posten are the ondernemersaftrek plus the
+/-- With a positive profit after the ondernemersaftrek, `posten` is the ondernemersaftrek plus the
 MKB-winstvrijstelling (art. 2.10 lid 3 a and b). -/
 lemma posten_eq {o : Ondernemer} (hn : 0 < winstNaOndernemersaftrek p2026 o) :
     posten o = ondernemersaftrek p2026 o + mkbWinstvrijstelling p2026 o := by
   simp [posten, Box1.somGrondslagverminderendePosten, grondslagverminderendePosten, hn]
 
-/-- The belastbare winst plus the posten of art. 2.10 lid 3 is the profit, which gives the closed
-form of the correction of lid 2. -/
+/-- The belastbare winst plus `posten` is the profit, so the correction of art. 2.10 lid 2 depends
+on the profit and `posten` only. -/
 lemma correctie_eq {o : Ondernemer} (hn : 0 < winstNaOndernemersaftrek p2026 o) :
     belastbareWinst p2026 o + posten o = o.winst + o.winstMedegerechtigde ∧
       Box1.tariefsaanpassing Box1.tarief2026 (belastbareWinst p2026 o) (posten o)
@@ -180,9 +152,9 @@ lemma correctie_eq {o : Ondernemer} (hn : 0 < winstNaOndernemersaftrek p2026 o) 
     (pct 11.94 * posten o) = _
   rw [hs, ← mul_min_of_nonneg _ _ (by norm_num [pct])]
 
-/-- Tax plus premium on a belastbaar inkomen `x` with posten `S - x` rise by at most 37,56% of `x`:
-below € 78.426 the correction stays the same, above it the correction falls by 11,94% while the
-table rises by 49,50% (art. 2.10 lid 1 and 2, Wfsv art. 10). -/
+/-- With a fixed profit `S`, tax and premium rise by at most 37,56 cents per euro of belastbare
+winst `x`. Below € 78.426 the correction stays the same; above it the table rises by 49,50% while
+the correction falls by 11,94% (art. 2.10 lid 1 and 2, Wfsv art. 10). -/
 lemma helling_hoogstens_3756 {S x x' : ℚ} (hx : x' ≤ x) (hxS : x ≤ S) :
     T x + pct 11.94 * min (voorZoverMeerDan S 78426) (S - x) + pct 27.65 * min (max 0 x) 38883
       - (T x' + pct 11.94 * min (voorZoverMeerDan S 78426) (S - x')
@@ -209,8 +181,9 @@ lemma helling_hoogstens_3756 {S x x' : ℚ} (hx : x' ≤ x) (hxS : x ≤ S) :
     simp only [pct] at h1 h2 ⊢
     linarith
 
-/-- What the ondernemer of `aangifte` owes: the box 1 levy minus the algemene heffingskorting on
-the belastbare winst and the arbeidskorting on the profit, floored at nil (art. 8.8, 8.10, 8.11). -/
+/-- What the ondernemer of `aangifte` owes: `heffing`, minus the algemene heffingskorting on the
+belastbare winst and the arbeidskorting on the profit, but not less than nil (art. 8.8, 8.10,
+8.11). -/
 lemma verschuldigd_aangifte (o : Ondernemer) :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026 (aangifte o)
       = max 0 (heffing o - (AHK (belastbareWinst p2026 o) + AK o.winst)) := by
@@ -261,12 +234,12 @@ lemma arbeidskorting_nonneg (w : Euro) : 0 ≤ AK w := by
 
 /-! ## 1. Hours -/
 
-/-- One hour short of 1.225 costs an ondernemer (no starter, below the AOW age) the
-zelfstandigenaftrek of the year and the use of his unused amounts: the belastbare winst rises by
-87,3% of € 1.200 plus those amounts, or of the profit if that is less. The unused amounts stay
-available for a later year within their term; the € 1.200 of this year is gone for good. With a
-profit of € 50.000 and € 2.470 unused from 2025 that is € 3.203,91 (art. 3.6, 3.76 lid 1, 5 and
-7). -/
+/-- One hour short of 1.225 costs an ondernemer the € 1.200 zelfstandigenaftrek of 2026 for good,
+and he cannot use his unused amounts of earlier years in 2026. This is for someone below the AOW age
+who is no starter. His belastbare winst is higher by 87,3% of € 1.200 plus those unused amounts, or
+of the profit if that is less: € 3.203,91 with a profit of € 50.000 and € 2.470 unused from 2025.
+The unused amounts are kept for later years; one from 2017 then expires, because 2026 was its ninth
+and last year (art. 3.6, 3.76 lid 1, 5 and 7). -/
 theorem een_uur_tekort_kost_de_zelfstandigenaftrek (winst : Euro) (tegoed : List Jaarbedrag)
     (hw : 0 ≤ winst) (ht : ∀ t ∈ tegoed, 0 ≤ t.bedrag) :
     let kort : Ondernemer := { winst := winst, uren := 1224, tegoed := tegoed }
@@ -297,11 +270,11 @@ theorem een_uur_tekort_kost_de_zelfstandigenaftrek (winst : Euro) (tegoed : List
       show volledigeZelfstandigenaftrek p2026 kort = 0 from ite_eq_right hu, hb] at h
     linarith
 
-/-- For a starter with a disability benefit, working one hour more can raise the belastbare winst
-by up to € 7.575,021: at 1.224 hours he gets the startersaftrek bij arbeidsongeschiktheid, the first
-time up to € 12.000, at 1.225 hours only the zelfstandigenaftrek with the startersaftrek, € 3.323.
-The first time, the extra hour pays only with a profit below € 3.323 (art. 3.76, 3.78a lid 1 and
-4). -/
+/-- For a starter with a disability benefit, one hour more can raise the belastbare winst by up to €
+7.575,021. With 1.224 hours he gets the startersaftrek bij arbeidsongeschiktheid, the first time up
+to € 12.000 of profit; with 1.225 hours only the zelfstandigenaftrek with the startersaftrek, €
+3.323. So the first time, the extra hour pays only with a profit below € 3.323 (art. 3.76, 3.78a lid
+1 and 4). -/
 theorem een_uur_meer_kost_bij_arbeidsongeschiktheid (winst : Euro) :
     let minder : Ondernemer :=
       { winst := winst, uren := 1224, onlangsBegonnen := true, arbeidsongeschikt := true }
@@ -327,10 +300,10 @@ theorem een_uur_meer_kost_bij_arbeidsongeschiktheid (winst : Euro) :
     norm_num [meer, minder, p2026]
   rw [belastbareWinst_sub meer minder rfl rfl, h1, h2]
 
-/-- The 500th hour of S&O work is worth € 15.979 of deduction, whatever the profit: the S&O-aftrek
-is a fixed amount that can turn a profit into a loss. For a starter with an S&O-verklaring in at
-most two of the five years before it is € 23.975. The belastbare winst falls by € 13.949,667, for
-such a starter by € 20.930,175 (art. 3.77 lid 1 and 2, 3.79a). -/
+/-- The 500th hour of approved research and development (S&O) is worth € 15.979 of deduction,
+whatever the profit, to someone who meets the hours test. For a starter with an S&O-verklaring in at
+most two of the five years before it is € 23.975. The belastbare winst falls by € 13.949,667, or for
+that starter by € 20.930,175, and can become a loss (art. 3.77 lid 1 and 2, 3.79a). -/
 theorem vijfhonderdste_uur_speur_en_ontwikkelingswerk (o : Ondernemer) (hu : urencriterium o) :
     belastbareWinst p2026 { o with soUren := 499 } - belastbareWinst p2026 { o with soUren := 500 }
       = pct 87.3 * (15979 + if o.onlangsBegonnen ∧ o.jarenSoVerklaring ≤ 2
@@ -340,22 +313,19 @@ theorem vijfhonderdste_uur_speur_en_ontwikkelingswerk (o : Ondernemer) (hu : ure
       ∧ o.jarenSoVerklaring ≤ 2 ∧ ¬ o.geruislozeTerugkeer then 7996 else 0 := by
     rw [soAftrek, ite_eq_left ⟨hu, le_refl _⟩]
     rfl
-  have e1 : zelfstandigenaftrek p2026 { o with soUren := 499 }
-      = zelfstandigenaftrek p2026 { o with soUren := 500 } := rfl
-  have e2 : meewerkaftrek p2026 { o with soUren := 499 }
-      = meewerkaftrek p2026 { o with soUren := 500 } := rfl
-  have e3 : startersaftrekArbeidsongeschiktheid p2026 { o with soUren := 499 }
-      = startersaftrekArbeidsongeschiktheid p2026 { o with soUren := 500 } := rfl
-  have e4 : stakingsaftrek p2026 { o with soUren := 499 }
-      = stakingsaftrek p2026 { o with soUren := 500 } := rfl
+  -- the other four parts do not look at the S&O hours
+  have deel : ∀ u : ℚ, ondernemersaftrek p2026 { o with soUren := u }
+      = zelfstandigenaftrek p2026 o + soAftrek p2026 { o with soUren := u } + meewerkaftrek p2026 o
+        + startersaftrekArbeidsongeschiktheid p2026 o + stakingsaftrek p2026 o := fun _ => rfl
   rw [belastbareWinst_sub { o with soUren := 499 } { o with soUren := 500 } rfl rfl,
-    ondernemersaftrek, ondernemersaftrek, h499, h500, e1, e2, e3, e4]
+    deel, deel, h499, h500]
   ring
 
-/-- From 1.225 to just under 1.750 hours, more unpaid work by the partner changes nothing; the
-1.750th hour raises the meewerkaftrek from 3% to 4% of the whole profit of the businesses he or she
-works in, so the belastbare winst falls by € 873 per € 100.000 of it. That a negative profit gives
-nothing is a choice of the module; the law is silent (art. 3.78 lid 2 and 3). -/
+/-- A partner who works without pay adds nothing to the meewerkaftrek between 1.225 and 1.750 hours,
+but the 1.750th hour raises it from 3% to 4% of the whole profit of the businesses he or she works
+in. The belastbare winst then falls by € 873 per € 100.000 of that profit. The ondernemer himself
+must meet the hours test. That a negative profit gives nothing is a model choice; the law is silent
+(art. 3.78 lid 2 and 3). -/
 theorem meewerkaftrek_springt_bij_1750_uur (o : Ondernemer) (hu : urencriterium o) {u v : ℚ}
     (hu1 : 1225 ≤ u) (huv : u ≤ v) (hv : v < 1750) :
     belastbareWinst p2026 { o with urenPartner := v }
@@ -377,18 +347,14 @@ theorem meewerkaftrek_springt_bij_1750_uur (o : Ondernemer) (hu : urencriterium 
       - belastbareWinst p2026 { o with urenPartner := w' }
       = pct 87.3 * (meewerkaftrek p2026 { o with urenPartner := w' }
         - meewerkaftrek p2026 { o with urenPartner := w }) := by
+    -- the other four parts do not look at the hours of the partner
+    have deel : ∀ u : ℚ, ondernemersaftrek p2026 { o with urenPartner := u }
+        = zelfstandigenaftrek p2026 o + soAftrek p2026 o
+          + meewerkaftrek p2026 { o with urenPartner := u }
+          + startersaftrekArbeidsongeschiktheid p2026 o + stakingsaftrek p2026 o := fun _ => rfl
     intro w w'
     rw [belastbareWinst_sub { o with urenPartner := w } { o with urenPartner := w' } rfl rfl,
-      ondernemersaftrek, ondernemersaftrek]
-    have e1 : zelfstandigenaftrek p2026 { o with urenPartner := w }
-        = zelfstandigenaftrek p2026 { o with urenPartner := w' } := rfl
-    have e2 : soAftrek p2026 { o with urenPartner := w }
-        = soAftrek p2026 { o with urenPartner := w' } := rfl
-    have e3 : startersaftrekArbeidsongeschiktheid p2026 { o with urenPartner := w }
-        = startersaftrekArbeidsongeschiktheid p2026 { o with urenPartner := w' } := rfl
-    have e4 : stakingsaftrek p2026 { o with urenPartner := w }
-        = stakingsaftrek p2026 { o with urenPartner := w' } := rfl
-    rw [e1, e2, e3, e4]
+      deel, deel]
     ring
   constructor
   · have := verschil v u
@@ -400,11 +366,11 @@ theorem meewerkaftrek_springt_bij_1750_uur (o : Ondernemer) (hu : urencriterium 
 
 /-! ## 2. What a deduction is worth -/
 
-/-- The rate correction of art. 2.10 lid 2 starts at a profit of € 78.426, whatever the deductions:
-the belastbare winst plus the posten of lid 3 is exactly the profit. The correction is 11,94% of the
-profit above € 78.426, and at most 11,94% of the posten. Holds when the profit after the
-ondernemersaftrek is positive and there is no other box 1 income (art. 2.10 lid 2 and 3, 3.2,
-3.79a). -/
+/-- An ondernemer whose profit is above € 78.426 saves less on his deductions, even when the
+deductions bring his belastbare winst below that amount. The rate correction looks at the belastbare
+winst plus the deductions, and that is exactly the profit. It is 11,94% of the profit above €
+78.426, and at most 11,94% of the deductions (`posten`). This is for a positive profit after the
+ondernemersaftrek and no other box 1 income (art. 2.10 lid 2 and 3, 3.2, 3.79a). -/
 theorem correctie_hangt_af_van_de_winst (o : Ondernemer) (ht : o.tegoedGeldig)
     (hn : 0 < winstNaOndernemersaftrek p2026 o) :
     let winst := o.winst + o.winstMedegerechtigde
@@ -427,11 +393,11 @@ theorem correctie_hangt_af_van_de_winst (o : Ondernemer) (ht : o.tegoedGeldig)
   · rw [show correctie = _ from hc]
     exact mul_pos (by norm_num [pct]) (lt_min (lt_max_of_lt_right (by linarith)) hg)
 
-/-- In the top bracket an ondernemer's box 1 levy is 37,56% of his belastbare winst plus 11,94% of
-his profit, minus € 10.068,7205. So the ondernemersaftrek saves 37,56 cents, not 49,50, per euro it
-takes off the belastbare winst, and 32,79 cents per euro of deduction. An extra euro of profit as
-ondernemer costs 44,73 cents as long as the ondernemersaftrek stays the same (art. 2.10 lid 1 to 3,
-Wfsv art. 8 and 10). -/
+/-- In the top bracket the ondernemersaftrek saves 37,56 cents, not 49,50, per euro it takes off the
+belastbare winst; that is 32,79 cents per euro of deduction. An extra euro of profit costs 44,73
+cents, as long as the ondernemersaftrek stays the same. Exactly: box 1 tax and premium before
+credits are 37,56% of the belastbare winst plus 11,94% of the profit, minus € 10.068,7205, for a
+belastbare winst above € 78.426 and no other income (art. 2.10 lid 1 to 3, Wfsv art. 8 and 10). -/
 theorem heffing_in_de_topschijf (o : Ondernemer) (ht : o.tegoedGeldig)
     (hn : 0 < winstNaOndernemersaftrek p2026 o) (hx : 78426 < belastbareWinst p2026 o) :
     heffing o = pct 37.56 * belastbareWinst p2026 o
@@ -446,12 +412,12 @@ theorem heffing_in_de_topschijf (o : Ondernemer) (ht : o.tegoedGeldig)
   norm_num [pct]
   ring
 
-/-- The ondernemersaftrek never saves more than 37,56 cents of box 1 tax and premium per euro by
-which it lowers the belastbare winst, at any profit: in the top bracket the correction of art. 2.10
-lid 2 takes back 11,94 of the 49,50. Compares two ondernemers with the same profit and a positive
-profit after the ondernemersaftrek; a KIA lowers the profit itself and is not covered
-(`kia_of_zelfstandigenaftrek`). In the whole assessment the algemene heffingskorting can add up to
-6,398 cents (`zelfstandigenaftrek_bespaart_hoogstens_460`) (art. 2.10, Wfsv art. 10). -/
+/-- At any profit, the ondernemersaftrek saves at most 37,56 cents of box 1 tax and premium per euro
+by which it lowers the belastbare winst: in the top bracket the rate correction takes back 11,94 of
+the 49,50 cents. This compares two ondernemers with the same profit, both with a positive profit
+after the ondernemersaftrek, before credits. The algemene heffingskorting can add up to 6,398 cents
+(`zelfstandigenaftrek_bespaart_hoogstens_460`). A KIA lowers the profit itself and can save more
+(`kia_of_zelfstandigenaftrek`) (art. 2.10, Wfsv art. 10). -/
 theorem aftrek_bespaart_hoogstens_3756 (o o' : Ondernemer) (ht : o.tegoedGeldig)
     (hS : o'.winst + o'.winstMedegerechtigde = o.winst + o.winstMedegerechtigde)
     (hn : 0 < winstNaOndernemersaftrek p2026 o) (hn' : 0 < winstNaOndernemersaftrek p2026 o')
@@ -465,11 +431,12 @@ theorem aftrek_bespaart_hoogstens_3756 (o o' : Ondernemer) (ht : o.tegoedGeldig)
   rw [heffing_eq, heffing_eq, hc, hc', hS, e, e']
   exact helling_hoogstens_3756 hx (by linarith)
 
-/-- In the whole 2026 assessment the zelfstandigenaftrek of € 1.200 (1.225 hours instead of 1.224)
-saves nothing at a profit of € 10.000, where the credits already cover the tax, € 374,52 at
-€ 30.000, € 460,50 at € 60.000 and € 393,48 at € 100.000 and € 150.000: most at a middle profit,
-where the algemene heffingskorting rises too, and at the top not the € 594 of 49,50% (art. 2.10,
-3.76, 3.79a, 8.8, 8.10, 8.11). -/
+/-- The zelfstandigenaftrek of € 1.200 saves most at a middle profit. In income tax and premie
+volksverzekeringen for 2026 it saves nothing at a profit of € 10.000, where the credits already
+cover the tax, € 374,52 at € 30.000, € 460,50 at € 60.000, and € 393,48 at € 100.000 and € 150.000.
+At the top that is not the € 594 that 49,50% would give; in the middle the algemene heffingskorting
+rises too. The Zvw contribution, which also falls, is not counted. This is for someone with only
+profit, with 1.225 hours instead of 1.224 (art. 2.10, 3.76, 3.79a, 8.8, 8.10, 8.11). -/
 theorem waarde_zelfstandigenaftrek_in_de_aanslag :
     verschuldigdBij 10000 1224 - verschuldigdBij 10000 1225 = 0 ∧
       verschuldigdBij 30000 1224 - verschuldigdBij 30000 1225 = 374.517 ∧
@@ -478,10 +445,12 @@ theorem waarde_zelfstandigenaftrek_in_de_aanslag :
       verschuldigdBij 150000 1224 - verschuldigdBij 150000 1225 = 393.47856 := by
   decide +kernel
 
-/-- For someone with only profit the zelfstandigenaftrek of € 1.200 saves at most € 460,50 in 2026,
-whatever the profit: at most 37,56 cents of box 1 levy per euro it takes off the belastbare winst,
-plus at most 6,398 cents of algemene heffingskorting. A profit of € 60.000 gives exactly that
-(`waarde_zelfstandigenaftrek_in_de_aanslag`) (art. 2.10, 3.76, 3.79a, 8.8, 8.10). -/
+/-- For someone with only profit the zelfstandigenaftrek of € 1.200 saves at most € 460,50 of income
+tax and premie volksverzekeringen in 2026, whatever the profit. The Zvw contribution, which also
+falls, is not counted. Per euro that the deduction takes off the belastbare winst it saves at most
+37,56 cents of tax and premium plus 6,398 cents of algemene heffingskorting. A profit of € 60.000
+gives exactly the maximum (`waarde_zelfstandigenaftrek_in_de_aanslag`) (art. 2.10, 3.76, 3.79a, 8.8,
+8.10). -/
 theorem zelfstandigenaftrek_bespaart_hoogstens_460 (winst : Euro) :
     verschuldigdBij winst 1224 - verschuldigdBij winst 1225 ≤ 460.504008 := by
   unfold verschuldigdBij
@@ -562,12 +531,12 @@ theorem zelfstandigenaftrek_bespaart_hoogstens_460 (winst : Euro) :
     simp only [max_def]
     split_ifs <;> linarith
 
-/-- Which saves more, a KIA or a zelfstandigenaftrek of € 1.200, depends on the profit: the KIA
-saves € 351,12 against € 374,52 at € 30.000, but € 614,88 against € 393,48 at € 100.000 and € 536,76
-at € 150.000. A KIA lowers the profit itself, so it is written as a profit € 1.200 lower. That
-lowers the arbeidsinkomen too: it costs arbeidskorting up to about € 45.589 of profit and gives some
-back above € 45.592. And a KIA is no grondslagverminderende post, so the correction of art. 2.10 lid
-2 falls with it (art. 2.10 lid 3, 3.40, 3.41, 8.1 lid 1 e, 8.11). -/
+/-- A KIA of € 1.200, written here as a profit that is € 1.200 lower, saves more than a
+zelfstandigenaftrek of € 1.200 at a high profit and less at a low one: € 614,88 against € 393,48 at
+a profit of € 100.000, but € 351,12 against € 374,52 at € 30.000. At € 150.000 it saves € 536,76.
+The reasons: a KIA lowers the profit that the arbeidskorting is based on, which costs arbeidskorting
+at a low profit and gives some back at a higher one; and the rate correction of art. 2.10 lid 2 does
+not touch it (art. 2.10 lid 3, 3.40, 3.41, 8.1 lid 1 e, 8.11). -/
 theorem kia_of_zelfstandigenaftrek :
     verschuldigdBij 30000 1225 - verschuldigdBij 28800 1225 = 351.117 ∧
       verschuldigdBij 100000 1225 - verschuldigdBij 98800 1225 = 614.87856 ∧
@@ -576,10 +545,11 @@ theorem kia_of_zelfstandigenaftrek :
 
 /-! ## 3. Investments and sales -/
 
-/-- Spreading investments over two years can double the KIA: a total between € 2.900 and € 70.602 in
-2025 and one between € 2.900 and € 71.683 in 2026 each get 28%, while both in 2026 get at most
-€ 20.072. Orders of € 70.602 in 2025 and € 71.683 in 2026 give € 39.839,80, the same orders in 2026
-alone € 19.350,85. The year of the order counts (art. 3.41 lid 2 for 2025 and 2026, 3.43). -/
+/-- Ordering in two years instead of one can double the KIA. Example: orders of € 70.602 in 2025 and
+€ 71.683 in 2026 give € 39.839,80 together; the same orders all in 2026 give € 19.350,85. In
+general: a total above € 2.900 and up to € 70.602 in 2025, and one above € 2.900 and up to € 71.683
+in 2026, each give 28%, while one year never gives more than € 20.072. The year of the order counts
+(art. 3.41 lid 2 for 2025 and 2026, 3.43). -/
 theorem kia_twee_jaren_kan_dubbel {a b : Euro} (ha : 2900 < a) (ha' : a ≤ 70602) (hb : 2900 < b)
     (hb' : b ≤ 71683) :
     kiaVolgensTabel kia2025 a + kiaVolgensTabel kia2026 b = pct 28 * (a + b) ∧
@@ -596,9 +566,10 @@ theorem kia_twee_jaren_kan_dubbel {a b : Euro} (ha : 2900 < a) (ha' : a ≤ 7060
   rw [h1, h2]
   ring
 
-/-- Small investments gain from bundling: € 2.900 in 2025 and € 2.900 in 2026 give no KIA, € 5.800
-in 2026 gives € 1.624. And an asset of € 449 does not count at all, so next to € 2.500 of other
-assets it gives nothing, while one of € 450 brings € 826 (art. 3.41 lid 2, 3.45 lid 2 b). -/
+/-- Small investments give more KIA when they are made in one year: € 2.900 in 2025 and € 2.900 in
+2026 give nothing, € 5.800 in 2026 gives € 1.624. And an asset of less than € 450 does not count:
+next to € 2.500 of other assets, one of € 449 gives nothing and one of € 450 brings the KIA to € 826
+(art. 3.41 lid 2, 3.45 lid 2 b). -/
 theorem kia_kleine_investeringen_bundelen :
     kiaVolgensTabel kia2025 2900 + kiaVolgensTabel kia2026 2900 = 0 ∧
       kiaVolgensTabel kia2026 5800 = 1624 ∧
@@ -606,11 +577,11 @@ theorem kia_kleine_investeringen_bundelen :
       kiaVolgensTabel kia2026 (investeringsbedrag p2026.kiaMinimumPerMiddel [2500, 450]) = 826 := by
   decide +kernel
 
-/-- Selling one good within five years, as the only sale of the year, takes nothing back up to a
-price of € 2.900 and the whole percentage above it: selling for € 2.901 instead of € 2.900 adds
-€ 812,28 to the profit when 28% KIA was taken. The € 2.900 is that of the year of sale, a choice of
-the module: for a good bought in 2022 to 2024, art. 3.51 can also mean the lower threshold of that
-year (art. 3.47 lid 1 and 2, 3.51). -/
+/-- One euro more on the price can cost a seller € 812,28 of extra profit. Someone who took 28% KIA
+on a good and sells it within five years, as his only such sale of the year, gives nothing back at a
+price of € 2.900 and the whole 28% at € 2.901. The € 2.900 is the threshold of the year of sale, as
+the Belastingdienst uses; art. 3.51 read literally gives that of the year of purchase, € 2.400 to €
+2.800 for 2022 to 2024 (art. 3.47 lid 1 and 2, 3.51). -/
 theorem desinvestering_drempel_is_een_sprong (d : Desinvestering)
     (hj : 2026 < d.investeringsjaar + 5) :
     desinvesteringsbijtelling p2026 [d]
@@ -624,10 +595,11 @@ theorem desinvestering_drempel_is_een_sprong (d : Desinvestering)
   · rw [ite_eq_right (not_lt.mpr h), ite_eq_left h]
   · rw [ite_eq_left (not_le.mp h), ite_eq_right h]
 
-/-- Two goods of € 2.000 sold in one year take back € 1.120 (28% KIA); one of them alone takes back
-nothing, so selling them in separate years can avoid it. Under the module's choice a sale after
-the five years still counts towards the € 2.900: it makes a sale of € 100 take back € 28
-(art. 3.47 lid 1 and 2). -/
+/-- Selling goods in separate years can avoid giving back the KIA: two goods of € 2.000 sold in one
+year add € 1.120 to the profit (28%), one of them alone adds nothing. The last line shows a model
+choice: a good sold after its five years still counts towards the € 2.900, so it makes the sale of
+another good for € 100 add € 28. The page of the Belastingdienst counts only goods still within the
+five years, which gives nil there (art. 3.47 lid 1 and 2). -/
 theorem desinvestering_spreiden :
     desinvesteringsbijtelling p2026 [⟨2025, 2000, 5000, pct 28⟩, ⟨2026, 2000, 5000, pct 28⟩]
         = 1120 ∧
@@ -636,9 +608,10 @@ theorem desinvestering_spreiden :
         = 28 := by
   decide +kernel
 
-/-- Waiting one year can avoid the whole desinvesteringsbijtelling: a sale above the threshold in
-the fourth calendar year after the investment year takes back the percentage of the price (at most
-of the investment), the same sale one year later nothing (art. 3.47 lid 2). -/
+/-- Waiting one year with a sale can save the whole earlier deduction. A sale above the threshold in
+the fourth calendar year after the year of purchase takes back the earlier percentage, over the
+price but at most over the investment; the same sale one year later takes back nothing (art. 3.47
+lid 2). -/
 theorem desinvestering_na_vijf_jaar_niets (p : Parameters) (d : Desinvestering)
     (h : p.desinvesteringsdrempel < d.overdrachtsprijs) :
     desinvesteringsbijtelling { p with jaar := d.investeringsjaar + 4 } [d]
@@ -648,10 +621,10 @@ theorem desinvestering_na_vijf_jaar_niets (p : Parameters) (d : Desinvestering)
 
 /-! ## 4. Unused zelfstandigenaftrek -/
 
-/-- Having the AOW age on 1 January halves only the zelfstandigenaftrek of the year itself: the
-unused amounts of earlier years still count in full. For someone who is no starter, with a profit of
-at least € 1.200 plus those amounts, the belastbare winst is € 523,80 higher than below the AOW age,
-however large those amounts are (art. 3.76 lid 4 and 7). -/
+/-- Someone who has reached the AOW age on 1 January gets half of this year's zelfstandigenaftrek,
+but can still use all his unused amounts of earlier years. For someone who is no starter, with a
+profit of at least € 1.200 plus those amounts, the belastbare winst is € 523,80 higher than below
+the AOW age, however large the unused amounts are (art. 3.76 lid 4 and 7). -/
 theorem aow_leeftijd_halveert_alleen_het_jaarbedrag (winst : Euro) (tegoed : List Jaarbedrag)
     (ht : ∀ t ∈ tegoed, 0 ≤ t.bedrag)
     (hw : 1200 + som (bruikbaarTegoed p2026 { winst := winst, uren := 1225, tegoed := tegoed })
@@ -688,9 +661,9 @@ theorem aow_leeftijd_halveert_alleen_het_jaarbedrag (winst : Euro) (tegoed : Lis
   norm_num [pct]
   ring
 
-/-- An unused zelfstandigenaftrek of one earlier year is still used in the ninth year after it, as
-far as the profit allows, and is gone in the tenth, whatever the profit. For someone who makes the
-1.225 hours (art. 3.76 lid 7). -/
+/-- An unused zelfstandigenaftrek can be used until the ninth year after it, as far as the profit
+allows, and is gone in the tenth, whatever the profit. This is for someone who meets the hours test
+and has an unused amount of one earlier year (art. 3.76 lid 7). -/
 theorem tegoed_vervalt_na_negen_jaar (p : Parameters) (o : Ondernemer) (t : ℕ) (a : Euro)
     (hu : urencriterium o) (ht : o.tegoed = [⟨t, a⟩]) :
     (p.jaar = t + 9 → verhogingUitTegoed p o

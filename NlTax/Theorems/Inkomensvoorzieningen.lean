@@ -1,50 +1,41 @@
 import NlTax.Box1.Inkomensvoorzieningen
 
 /-!
-# Theorems: lijfrente, reserveringsruimte, surrender and revisierente in 2026
+# Theorems: annuity premiums, surrender and revisierente in 2026
 
 Results about `NlTax.Inkomensvoorzieningen` (Wet IB 2001 art. 3.107a, 3.124 to 3.133, 3.137, 10a.25;
-AWR art. 30i) with the 2026 figures (`p2026`, `ruimte2026`). `J x v` in a docstring is the
-jaarruimte 2026 for last year's income `x` and a pension reduction `v`.
+AWR art. 30i) with the 2026 figures (`p2026`, `ruimte2026`). In the exact claims `J x v` is the
+jaarruimte of 2026 for last year's income `x` and a pension reduction `v`.
 
 In this file
 1. Jaarruimte: what a euro more income adds, why 2026 gives less than 2025, what pension build-up
    costs, and why an age-dependent premium costs more below 50.
 2. Reserveringsruimte: the highest deduction, the ten-year limit and the order of use.
-3. Entrepreneurs who stop: the age steps and the Belastingdienst's reading of the maximum.
+3. Entrepreneurs who stop: the age steps, and what an official text gets wrong about the maximum.
 4. Premiums that were not deducted: the € 2.269 per year and the tax paid twice above it.
-5. Surrender and revisierente: the € 5.513 cliff in what is left after tax, other broken
-   conditions, the counter-proof and its ten-year limit, long-term disability, and a pension
-   catch-up premium paid later.
+5. Surrender and revisierente: the jump at € 5.513, other broken conditions, the counter-proof and
+   its ten-year limit, long-term disability, and a pension catch-up premium paid later.
+
+Claims that turn out to be false
+* "Surrendering a larger lijfrente always leaves more." In the top bracket a surrender of any value
+  between € 5.513 and about € 9.128 leaves less than one of € 5.513 (`netto_afkoop_2026`).
+* "The counter-proof always helps." Not for an old lijfrente without growth
+  (`tegenbewijs_bovengrens`).
 
 Left out
-* Partners: nothing here is shared between partners (art. 2.17 lid 5), so there are no partner
-  results.
-* Heffingskortingen and premiums volksverzekeringen; `netto_afkoop_2026` is about the income tax of
-  the box 1 table only (in the top bracket the premiums do not change).
+* Partners: they cannot share any of this (art. 2.17 lid 5).
+* The credits and the premie volksverzekeringen. `netto_afkoop_2026` is about the income tax of the
+  box 1 table only; in the top bracket the premiums do not change.
 
-Open legal questions the results rest on (model choices of the module)
+Open legal questions the results rest on
 * The counter-proof looks at calendar years: a contract of 2016 passes in 2026, also one made on
-  1 January 2016 (`revisierenteMetTegenbewijs`, used in `tegenbewijs_klif_na_tien_jaar`).
-* Interest per quarter, as in the official tool; UR AWR art. 31 counts days (`renteTotEindjaar`,
-  used in the three counter-proof results).
-* Premiums of before 2001 count up to € 2.269 (`nietAfgetrokkenInAanmerking`).
-* The belastingrente of 2027 and later years stays at 5% (`belastingrentepercentage`). No result
-  depends on it: the 2027 example of `tegenbewijs_klif_na_tien_jaar` is 20% whatever the interest.
+  1 January 2016 (`tegenbewijs_klif_na_tien_jaar`).
+* Interest per quarter, as in the official tool; UR AWR art. 31 counts days
+  (`tegenbewijs_klif_na_tien_jaar`, `tegenbewijs_per_premiejaar_2026`, `tegenbewijs_bovengrens`).
 * A year with income below the franchise counts at that income in the disability limit
-  (`grensAfkoopArbeidsongeschikt`, used in `arbeidsongeschikt_geen_klif`).
+  (`arbeidsongeschikt_geen_klif`).
 * The return on the excess premium stays out when a pension is improved afterwards
-  (`negatieveUitgavenBijPensioenverbetering`, used in `inhaalpremie_terugname`).
-
-Findings
-* "Surrendering a larger lijfrente always leaves more": false just above € 5.513. In the top
-  bracket, with the 20% revisierente, a surrender of any value between € 5.513 and about € 9.128
-  leaves less than one of € 5.513 (`netto_afkoop_2026`).
-* "Fiscale informatie 2026" par. 15.2.3 takes earlier provisions off the staking profit instead of
-  the maximum. That allows too much when the profit is above the maximum and above the provisions,
-  and too little when both are below the maximum (`staking_lezing_fiscale_informatie`).
-* "The counter-proof always helps": false for an old lijfrente without growth
-  (`tegenbewijs_bovengrens`).
+  (`inhaalpremie_terugname`).
 -/
 
 namespace NlTax.Theorems.Inkomensvoorzieningen
@@ -117,8 +108,8 @@ lemma afkoop_groot {v totaal : Euro} (h : 5513 < totaal) :
   rw [ite_eq_right hk, ite_eq_right hk]
   simp [verminderdTotNihil]
 
-/-- What a taxpayer keeps of the surrender of one lijfrente: its value, minus the extra box 1 tax
-on top of other box 1 income `inkomen`, minus the revisierente of 20% (no counter-proof). -/
+/-- What someone keeps of the surrender of one lijfrente: its value, minus the extra box 1 tax on
+top of other box 1 income `inkomen`, minus the revisierente of 20% (no counter-proof). -/
 @[modelkeuze "hulpfunctie: netto na box 1-tabel en 20% revisierente, zonder kortingen, tegenbewijs"]
 def nettoAfkoop (inkomen : Euro) (a : Afkoop) : Euro :=
   a.waarde
@@ -136,11 +127,11 @@ def ruimteVolgensFiscaleInformatie (p : Parameters) (s : Staking)
     (stakingswinst voorzieningen : Euro) : Euro :=
   min (max 0 (stakingswinst - voorzieningen)) (maximumStakingslijfrente p s)
 
-/-! ## Jaarruimte -/
+/-! ## 1. Jaarruimte -/
 
-/-- A euro more income last year never costs jaarruimte and adds at most 30 cents; there is no
-cliff. Between € 19.172 and € 137.800 it adds exactly 30 cents if there is no pension build-up.
-For `x ≤ y`: `0 ≤ J y v − J x v ≤ 30% · (y − x)`, with equality on the right for
+/-- A euro more income last year never lowers what someone can deduct for a lijfrente, and raises it
+by at most 30 cents. Between € 19.172 and € 137.800 of income it is exactly 30 cents if there is no
+pension build-up. For `x ≤ y`: `0 ≤ J y v − J x v ≤ 30% · (y − x)`, with equality on the right for
 `19.172 ≤ x ≤ y ≤ 137.800` and `v = 0` (art. 3.127 lid 1 and 3). -/
 theorem jaarruimte_per_euro_inkomen :
     (∀ x y v : Euro, x ≤ y →
@@ -149,20 +140,11 @@ theorem jaarruimte_per_euro_inkomen :
     ∀ x y : Euro, 19172 ≤ x → x ≤ y → y ≤ 137800 →
       jaarruimte ruimte2026 true y 0 - jaarruimte ruimte2026 true x 0 = pct 30 * (y - x) := by
   simp only [jaarruimte_uitgeschreven, ruimte2026, pct]
-  constructor
-  · intro x y v h
-    simp only [max_def, min_def]
-    split_ifs <;> constructor <;> norm_num at * <;> linarith
-  · intro x y hx hxy hy
-    rw [min_eq_left hy, min_eq_left (hxy.trans hy),
-      max_eq_right (by linarith : (0 : ℚ) ≤ y - 19172),
-      max_eq_right (by linarith : (0 : ℚ) ≤ x - 19172), max_eq_right (by norm_num; linarith),
-      max_eq_right (by norm_num; linarith)]
-    ring
+  grind
 
 /-- With the same income and pension, everyone who has any jaarruimte in 2026 has € 209,10 less
-than under the 2025 figures: the maximum income stayed € 137.800 while the franchise rose by € 697.
-Nobody has more: for every income `x` and reduction `v ≥ 0` the 2025 figures give 0 to € 209,10
+than under the 2025 figures, because the franchise rose by € 697 and the maximum income stayed
+€ 137.800. For every income `x` and reduction `v ≥ 0` the 2025 figures give 0 to € 209,10
 more, and exactly € 209,10 more when `J x v > 0` (art. 3.127 lid 3). -/
 theorem jaarruimte_2026_lager_dan_2025 (onderLeeftijdsgrens : Bool) (x : Euro) {v : Euro}
     (hv : 0 ≤ v) :
@@ -175,12 +157,12 @@ theorem jaarruimte_2026_lager_dan_2025 (onderLeeftijdsgrens : Bool) (x : Euro) {
         - jaarruimte ruimte2026 onderLeeftijdsgrens x v = 209.1) := by
   cases onderLeeftijdsgrens
   · simp [jaarruimte]; norm_num
-  · simp only [jaarruimte_uitgeschreven, ruimte2025, ruimte2026, pct, max_def, min_def]
-    split_ifs <;> constructor <;> (try constructor) <;> norm_num at * <;> intros <;> linarith
+  · simp only [jaarruimte_uitgeschreven, ruimte2025, ruimte2026, pct]
+    grind
 
-/-- Not every euro of pension build-up costs a euro of jaarruimte: a euro of premium in a new scheme
-costs € 1, a euro of yearly pension growth (factor A) in an old scheme € 6,27, and a euro of
-nettopensioen premium almost € 2 (art. 3.127 lid 4, 10a.25 lid 1, 5.16 lid 4). -/
+/-- How much jaarruimte a euro of pension build-up costs depends on the scheme: € 1 for a euro of
+premium in a new scheme, € 6,27 for a euro of yearly pension growth (factor A) in an old scheme, and
+almost € 2 for a euro of nettopensioen premium (art. 3.127 lid 4, 10a.25 lid 1, 5.16 lid 4). -/
 theorem prijs_pensioenopbouw (premie aangroei nettopremie : Euro) :
     verminderingPensioenopbouw ruimte2026 [.vlakkePremie premie, .oudeRegeling aangroei] nettopremie
       = premie + 6.27 * aangroei + 200 / 101 * nettopremie := by
@@ -206,7 +188,7 @@ theorem leeftijdspremie_per_euro (r : Ruimteparameters) (leeftijd : ℕ) {gronds
   rw [div_mul_eq_mul_div, lt_div_iff₀ h, mul_comm (pct 30)]
   exact mul_lt_mul_iff_right₀ hp
 
-/-! ## Reserveringsruimte -/
+/-! ## 2. Reserveringsruimte -/
 
 /-- Nobody can deduct more than € 78.341,40 of ordinary lijfrente premium in 2026, however much
 unused ruimte there is: at most € 35.588,40 of jaarruimte and € 42.753 of reserveringsruimte. With
@@ -238,10 +220,10 @@ theorem onbenutte_ruimte_vervalt (y : ℕ) (x : Euro) :
   · simp [reserveringsruimte, binnenTienJaar, som, p2026]
   · simp [reserveringsruimte, binnenTienJaar, som, p2026]
 
-/-- Using this year's jaarruimte before an old reserve can throw ruimte away. With `x` unused since
-2016, a jaarruimte of `x` and a premium of `x` in 2026, taking the reserve first leaves ruimte `x`
-for 2027, and taking the jaarruimte first leaves nothing; the deduction in 2026 is the same. For
-`0 ≤ x ≤ 42.753`, with the 2026 maximum in 2027 (art. 3.127 lid 2). -/
+/-- Using this year's jaarruimte before old unused ruimte can throw ruimte away. With `x` unused
+since 2016, a jaarruimte of `x` and a premium of `x` in 2026, taking the reserve first leaves ruimte
+`x` for 2027, and taking the jaarruimte first leaves nothing; the deduction in 2026 is the same. For
+`0 ≤ x ≤ 42.753`, with the 2026 maximum in 2027 too (art. 3.127 lid 2). -/
 theorem jaarruimte_eerst_verliest {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 42753) :
     let onbenut : BedragPerJaar := [(2016, x)]
     let reserve := reserveringsruimte p2026 2026 onbenut
@@ -260,7 +242,7 @@ theorem jaarruimte_eerst_verliest {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 42753) :
   · simp [onbenutteJaarruimte, verminderdTotNihil, onbenutVolgendJaar, gebruikOudsteEerst,
       binnenTienJaar, reserveringsruimte, som, p2026, h0]
 
-/-! ## Entrepreneurs who stop -/
+/-! ## 3. Entrepreneurs who stop -/
 
 /-- With an AOW age of 67, the most staking profit an entrepreneur can turn into a lijfrente rises
 by € 143.713 when he turns 52 and by € 287.422 when he turns 62. Payments that start at once give
@@ -283,13 +265,14 @@ theorem staking_leeftijdssprong (s : Staking) (haow : s.aowLeeftijd = 67 * 12)
       Bool.false_eq_true]
     rw [ite_eq_right (by omega)]
 
-/-- FINDING: following «Fiscale informatie 2026» par. 15.2.3, an entrepreneur with earlier
-provisions deducts too much exactly when the staking profit is above the maximum and above those
-provisions, by at most the provisions, and too little exactly when a profit above nil and the
-provisions are both below the maximum. Under the law the provisions cost nothing while profit and
-provisions together stay within the maximum.
-For profit `w ≥ 0` and provisions `v ≥ 0`, with `M` the maximum of art. 3.129 lid 2 (art. 3.129
-lid 1 and 3). -/
+/-- An entrepreneur who stops and follows «Fiscale informatie 2026» par. 15.2.3 can deduct too much,
+or too little, for a stakingslijfrente. That text takes earlier provisions off the profit, the law
+takes them off the maximum. With € 200.000 of profit, € 50.000 of provisions and a maximum of
+€ 143.732, the law allows € 93.732 and the official text € 143.732.
+For profit `w ≥ 0`, provisions `v ≥ 0` and the maximum `M` of art. 3.129 lid 2: by the law the
+provisions cost nothing while `w + v ≤ M`. The official text allows more exactly when there are
+provisions and the profit is above both `v` and `M`, and then by at most `v`. It allows less exactly
+when profit and provisions are both above nil and below `M` (art. 3.129 lid 1 and 3). -/
 theorem staking_lezing_fiscale_informatie (s : Staking) {w v : Euro} (hw : 0 ≤ w) (hv : 0 ≤ v) :
     let M := maximumStakingslijfrente p2026 s
     (w + v ≤ M → ruimteStakingslijfrente p2026 s w v = w) ∧
@@ -305,25 +288,14 @@ theorem staking_lezing_fiscale_informatie (s : Staking) {w v : Euro} (hw : 0 ≤
     split_ifs <;> norm_num [p2026]
   simp only [ruimteStakingslijfrente, ruimteVolgensFiscaleInformatie, ← show M =
     maximumStakingslijfrente p2026 s from rfl]
-  refine ⟨fun h => ?_, ⟨fun h => ?_, fun ⟨h1, h2, h3⟩ => ?_⟩, ?_,
-    ⟨fun h => ?_, fun ⟨h1, h2, h3, h4⟩ => ?_⟩⟩
-  · rw [min_eq_left (by linarith), max_eq_right hw]
-  · refine ⟨?_, ?_, ?_⟩ <;> by_contra hc <;> push Not at hc <;>
-      simp only [max_def, min_def] at h <;> split_ifs at h <;> linarith
-  · simp only [max_def, min_def]
-    split_ifs <;> linarith
-  · simp only [max_def, min_def]
-    split_ifs <;> linarith
-  · refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc <;> push Not at hc <;>
-      simp only [max_def, min_def] at h <;> split_ifs at h <;> linarith
-  · simp only [max_def, min_def]
-    split_ifs <;> linarith
+  clear_value M
+  grind
 
-/-! ## Premiums that were not deducted -/
+/-! ## 4. Premiums that were not deducted -/
 
-/-- Not deducted premiums are worth more when spread over more years, because the € 2.269 limit is
-per year: € 4.538 paid in one year counts for € 2.269, the same amount split over two years for all
-€ 4.538.
+/-- Premiums that cannot be deducted are worth more when spread over more years, because the limit
+of € 2.269 is per year: € 4.538 paid in one year counts for € 2.269, the same amount split over two
+years for all € 4.538.
 For premium years from 2010 and `a, b ≥ 0`: the saldo of `a + b` in one year is at most that of `a`
 and `b` in two years (art. 3.107a lid 2). -/
 theorem saldo_spreiden {jaar jaar1 jaar2 : ℕ} (h : 2010 ≤ jaar) (h1 : 2010 ≤ jaar1)
@@ -333,27 +305,20 @@ theorem saldo_spreiden {jaar jaar1 jaar2 : ℕ} (h : 2010 ≤ jaar) (h1 : 2010 �
       saldoNietAfgetrokken [(2024, 4538)] = 2269 ∧
       saldoNietAfgetrokken [(2024, 2269), (2025, 2269)] = 4538 := by
   refine ⟨?_, by decide +kernel, by decide +kernel⟩
-  simp only [nietAfgetrokkenInAanmerking, maximumNietAfgetrokken,
-    show ¬ (2001 ≤ jaar ∧ jaar ≤ 2009) by omega, show ¬ (2001 ≤ jaar1 ∧ jaar1 ≤ 2009) by omega,
-    show ¬ (2001 ≤ jaar2 ∧ jaar2 ≤ 2009) by omega, ite_false]
-  simp only [min_def]
-  split_ifs <;> linarith
+  grind [nietAfgetrokkenInAanmerking, maximumNietAfgetrokken]
 
 /-- A premium that was not deducted counts in full when it was paid in 2009, but only up to € 2.269
-when it was paid in 2010. Of € 10.000, € 7.731 more is taxed later if it was paid in 2010. Paid in
-2000 it also counts only up to € 2.269, by the model's reading of the text.
+when it was paid in 2010. Of € 10.000, € 7.731 more is taxed later if it was paid in 2010.
 For `x ≥ 2.269`: the 2009 amount is the 2010 amount plus `x − 2.269` (art. 3.107a lid 2, 10a.6
 lid 1). -/
 theorem saldo_klif_2010 :
     (∀ x : Euro, 2269 ≤ x →
       nietAfgetrokkenInAanmerking 2009 x = nietAfgetrokkenInAanmerking 2010 x + (x - 2269)) ∧
-    nietAfgetrokkenInAanmerking 2009 10000 - nietAfgetrokkenInAanmerking 2010 10000 = 7731 ∧
-    nietAfgetrokkenInAanmerking 2000 10000 = 2269 := by
-  refine ⟨fun x hx => ?_, by decide +kernel, by decide +kernel⟩
-  simp [nietAfgetrokkenInAanmerking, maximumNietAfgetrokken, min_eq_right hx]
+    nietAfgetrokkenInAanmerking 2009 10000 - nietAfgetrokkenInAanmerking 2010 10000 = 7731 := by
+  grind [nietAfgetrokkenInAanmerking, maximumNietAfgetrokken]
 
-/-- The part of a premium above your room that is more than € 2.269 in a year is taxed twice: it was
-not deducted, and it is taxed again when it is paid out.
+/-- Someone who pays more premium than he can deduct is taxed twice on what is more than € 2.269
+above his ruimte: that part was not deducted, and it is taxed again when it is paid out.
 A premium `P` paid in 2010 or later with `R` of jaarruimte and reserveringsruimte together, paid out
 later in payments that add up to `P` (no return): the taxed payments are the deduction plus
 `max 0 (P − R − 2.269)` (art. 3.107a, 3.124 lid 1 a, 3.127). -/
@@ -365,19 +330,16 @@ theorem dubbele_belasting_boven_ruimte {jaar : ℕ} (hj : 2010 ≤ jaar) {premie
       = aftrek + max 0 (premie - (ruimte + reserve) - 2269) := by
   intro aftrek
   have haftrek : aftrek = min premie (ruimte + reserve) := rfl
-  have hnul : 0 ≤ premie - aftrek := by
-    rw [haftrek]; linarith [min_le_left premie (ruimte + reserve)]
   have hsaldo : saldoNietAfgetrokken [(jaar, premie - aftrek)] = min (premie - aftrek) 2269 := by
     simp [saldoNietAfgetrokken, nietAfgetrokkenInAanmerking, maximumNietAfgetrokken,
-      show ¬ (2001 ≤ jaar ∧ jaar ≤ 2009) by omega]
-  rw [hsaldo, totaal_belaste_termijnen termijnen _ ht (le_min hnul (by norm_num)), hs, haftrek]
-  simp only [max_def, min_def]
-  split_ifs <;> linarith
+      show ¬ jaar ≤ 2009 by omega]
+  rw [hsaldo, totaal_belaste_termijnen termijnen _ ht (by grind), hs]
+  grind
 
-/-! ## Surrender and revisierente -/
+/-! ## 5. Surrender and revisierente -/
 
-/-- FINDING: in the top bracket a surrender of just over € 5.513 leaves you less than one of
-€ 5.513, and that stays so until about € 9.128.
+/-- In the top bracket, surrendering a lijfrente of just over € 5.513 leaves you less than
+surrendering one of € 5.513, and that stays so up to a value of about € 9.128.
 With other box 1 income above € 78.426, one lijfrente, no payment yet and everything deducted: up to
 € 5.513 you keep 50,5% of the value, above it 30,5% of all of it (49,5% income tax and 20%
 revisierente). So for `v > 5.513` you keep less than at € 5.513 exactly when `v < 556.813/61`
@@ -407,8 +369,8 @@ theorem netto_afkoop_2026 {inkomen : Euro} (hi : 78426 < inkomen) :
   unfold pct
   constructor <;> intro h <;> linarith
 
-/-- A small lijfrente loses the exemption because of what else you have at the same provider: the
-test adds up all lijfrenten there that have not started to pay.
+/-- A small lijfrente can cost revisierente because of what else you have at the same provider: the
+test for a small surrender adds up all lijfrenten there that have not started to pay.
 A lijfrente worth `v ≤ 5.513`, fully deducted, costs no revisierente when it is the only one at its
 provider, and 20% of `v` when the others there bring the total above € 5.513 (2026; art. 3.133 lid 2
 d, 3.126a lid 5, AWR art. 30i lid 2). -/
@@ -434,23 +396,12 @@ theorem verpanden_niet_goedkoper_dan_afkopen (p : Parameters) (a : Afkoop) (beta
       a.negatieveUitgaven p ≤ negatieveUitgavenGeenAfkoop a.waarde betaaldePremies true ∧
       (a.waarde ≤ betaaldePremies →
         negatieveUitgavenGeenAfkoop a.waarde betaaldePremies true = betaaldePremies) := by
-  have hbox1 : a.termijn p + a.negatieveUitgaven p ≤ a.waarde := by
-    rw [afkoop_belast_bedrag]
-    unfold verminderdTotNihil
-    exact max_le hw (by linarith)
-  have htermijn : 0 ≤ a.termijn p := by
-    unfold Afkoop.termijn belasteTermijn verminderdTotNihil
-    split_ifs
-    · exact le_max_left _ _
-    · exact le_rfl
-  have hmax : a.waarde ≤ negatieveUitgavenGeenAfkoop a.waarde betaaldePremies true := by
-    simp only [negatieveUitgavenGeenAfkoop, ite_true]
-    exact le_max_left _ _
-  refine ⟨hbox1.trans hmax, by linarith, fun h => ?_⟩
-  simp [negatieveUitgavenGeenAfkoop, max_eq_right h]
+  rw [afkoop_belast_bedrag]
+  unfold Afkoop.negatieveUitgaven negatieveUitgavenGeenAfkoop verminderdTotNihil
+  grind
 
-/-- Waiting one year can cost you the counter-proof: it can be used up to ten calendar years after
-the year of the contract and not after that.
+/-- Waiting one year with a surrender can cost you the counter-proof: it can be used up to ten
+calendar years after the year of the contract and not after that.
 In year `c + 10` the revisierente is the lower of 20% and the counter-proof; in year `c + 11` it is
 always 20%. Example: a lijfrente of 2016 worth € 50.000, with € 4.000 a year deducted from 2016 to
 2025, costs € 5.200 in 2026 and € 10.000 in 2027 (AWR art. 30i lid 2 and 3). Model choice: the
@@ -469,9 +420,9 @@ theorem tegenbewijs_klif_na_tien_jaar :
     · simp only [revisierenteMetTegenbewijs, ite_eq_right (show ¬ c + 11 ≤ c + 10 by omega)]
   · decide +kernel
 
-/-- What the counter-proof costs per euro of premium, for a surrender in 2026: from just over
-22,5 cents for a premium of 2016 down to 1,25 cents for one of 2025 and nothing for one of 2026
-(half the interest from 1 July after the premium year, before rounding down per year; AWR art. 30i
+/-- With the counter-proof, a surrender in 2026 costs just over 22,5 cents of revisierente per euro
+of premium deducted in 2016, down to 1,25 cents for one of 2025 and nothing for one of 2026. It is
+half the interest from 1 July after the premium year, before rounding down per year (AWR art. 30i
 lid 3, 30fc lid 2). Model choice: interest per quarter, as in the official tool. -/
 theorem tegenbewijs_per_premiejaar_2026 :
     (List.range' 2016 11).map (fun jaar => pct 50 * renteTotEindjaar jaar 2026)
@@ -479,8 +430,8 @@ theorem tegenbewijs_per_premiejaar_2026 :
         pct 7.625, pct 4.125, pct 1.25, 0] := by
   decide +kernel
 
-/-- FINDING: the counter-proof does not always help. A lijfrente of € 10.000 deducted in 2016 that
-has not grown would cost € 2.250 by the counter-proof, more than the 20% (€ 2.000).
+/-- The counter-proof does not always help: a lijfrente of € 10.000 deducted in 2016 that has not
+grown would cost € 2.250 by the counter-proof, more than the 20% (€ 2.000).
 For a surrender in 2026 the counter-proof is at most 22,50125% of the premiums deducted since 2016.
 So it is at most the 20% whenever the negatieve uitgaven (the value, if every premium was deducted)
 are at least 1,1250625 times those premiums (AWR art. 30i lid 2 and 3; interest per quarter). -/
@@ -508,9 +459,9 @@ theorem tegenbewijs_bovengrens (aftrek : BedragPerJaar)
   norm_num at grens hn ⊢
   linarith
 
-/-- A long-term disabled person can take at least € 51.440 and at most € 137.800 out of a lijfrente
-in 2026 without revisierente. Above the limit every euro costs 20 cents: there is no cliff as with
-the small surrender.
+/-- A long-term disabled person below the AOW age can take an amount out of a lijfrente in 2026
+without revisierente: at least € 51.440 and at most € 137.800, depending on his income before. Every
+euro above that limit costs 20 cents, so there is no jump as with the small surrender.
 The limit is above € 51.440 exactly when the incomes of the two years before, each up to
 € 137.800, add up to more than € 102.880 (art. 3.133 lid 9 c, AWR art. 30i lid 2). Model choice,
 only for this "exactly when": a year with income below the franchise counts at that income. -/
@@ -525,16 +476,9 @@ theorem arbeidsongeschikt_geen_klif (inkomenVorigJaar inkomenTweeJaarTerug : Eur
   intro grens
   have hg : grens =
       max 51440 ((min inkomenVorigJaar 137800 + min inkomenTweeJaarTerug 137800) / 2) := rfl
-  have h1 := min_le_right inkomenVorigJaar 137800
-  have h2 := min_le_right inkomenTweeJaarTerug 137800
-  refine ⟨⟨by rw [hg]; exact le_max_left _ _, by rw [hg]; exact max_le (by norm_num) (by linarith)⟩,
-    ?_, fun ontvangen ho => ?_, fun extra he => ?_⟩
-  · rw [hg, lt_max_iff]
-    constructor
-    · rintro (h | h) <;> linarith
-    · intro h; right; linarith
-  · simp [revisierente, negatieveUitgavenArbeidsongeschikt, voorZoverMeerDan, ho]
-  · simp [revisierente, negatieveUitgavenArbeidsongeschikt, voorZoverMeerDan, he]
+  clear_value grens
+  unfold revisierente negatieveUitgavenArbeidsongeschikt voorZoverMeerDan pct
+  grind
 
 /-- If you used your whole jaarruimte and your employer later pays a catch-up premium into a scheme
 with an age-dependent premium, part of your deduction comes back as income, and revisierente is due

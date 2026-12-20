@@ -3,10 +3,15 @@ import NlTax.Meta.Artikel
 /-!
 # `#audit_nltax`
 
-Fails when, among the imported `NlTax` modules,
-* a definition has neither `@[artikel …]` nor `@[modelkeuze …]`, or
-* a theorem depends on any axiom besides Lean's three standard ones (so no `sorry`, and no
-  `native_decide`, which adds a compiler-trust axiom).
+Fails when, among the declarations of the imported `NlTax` modules (`eigenDeclaraties`, private
+ones included),
+* a definition has neither `@[artikel …]` nor `@[modelkeuze …]`,
+* a definition or theorem depends on any axiom besides Lean's three standard ones (so no `sorry`,
+  and no `native_decide`, which adds a compiler-trust axiom), or
+* a declaration is an axiom or an opaque constant.
+
+It sees only the modules that are imported, so `NlTax/Audit.lean` imports every module and
+`scripts/check.sh` fails when a file under `NlTax/` is missing from that list.
 -/
 
 open Lean Elab Command
@@ -20,17 +25,14 @@ elab "#audit_nltax" : command => do
   let mut thms : Nat := 0
   let mut fouten : Array MessageData := #[]
   for (n, ci) in ← liftCoreM eigenDeclaraties do
-    let env ← getEnv
+    let extra := (← liftCoreM (collectAxioms n)).filter (· ∉ toegestaan)
+    unless extra.isEmpty do
+      fouten := fouten.push m!"{n} depends on {extra.toList}"
     match ci with
-    | .thmInfo _ =>
-      thms := thms + 1
-      let axs ← liftCoreM (collectAxioms n)
-      let extra := axs.filter (· ∉ toegestaan)
-      unless extra.isEmpty do
-        fouten := fouten.push m!"{n} depends on {extra.toList}"
+    | .thmInfo _ => thms := thms + 1
     | .defnInfo _ | .inductInfo _ =>
       defs := defs + 1
-      if (bron? env n).isNone then
+      if (bron? (← getEnv) n).isNone then
         fouten := fouten.push m!"{n} has no @[artikel] or @[modelkeuze]"
     | .axiomInfo _ => fouten := fouten.push m!"{n} is an axiom"
     | .opaqueInfo _ => fouten := fouten.push m!"{n} is opaque"
@@ -38,10 +40,6 @@ elab "#audit_nltax" : command => do
   unless fouten.isEmpty do
     throwError "audit failed:{MessageData.joinSep (fouten.toList.map (m!"\n• " ++ ·)) ""}"
   logInfo m!"audit: {defs} definitions all cited, {thms} theorems on standard axioms only"
-
-end NlTax
-
-namespace NlTax
 
 /-- Print every cited declaration as `name | wet | plaats` (or `name | modelkeuze | reden`),
 one per line, for coverage reports. -/

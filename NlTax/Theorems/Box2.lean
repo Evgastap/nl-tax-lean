@@ -6,56 +6,37 @@ import Mathlib.Topology.Instances.Rat
 /-!
 # Theorems: box 2 in 2026
 
-Results about `NlTax.Box2` (Wet IB 2001 art. 2.12, 2.14, 2.17, 4.6, 4.23, 4.49, 4.53) with the
-2026 table (`p2026`: 24,5% up to € 68.843, then € 16.866 plus 31% of the excess). `T x` in a
-docstring is the box 2 tax `belastingAanmerkelijkBelang p2026 x`.
+What the box 2 rules of `NlTax.Box2` mean for someone with an aanmerkelijk belang, with the table of
+2026: 24,5% up to € 68.843, and above it € 16.866 plus 31% of the rest. In a docstring `T x` is the
+box 2 tax on a belastbaar inkomen of `x`.
 
 In this file
-1. The tariff: the marginal rate per bracket, where the tax is continuous and monotone, the drop
-   of € 0,535 at € 68.843 and how far it reaches, the average rate.
-2. Partners: what the equal split saves, the best split, when a couple pays less than two
-   singles. That the equal split keeps income up to € 137.686 at 24,5% is
-   `NlTax.Box2.gelijke_verdeling_dubbele_eerste_schijf`.
-3. The 5% line between box 2 and box 3: one share across it, the dividend yield at which box 2
-   costs more, and the step-up of art. 4.23.
-4. Losses: a loss past its term is gone, the order of art. XXXVI, one year back, the window of
-   the belastingkorting, and what a loss is worth set off against income or as a credit.
+1. The tax table: just above € 68.843 the tax drops by € 0,535, and what follows from that.
+2. Partners: what a split of the income saves, and the cheapest split.
+3. The 5% line between box 2 and box 3: one share across it, the dividend at which box 2 costs more,
+   and growth from before the line was crossed.
+4. Losses: when they expire, in which order they are used, and what the belastingkorting is worth.
+
+Three numbers come back in the statements
+* 107/200 is € 0,535, the drop. 24,5% of € 68.843 is € 16.866,535, but the table prints € 16.866.
+* 107/62, about € 1,73, is 0,535 / 31%: with that much more income the drop is made up for.
+* 107/13, about € 8,23, is 0,535 / 6,5%: with that much more income the tax is back at 24,5% of the
+  whole income (31% minus 24,5% is 6,5%).
 
 Left out
-* Credits, the verzamelinkomen and the persoonsgebonden aftrek: every partner and box 2 amount
-  here is the belastbaar inkomen of art. 2.12 (no aftrek, no other losses), and the tax is before
-  credits.
-* Box 3 appears only in section 3, as the forfait of art. 5.2 on overige bezittingen (no bank
-  balances, no debts), so the bank and debt percentages, the only unsettled 2026 box 3 figures,
-  play no role. Only `vijftigste_aandeel` also checks the tegenbewijsregeling (art. 5.25).
-* Dividend tax (a voorheffing), the 2027 table (not yet in the Staatsblad), emigration.
+* Credits, the persoonsgebonden aftrek and the verzamelinkomen: every income here is the belastbaar
+  inkomen of art. 2.12, and the tax is before credits.
+* Box 3 comes up only in section 3, as the deemed return on overige bezittingen, without savings and
+  debts. Only `vijftigste_aandeel` also looks at the actual return.
+* Dividend tax, emigration, and the table of 2027 (not in the Staatsblad on 19 December 2026).
 
-Open legal questions (choices of `NlTax.Box2`, used here as they are)
-* Nil tax on a belastbaar inkomen of nil or less (`belastingAanmerkelijkBelang`).
-* Loss set-off stops at nil; losses of 2018 and earlier keep nine years (`termijnVoorwaarts`).
-  `verlies_2018_overleeft_verlies_2019` and `volgorde_bepaalt_wat_vervalt` depend on the nine years.
-* The percentage of the belastingkorting is that of the year of conversion.
-* Partner shares are exact amounts (any ratio, art. 2.17 lid 2). The return form asks for whole
-  euros; `goedkoopste_verdeling_hele_euro` gives the cheapest split then.
-
-Findings (claims that are false, each proved false below)
-* "More box 2 income always means more tax": false just above € 68.843
-  (`belasting_niet_monotoon`).
-* "Box 2 tax is continuous": false exactly at € 68.843, where it drops by € 0,535
-  (`belasting_continu_iff`).
-* "Box 2 tax is never below 24,5% of the income": false for income in
-  (68.843, 68.843 + 107/13), about € 8,23 wide (`belasting_onder_eerste_tarief_iff`).
-* "Partners always have a cheapest split": false for a joint income in (68.843, 137.686] when
-  shares are exact amounts, as the law allows (`geen_goedkoopste_verdeling`). With whole-euro
-  shares one partner at € 68.844 is cheapest (`goedkoopste_verdeling_hele_euro`).
-* "The equal split never costs a couple more than one partner taking all, or more than two
-  singles": false; just above € 68.843 it costs up to almost € 0,535 more
-  (`besparing_gelijke_verdeling`, `gelijke_verdeling_duurder_iff`).
-* "Partners pay less than two singles only if one is above and one below € 68.843": false; two
-  partners both at or below it with a joint income above it can save up to almost € 0,535
-  (`partners_goedkoper_iff`).
-* "An older loss expires before a younger one": false; a 2018 loss lasts until 2027, a 2019 loss
-  only until 2025 (`verlies_2018_overleeft_verlies_2019`; rests on the nine-year choice).
+Open questions, answered as in `NlTax.Box2`
+* Nil tax on an income of nil or less (`belastingAanmerkelijkBelang`).
+* Losses of 2018 and earlier keep nine years (`termijnVoorwaarts`).
+  `verlies_2018_overleeft_verlies_2019` and `volgorde_bepaalt_wat_vervalt` depend on it.
+* The belastingkorting uses the percentage of the year of conversion (`belastingkortingVerlies`).
+* Partners may choose any share, not only whole euros (art. 2.17 lid 2). The return form asks for
+  whole euros; see `goedkoopste_verdeling_hele_euro`.
 -/
 
 namespace NlTax.Theorems.Box2
@@ -64,24 +45,24 @@ open NlTax NlTax.Box2 Topology Filter
 
 /-! ## Helpers: closed forms of the 2026 table -/
 
-/-- Nil or less: no tax (model choice of `belastingAanmerkelijkBelang`). -/
+/-- No tax on an income of nil or less. -/
 lemma belasting_nihil {x : Euro} (h : x ≤ 0) : belastingAanmerkelijkBelang p2026 x = 0 := by
   simp [belastingAanmerkelijkBelang, h]
 
-/-- First row of art. 2.12: 24,5% up to and including € 68.843. -/
+/-- 24,5% up to and including € 68.843. -/
 lemma belasting_eerste_schijf {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 68843) :
     belastingAanmerkelijkBelang p2026 x = pct 24.5 * x := by
   unfold belastingAanmerkelijkBelang
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Second row of art. 2.12: € 16.866 plus 31% above € 68.843. -/
+/-- € 16.866 plus 31% above € 68.843. -/
 lemma belasting_tweede_schijf {x : Euro} (h : 68843 < x) :
     belastingAanmerkelijkBelang p2026 x = 16866 + pct 31 * (x - 68843) := by
   unfold belastingAanmerkelijkBelang
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- For income of nil or more: 24,5% of all of it, plus, above € 68.843, 6,5% of the excess
-minus the € 0,535 by which kolom III is below 24,5% of € 68.843. -/
+/-- The table in one line: 24,5% of the whole income, plus, above € 68.843, 6,5% of the excess minus
+€ 0,535. -/
 lemma belasting_lineair {x : Euro} (h0 : 0 ≤ x) :
     belastingAanmerkelijkBelang p2026 x =
       pct 24.5 * x + if 68843 < x then pct 6.5 * (x - 68843) - 107 / 200 else 0 := by
@@ -89,13 +70,8 @@ lemma belasting_lineair {x : Euro} (h0 : 0 ≤ x) :
   · rw [belasting_tweede_schijf h]; norm_num [pct]; ring
   · rw [belasting_eerste_schijf h0 (not_lt.mp h)]; ring
 
-/-- The box 2 tax of two full-year partners together for a split of their joint box 2 income.
-
-Art. 2.17 lid 2: «Gemeenschappelijke inkomensbestanddelen [...] worden geacht bij hen op te komen,
-[...] in de onderlinge verhouding die zij daarvoor ieder jaar bij het doen van aangifte kiezen.»
-One partner takes the share `a` of the joint income `J` (`toegerekendInkomen`), the other the rest,
-each on the 2026 table. Model choice: no aftrek and no losses, so each part is that partner's
-belastbaar inkomen. -/
+/-- The box 2 tax of two partners together, when one takes the share `a` of their joint income `J`
+and the other the rest (art. 2.17 lid 2). Both are without aftrek and losses. -/
 @[modelkeuze "hulpfunctie: box 2-belasting van beide partners samen, zonder aftrek en verliezen"]
 def belastingPartners (a J : Euro) : Euro :=
   belastingAanmerkelijkBelang p2026 (toegerekendInkomen a J)
@@ -114,7 +90,7 @@ lemma belastingPartners_deel (x J : Euro) (hJ : J ≠ 0) :
       + belastingAanmerkelijkBelang p2026 (J - x) := by
   rw [belastingPartners_eq, div_mul_cancel₀ x hJ]
 
-/-- The equal split of art. 2.17 lid 3: twice the tax on half. -/
+/-- With the equal split the couple pays twice the tax on half. -/
 lemma belastingPartners_gelijk (J : Euro) :
     belastingPartners aandeelZonderKeuze J = 2 * belastingAanmerkelijkBelang p2026 (J / 2) := by
   unfold belastingPartners toegerekendInkomen aandeelZonderKeuze
@@ -146,7 +122,7 @@ lemma verrekenMetVerliezen_verlopen (jaar : ℕ) :
     simp only [verrekenMetVerliezen, hc, ↓reduceIte]
     rw [verrekenMetVerliezen_verlopen jaar rest ruimte (fun w hw => h w (by simp [hw]))]
 
-/-! ## The tariff -/
+/-! ## 1. The tax table -/
 
 /-- In the first bracket every extra euro of box 2 income costs exactly 24,5 cents.
 For `0 ≤ x ≤ y ≤ 68.843`: `T y − T x = 24,5% · (y − x)` (art. 2.12, first row). -/
@@ -164,37 +140,79 @@ theorem marginaal_tarief_tweede_schijf {x y : Euro} (hx : 68843 < x) (hxy : x �
   rw [belasting_tweede_schijf (hx.trans_le hxy), belasting_tweede_schijf hx]
   ring
 
-/-- Crossing € 68.843 the tax first drops by € 0,535 and then rises by 31%.
-For every `ε > 0`: `T(68.843 + ε) = T(68.843) − 0,535 + 31% · ε` (art. 2.12, kolom III printed
-as € 16.866 where 24,5% of € 68.843 is € 16.866,535). -/
+/-- Just above € 68.843 the tax first drops by € 0,535 and then rises by 31 cents per euro.
+For every `ε > 0`: `T(68.843 + ε) = T(68.843) − 0,535 + 31% · ε`. The table prints € 16.866 where
+24,5% of € 68.843 is € 16.866,535 (art. 2.12). -/
 theorem belasting_sprong_bij_grens {ε : Euro} (h : 0 < ε) :
     belastingAanmerkelijkBelang p2026 (68843 + ε) =
       belastingAanmerkelijkBelang p2026 68843 - 107 / 200 + pct 31 * ε := by
   rw [belasting_tweede_schijf (by linarith), belasting_eerste_schijf (by norm_num) le_rfl]
   norm_num [pct]
 
-/-- Box 2 income just above € 68.843 pays less tax than € 68.843 itself, up to about € 1,73 above
-it.
-For `ε > 0`: `T(68.843 + ε) < T(68.843)` exactly when `ε < 107/62` (≈ 1,7258) (art. 2.12). -/
-theorem belasting_lager_boven_grens_iff {ε : Euro} (h : 0 < ε) :
-    belastingAanmerkelijkBelang p2026 (68843 + ε) < belastingAanmerkelijkBelang p2026 68843 ↔
-      ε < 107 / 62 := by
-  rw [belasting_sprong_bij_grens h]
-  unfold pct
-  constructor <;> intro <;> linarith
-
-/-- FINDING: more box 2 income does not always mean more tax.
-`¬ Monotone T`; witness `T(68.844) = 16.866,31 < T(68.843) = 16.866,535` (art. 2.12). -/
+/-- More box 2 income does not always mean more tax: € 68.844 is taxed € 16.866,31, less than the
+€ 16.866,535 on € 68.843 (art. 2.12). -/
 theorem belasting_niet_monotoon : ¬ Monotone (belastingAanmerkelijkBelang p2026) := by
   intro h
   have := h (show (68843 : ℚ) ≤ 68844 by norm_num)
   revert this
   decide +kernel
 
-/-- No margin below € 0,535 bounds how much less a higher box 2 income can pay.
-For every `c < 0,535` there are `x ≤ y` with `T y + c < T x`; `belasting_bijna_monotoon` gives
-`T x ≤ T y + 0,535` for all `x ≤ y` (art. 2.12). -/
-theorem belasting_bijna_monotoon_scherp {c : Euro} (hc : c < 107 / 200) :
+/-- Within each bracket more box 2 income always costs more tax; only the step across € 68.843 is an
+exception. `T` is strictly increasing from nil to € 68.843 and again above € 68.843, and it never
+falls up to € 68.843 (art. 2.12). -/
+theorem belasting_monotoon_per_schijf :
+    MonotoneOn (belastingAanmerkelijkBelang p2026) (Set.Iic 68843) ∧
+      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Icc 0 68843) ∧
+      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Ioi 68843) := by
+  refine ⟨fun x hx y hy hxy => ?_, fun x hx y hy hxy => ?_, fun x hx y hy hxy => ?_⟩ <;>
+    simp only [Set.mem_Iic, Set.mem_Icc, Set.mem_Ioi] at hx hy <;>
+    simp only [belastingAanmerkelijkBelang, p2026, pct] <;> grind
+
+/-- In whole euros the drop disappears: rounded down, as the return form allows, the box 2 tax never
+falls when income rises. The € 16.866 of the table is 24,5% of € 68.843 rounded down. The rounding
+is practice («U mag afronden in uw voordeel», toelichting C-biljet 2025), not law. -/
+theorem belasting_hele_euro_monotoon :
+    Monotone (fun x => heleEuroOmlaag (belastingAanmerkelijkBelang p2026 x)) := by
+  intro x y hxy
+  simp only [heleEuroOmlaag]
+  rcases le_or_gt y 68843 with hy | hy
+  · exact Int.floor_mono ((belasting_monotoon_per_schijf.1) (hxy.trans hy) hy hxy)
+  · rcases le_or_gt x 68843 with hx | hx
+    · have a : ⌊belastingAanmerkelijkBelang p2026 x⌋ < 16866 + 1 := by
+        rw [Int.floor_lt]
+        rcases le_or_gt x 0 with h0 | h0
+        · rw [belasting_nihil h0]; norm_num
+        · rw [belasting_eerste_schijf h0.le hx]; norm_num [pct]; linarith
+      have b : (16866 : ℤ) ≤ ⌊belastingAanmerkelijkBelang p2026 y⌋ := by
+        rw [Int.le_floor, belasting_tweede_schijf hy]; norm_num [pct]; linarith
+      omega
+    · exact Int.floor_mono ((belasting_monotoon_per_schijf.2.2).monotoneOn hx hy hxy)
+
+/-! ### The drop in detail -/
+
+/-- Up to about € 1,73 above € 68.843 the tax is lower than at € 68.843 itself.
+For `ε > 0`: `T(68.843 + ε) < T(68.843)` exactly when `ε < 107/62`, which is 0,535 / 31%
+(art. 2.12). -/
+lemma belasting_lager_boven_grens_iff {ε : Euro} (h : 0 < ε) :
+    belastingAanmerkelijkBelang p2026 (68843 + ε) < belastingAanmerkelijkBelang p2026 68843 ↔
+      ε < 107 / 62 := by
+  rw [belasting_sprong_bij_grens h]
+  unfold pct
+  constructor <;> intro <;> linarith
+
+/-- Up to about € 8,23 above € 68.843 the tax is less than 24,5% of the whole income.
+For `0 ≤ x`: `T x < 24,5% · x` exactly when `68.843 < x < 68.843 + 107/13`, and 107/13 is
+0,535 / 6,5% (art. 2.12). -/
+lemma belasting_onder_eerste_tarief_iff {x : Euro} (h0 : 0 ≤ x) :
+    belastingAanmerkelijkBelang p2026 x < pct 24.5 * x ↔ 68843 < x ∧ x < 68843 + 107 / 13 := by
+  rw [belasting_lineair h0]
+  unfold pct
+  grind
+
+/-- A higher income can pay almost € 0,535 less than a lower one, and never more than that less.
+For every `c < 0,535` there are `x ≤ y` with `T y + c < T x`; that `T x ≤ T y + 0,535` for all
+`x ≤ y` is `NlTax.Box2.belasting_bijna_monotoon` (art. 2.12). -/
+lemma belasting_bijna_monotoon_scherp {c : Euro} (hc : c < 107 / 200) :
     ∃ x y : Euro, x ≤ y ∧
       belastingAanmerkelijkBelang p2026 y + c < belastingAanmerkelijkBelang p2026 x := by
   rcases lt_or_ge c 0 with h | h
@@ -204,35 +222,9 @@ theorem belasting_bijna_monotoon_scherp {c : Euro} (hc : c < 107 / 200) :
     norm_num [pct]
     linarith
 
-/-- Within each bracket, from an income of nil up, more income always costs more tax.
-`T` is monotone up to € 68.843, strictly increasing from nil to € 68.843 and strictly increasing
-above € 68.843 (art. 2.12). -/
-theorem belasting_monotoon_per_schijf :
-    MonotoneOn (belastingAanmerkelijkBelang p2026) (Set.Iic 68843) ∧
-      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Icc 0 68843) ∧
-      StrictMonoOn (belastingAanmerkelijkBelang p2026) (Set.Ioi 68843) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x hx y hy hxy
-    simp only [Set.mem_Iic] at hx hy
-    rcases le_or_gt x 0 with h0 | h0
-    · rw [belasting_nihil h0]
-      rcases le_or_gt y 0 with h1 | h1
-      · rw [belasting_nihil h1]
-      · rw [belasting_eerste_schijf h1.le hy]; unfold pct; linarith
-    · have := marginaal_tarief_eerste_schijf h0.le hxy hy
-      unfold pct at this; linarith
-  · intro x hx y hy hxy
-    simp only [Set.mem_Icc] at hx hy
-    have := marginaal_tarief_eerste_schijf hx.1 hxy.le hy.2
-    unfold pct at this; linarith
-  · intro x hx y _ hxy
-    have := marginaal_tarief_tweede_schijf hx hxy.le
-    unfold pct at this; linarith
-
-/-- FINDING: box 2 tax is continuous at every income except exactly € 68.843.
-`ContinuousAt T x ↔ x ≠ 68.843`. Just above € 68.843 the tax tends to € 16.866, while at
-€ 68.843 it is € 16.866,535 (art. 2.12). -/
-theorem belasting_continu_iff (x : Euro) :
+/-- The tax jumps at € 68.843 and nowhere else: `T` is continuous at every other income (art.
+2.12). -/
+lemma belasting_continu_iff (x : Euro) :
     ContinuousAt (belastingAanmerkelijkBelang p2026) x ↔ x ≠ 68843 := by
   constructor
   · rintro hc rfl
@@ -261,56 +253,21 @@ theorem belasting_continu_iff (x : Euro) :
       filter_upwards [eventually_gt_nhds h] with y hy
       rw [belasting_tweede_schijf hy]
 
-/-- Rounded down to whole euros, as the return form allows, box 2 tax never falls when income
-rises.
-`Monotone (heleEuroOmlaag ∘ T)`: kolom III (€ 16.866) is 24,5% of € 68.843 rounded down. The
-rounding is practice («U mag afronden in uw voordeel», toelichting C-biljet 2025), not law. -/
-theorem belasting_hele_euro_monotoon :
-    Monotone (fun x => heleEuroOmlaag (belastingAanmerkelijkBelang p2026 x)) := by
-  intro x y hxy
-  simp only [heleEuroOmlaag]
-  rcases le_or_gt y 68843 with hy | hy
-  · exact Int.floor_mono ((belasting_monotoon_per_schijf.1) (hxy.trans hy) hy hxy)
-  · rcases le_or_gt x 68843 with hx | hx
-    · have a : ⌊belastingAanmerkelijkBelang p2026 x⌋ < 16866 + 1 := by
-        rw [Int.floor_lt]
-        rcases le_or_gt x 0 with h0 | h0
-        · rw [belasting_nihil h0]; norm_num
-        · rw [belasting_eerste_schijf h0.le hx]; norm_num [pct]; linarith
-      have b : (16866 : ℤ) ≤ ⌊belastingAanmerkelijkBelang p2026 y⌋ := by
-        rw [Int.le_floor, belasting_tweede_schijf hy]; norm_num [pct]; linarith
-      omega
-    · exact Int.floor_mono ((belasting_monotoon_per_schijf.2.2).monotoneOn hx hy hxy)
-
-/-- For any positive income, box 2 tax lies between 24,5% of it minus € 0,535 and 31% of it.
+/-- The tax on a positive income lies between 24,5% of it minus € 0,535 and 31% of it.
 For `0 < x`: `24,5% · x − 0,535 ≤ T x < 31% · x` (art. 2.12). -/
-theorem belasting_tussen {x : Euro} (h : 0 < x) :
+lemma belasting_tussen {x : Euro} (h : 0 < x) :
     pct 24.5 * x - 107 / 200 ≤ belastingAanmerkelijkBelang p2026 x ∧
       belastingAanmerkelijkBelang p2026 x < pct 31 * x := by
   rw [belasting_lineair h.le]
   split_ifs with h1 <;> constructor <;> norm_num [pct] <;> linarith
 
-/-- FINDING: just above € 68.843 box 2 tax is less than 24,5% of the income.
-For `0 ≤ x`: `T x < 24,5% · x` exactly when `68.843 < x < 68.843 + 107/13` (≈ 68.851,23)
-(art. 2.12). -/
-theorem belasting_onder_eerste_tarief_iff {x : Euro} (h0 : 0 ≤ x) :
-    belastingAanmerkelijkBelang p2026 x < pct 24.5 * x ↔ 68843 < x ∧ x < 68843 + 107 / 13 := by
-  rw [belasting_lineair h0]
-  split_ifs with h1
-  · norm_num [pct]
-    constructor
-    · intro h; exact ⟨h1, by linarith⟩
-    · intro h; linarith [h.2]
-  · simp only [add_zero, lt_irrefl, false_iff, not_and, not_lt]
-    intro h; exact absurd h h1
+/-! ## 2. Partners (art. 2.17) -/
 
-/-! ## Partners (art. 2.17) -/
-
-/-- Against one partner taking all, the equal split saves a couple nothing up to € 68.843, costs
-up to almost € 0,535 more just above it, then saves a growing amount, and above € 137.686 a fixed
-€ 4.475,33.
-For `J ≥ 0`: `T J − 2 · T(J/2)` is 0 for `J ≤ 68.843`, `6,5% · (J − 68.843) − 0,535` up to
-`2 · 68.843`, and `4.475,33 = 6,5% · 68.843 + 0,535` above (art. 2.12, 2.17 lid 2, 3, 5 b). -/
+/-- What a couple saves by splitting their box 2 income equally, compared with one partner taking
+all of it: nothing up to € 68.843, then a growing amount, and € 4.475,33 above € 137.686. Just above
+€ 68.843 the equal split costs up to almost € 0,535 more. For `J ≥ 0`: `T J − 2 · T(J/2)` is 0 for
+`J ≤ 68.843`, `6,5% · (J − 68.843) − 0,535` up to `2 · 68.843`, and `4.475,33 = 6,5% · 68.843 +
+0,535` above (art. 2.12, 2.17 lid 2, 3, 5 b). -/
 theorem besparing_gelijke_verdeling {J : Euro} (hJ : 0 ≤ J) :
     belastingAanmerkelijkBelang p2026 J - belastingPartners aandeelZonderKeuze J =
       if J ≤ 68843 then 0
@@ -319,8 +276,8 @@ theorem besparing_gelijke_verdeling {J : Euro} (hJ : 0 ≤ J) :
   rw [belastingPartners_gelijk, belasting_lineair hJ, belasting_lineair (by linarith)]
   split_ifs <;> norm_num [pct] at * <;> linarith
 
-/-- With the equal split the couple's tax drops by € 1,07 when the joint income passes
-€ 137.686: both halves cross the bracket limit at once.
+/-- With the equal split a couple's tax drops by € 1,07 when their joint income passes € 137.686,
+because both halves pass € 68.843 at once.
 For `ε > 0`: `2 · T(68.843 + ε/2) = 2 · T(68.843) − 1,07 + 31% · ε` (art. 2.12, 2.17 lid 3). -/
 theorem gelijke_verdeling_sprong {ε : Euro} (h : 0 < ε) :
     belastingPartners aandeelZonderKeuze (2 * 68843 + ε) =
@@ -330,8 +287,8 @@ theorem gelijke_verdeling_sprong {ε : Euro} (h : 0 < ε) :
   norm_num [pct]
   ring
 
-/-- No split of the joint box 2 income saves a couple more than € 4.475,33 against one partner
-taking all of it.
+/-- Splitting the joint box 2 income never saves a couple more than € 4.475,33, compared with one
+partner taking all of it.
 For `0 ≤ a ≤ 1` and `J ≥ 0`: `T J − (T(a · J) + T((1 − a) · J)) ≤ 4.475,33`
 (art. 2.12, 2.17 lid 2). -/
 theorem partnerbesparing_hoogstens {a J : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hJ : 0 ≤ J) :
@@ -343,10 +300,10 @@ theorem partnerbesparing_hoogstens {a J : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) 
   rw [belasting_lineair hJ, belasting_lineair hx0, belasting_lineair (by linarith)]
   split_ifs <;> norm_num [pct] at * <;> linarith
 
-/-- Above € 137.686 the cheapest splits are exactly those that leave each partner more than
-€ 68.843; they save € 4.475,33 against one partner taking all.
-For `J > 137.686` and `0 ≤ a ≤ 1`: `T J − 4.475,33 ≤ T(a · J) + T((1 − a) · J)`, with equality
-exactly when both parts exceed € 68.843 (art. 2.12, 2.17 lid 2). -/
+/-- With a joint income above € 137.686 the cheapest splits are those that give each partner more
+than € 68.843. They save € 4.475,33, compared with one partner taking all. For `J > 137.686` and `0
+≤ a ≤ 1`: `T J − 4.475,33 ≤ T(a · J) + T((1 − a) · J)`, with equality exactly when both parts exceed
+€ 68.843 (art. 2.12, 2.17 lid 2). -/
 theorem goedkoopste_verdeling_boven_dubbele_grens {a J : Euro} (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
     (hJ : 2 * 68843 < J) :
     belastingAanmerkelijkBelang p2026 J - 447533 / 100 ≤ belastingPartners a J ∧
@@ -357,25 +314,16 @@ theorem goedkoopste_verdeling_boven_dubbele_grens {a J : Euro} (ha0 : 0 ≤ a) (
   have hx0 : 0 ≤ a * J := mul_nonneg ha0 (by linarith)
   have hxJ : a * J ≤ J := by nlinarith
   generalize a * J = x at *
-  rw [belasting_tweede_schijf (by linarith : (68843 : ℚ) < J)]
-  rcases le_or_gt x 68843 with hx | hx
-  · rw [belasting_eerste_schijf hx0 hx, belasting_tweede_schijf (by linarith : 68843 < J - x)]
-    unfold pct
-    exact ⟨by linarith, fun h => by exfalso; linarith, fun h => by exfalso; linarith [h.1]⟩
-  · rcases le_or_gt (J - x) 68843 with hy | hy
-    · rw [belasting_tweede_schijf hx, belasting_eerste_schijf (by linarith) hy]
-      unfold pct
-      exact ⟨by linarith, fun h => by exfalso; linarith, fun h => by exfalso; linarith [h.2]⟩
-    · rw [belasting_tweede_schijf hx, belasting_tweede_schijf hy]
-      unfold pct
-      exact ⟨by linarith, fun _ => ⟨hx, hy⟩, fun _ => by linarith⟩
+  rw [belasting_lineair (by linarith), belasting_lineair hx0, belasting_lineair (by linarith)]
+  unfold pct
+  grind
 
-/-- For a joint income between € 68.843 and € 137.686 every split costs more than 24,5% of it
-minus € 0,535, and some split comes within any margin of that.
+/-- For a joint income above € 68.843 and up to € 137.686, every split costs more than 24,5% of it
+minus € 0,535, but some split comes as close to that as you like.
 For `68.843 < J ≤ 137.686`: `24,5% · J − 0,535 < T(a · J) + T((1 − a) · J)` for every
 `0 ≤ a ≤ 1`, and for every `ε > 0` some `a` costs less than `24,5% · J − 0,535 + ε`
 (art. 2.12, 2.17 lid 2). -/
-theorem verdeling_infimum {J : Euro} (h1 : 68843 < J) (h2 : J ≤ 2 * 68843) :
+lemma verdeling_infimum {J : Euro} (h1 : 68843 < J) (h2 : J ≤ 2 * 68843) :
     (∀ a, 0 ≤ a → a ≤ 1 → pct 24.5 * J - 107 / 200 < belastingPartners a J) ∧
       ∀ ε > 0, ∃ a, 0 ≤ a ∧ a ≤ 1 ∧ belastingPartners a J < pct 24.5 * J - 107 / 200 + ε := by
   have hJ0 : (0 : ℚ) < J := by linarith
@@ -399,11 +347,11 @@ theorem verdeling_infimum {J : Euro} (h1 : 68843 < J) (h2 : J ≤ 2 * 68843) :
     unfold pct
     linarith
 
-/-- FINDING: for a joint income between € 68.843 and € 137.686 there is no cheapest split.
-Every split is beaten by another one; the infimum `24,5% · J − 0,535` is never reached
-(`verdeling_infimum`; art. 2.12, 2.17 lid 2). This needs exact shares, which «onderlinge
-verhouding» allows; with whole-euro shares a cheapest split exists
-(`goedkoopste_verdeling_hele_euro`). -/
+/-- With a joint income above € 68.843 and up to € 137.686, partners have no cheapest split: for
+every split there is another one that costs less. The tax comes as close as you like to 24,5% of the
+joint income minus € 0,535, but never reaches it. This is for exact shares, which the law allows
+(«onderlinge verhouding»); in whole euros a cheapest split exists
+(`goedkoopste_verdeling_hele_euro`) (art. 2.12, 2.17 lid 2). -/
 theorem geen_goedkoopste_verdeling {J : Euro} (h1 : 68843 < J) (h2 : J ≤ 2 * 68843) :
     ¬ ∃ a, 0 ≤ a ∧ a ≤ 1 ∧
       ∀ b, 0 ≤ b → b ≤ 1 → belastingPartners a J ≤ belastingPartners b J := by
@@ -413,16 +361,18 @@ theorem geen_goedkoopste_verdeling {J : Euro} (h1 : 68843 < J) (h2 : J ≤ 2 * 6
     happ (belastingPartners a J - (pct 24.5 * J - 107 / 200)) (by linarith [hlo a ha0 ha1])
   linarith [ha b hb0 hb1]
 
-/-- With shares in whole euros, as the return form asks, a cheapest split does exist for a joint
-income between € 68.844 and € 137.686: one partner takes exactly € 68.844, one euro above the
-bracket limit, and the other the rest. It costs 24,5% of the joint income minus € 0,47.
+/-- In whole euros, as the return form asks, the cheapest split of a joint income from € 68.844 to
+€ 137.686 is to give one partner exactly € 68.844, one euro above the bracket limit, and the other
+the rest. That costs 24,5% of the joint income minus € 0,47.
 For whole euros `68.844 ≤ J ≤ 137.686` and `0 ≤ x ≤ J`: `T 68.844 + T(J − 68.844) =
 24,5% · J − 0,47 ≤ T x + T(J − x)` (art. 2.12, 2.17 lid 2; the tax itself exact). -/
 theorem goedkoopste_verdeling_hele_euro {J x : ℤ} (hJ1 : 68844 ≤ J) (hJ2 : J ≤ 2 * 68843)
     (hx0 : 0 ≤ x) (hxJ : x ≤ J) :
-    belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) =
+    belastingAanmerkelijkBelang p2026 68844
+          + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) =
         pct 24.5 * J - 47 / 100 ∧
-      belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) ≤
+      belastingAanmerkelijkBelang p2026 68844
+          + belastingAanmerkelijkBelang p2026 ((J : ℚ) - 68844) ≤
         belastingAanmerkelijkBelang p2026 x + belastingAanmerkelijkBelang p2026 ((J : ℚ) - x) := by
   have hJ1' : (68844 : ℚ) ≤ J := by exact_mod_cast hJ1
   have hJ2' : (J : ℚ) ≤ 2 * 68843 := by exact_mod_cast hJ2
@@ -430,13 +380,9 @@ theorem goedkoopste_verdeling_hele_euro {J x : ℤ} (hJ1 : 68844 ≤ J) (hJ2 : J
   have hxJ' : (x : ℚ) ≤ J := by exact_mod_cast hxJ
   -- whole euros: a share is at or below the limit, or at least one euro above it
   have hx : (x : ℚ) ≤ 68843 ∨ 68844 ≤ (x : ℚ) := by
-    rcases le_or_gt x 68843 with h | h
-    · left; exact_mod_cast h
-    · right; exact_mod_cast (show (68844 : ℤ) ≤ x by omega)
+    exact_mod_cast (by omega : x ≤ 68843 ∨ 68844 ≤ x)
   have hy : (J : ℚ) - x ≤ 68843 ∨ 68844 ≤ (J : ℚ) - x := by
-    rcases le_or_gt (J - x) 68843 with h | h
-    · left; exact_mod_cast h
-    · right; exact_mod_cast (show (68844 : ℤ) ≤ J - x by omega)
+    exact_mod_cast (by omega : J - x ≤ 68843 ∨ 68844 ≤ J - x)
   rw [belasting_tweede_schijf (by norm_num),
     belasting_eerste_schijf (x := (J : ℚ) - 68844) (by linarith) (by linarith)]
   refine ⟨by norm_num [pct]; ring, ?_⟩
@@ -444,8 +390,7 @@ theorem goedkoopste_verdeling_hele_euro {J x : ℤ} (hJ1 : 68844 ≤ J) (hJ2 : J
   rcases hx with hx | hx <;> rcases hy with hy | hy <;>
     split_ifs <;> norm_num [pct] at * <;> linarith
 
-/-- Partners can always pay exactly what they would pay as two singles: each takes their own
-income.
+/-- Partners never need to pay more box 2 tax than two singles: each can take his own income.
 For `u, v ≥ 0` there is `0 ≤ a ≤ 1` with `T(a · (u + v)) + T((1 − a) · (u + v)) = T u + T v`
 (art. 2.17 lid 2: «in de onderlinge verhouding die zij daarvoor ieder jaar [...] kiezen»). -/
 theorem partners_als_alleenstaanden {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
@@ -460,9 +405,9 @@ theorem partners_als_alleenstaanden {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     rw [belastingPartners_deel _ _ h.ne']
     simp
 
-/-- FINDING: a couple can pay less box 2 tax than two singles exactly when their joint income is
-above € 68.843 and at least one of them is at or below it. When both are at or below it, the
-saving is less than € 0,535 (`verdeling_infimum`) and comes only from kolom III.
+/-- A couple can pay less box 2 tax than two singles exactly when their joint income is above
+€ 68.843 and at least one of them has € 68.843 or less. When both have € 68.843 or less, the saving
+is less than € 0,535 and comes only from the drop in the table.
 For `u, v ≥ 0`: some split `0 ≤ a ≤ 1` has `T(a · (u + v)) + T((1 − a) · (u + v)) < T u + T v`
 exactly when `68.843 < u + v` and (`u ≤ 68.843` or `v ≤ 68.843`) (art. 2.12, 2.17 lid 2). -/
 theorem partners_goedkoper_iff {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
@@ -477,12 +422,8 @@ theorem partners_goedkoper_iff {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     generalize a * (u + v) = x at *
     rw [belasting_lineair hx0, belasting_lineair (by linarith), belasting_lineair hu,
       belasting_lineair hv] at h
-    by_contra hc
-    rcases not_and_or.mp hc with hc | hc
-    · split_ifs at h <;> norm_num [pct] at h <;> linarith
-    · rw [not_or, not_le, not_le] at hc
-      obtain ⟨hc1, hc2⟩ := hc
-      split_ifs at h <;> norm_num [pct] at h <;> linarith
+    unfold pct at h
+    grind
   · rintro ⟨hJ, h⟩
     have hJ0 : (0 : ℚ) < u + v := by linarith
     have key : ∀ x, 0 ≤ x → x ≤ u + v →
@@ -516,49 +457,34 @@ theorem partners_goedkoper_iff {u v : Euro} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     · exfalso
       rcases h with h | h <;> linarith
 
-/-- FINDING: the equal split, which applies when partners choose none, can cost a couple more than
-two singles, by less than € 0,535; e.g. € 68.844 and nil pay € 0,47 more.
+/-- The equal split, which applies when partners choose none, can cost a couple a little more than
+two singles pay, by less than € 0,535. With incomes of € 68.844 and nil it is € 0,47.
 For `0 ≤ v ≤ u`: `T u + T v < 2 · T((u + v)/2)` exactly when `68.843 < u < 68.843 + 107/13` and
-`u + v ≤ 137.686` (art. 2.12, 2.17 lid 3). -/
+`u + v ≤ 137.686`; 107/13 is 0,535 / 6,5%, about 8,23 (art. 2.12, 2.17 lid 3). -/
 theorem gelijke_verdeling_duurder_iff {u v : Euro} (hv : 0 ≤ v) (hvu : v ≤ u) :
     belastingAanmerkelijkBelang p2026 u + belastingAanmerkelijkBelang p2026 v <
         belastingPartners aandeelZonderKeuze (u + v) ↔
       68843 < u ∧ u < 68843 + 107 / 13 ∧ u + v ≤ 2 * 68843 := by
-  rw [belastingPartners_gelijk]
-  rcases le_or_gt u 68843 with hu | hu
-  · rw [belasting_eerste_schijf (by linarith) hu, belasting_eerste_schijf hv (by linarith),
-      belasting_eerste_schijf (by linarith) (by linarith)]
-    unfold pct
-    exact ⟨fun h => by exfalso; linarith, fun h => by exfalso; linarith [h.1]⟩
-  · rw [belasting_tweede_schijf hu]
-    rcases le_or_gt v 68843 with hv' | hv'
-    · rw [belasting_eerste_schijf hv hv']
-      rcases le_or_gt (u + v) (2 * 68843) with hJ | hJ
-      · rw [belasting_eerste_schijf (by linarith) (by linarith)]
-        unfold pct
-        exact ⟨fun h => ⟨hu, by linarith, hJ⟩, fun h => by linarith [h.2.1]⟩
-      · rw [belasting_tweede_schijf (by linarith)]
-        unfold pct
-        exact ⟨fun h => by exfalso; linarith, fun h => by exfalso; linarith [h.2.2]⟩
-    · rw [belasting_tweede_schijf hv', belasting_tweede_schijf (by linarith)]
-      unfold pct
-      exact ⟨fun h => by exfalso; linarith, fun h => by exfalso; linarith [h.2.2]⟩
+  rw [belastingPartners_gelijk, belasting_lineair (hv.trans hvu), belasting_lineair hv,
+    belasting_lineair (by linarith)]
+  unfold pct
+  grind
 
-/-- The example behind `gelijke_verdeling_duurder_iff`: € 68.844 and nil pay € 16.866,31 as
-singles and € 16.866,78 with the equal split (art. 2.12, 2.17 lid 3). -/
+/-- Two people with box 2 incomes of € 68.844 and nil pay € 16.866,31 together as singles, and
+€ 16.866,78 as partners with the equal split (art. 2.12, 2.17 lid 3). -/
 theorem gelijke_verdeling_duurder_voorbeeld :
     belastingAanmerkelijkBelang p2026 68844 + belastingAanmerkelijkBelang p2026 0 = 16866.31 ∧
       belastingPartners aandeelZonderKeuze (68844 + 0) = 16866.78 := by
   decide +kernel
 
-/-! ## The 5% line between box 2 and box 3 -/
+/-! ## 3. The 5% line between box 2 and box 3 -/
 
-/-- One share more moves the whole holding from box 3 to box 2. A company has 1.000 shares, each
-worth € 2.000 on 1 January 2026, paying € 100 dividend in 2026 and not changing in value; the
-holder has nothing else, and no partner or relative has an aanmerkelijk belang in it. With 49
-shares (4,9%) the holding is box 3 and costs € 834,6888: 36% of the forfait of € 2.318,58, because
-the actual return of € 4.900 is higher. With 50 shares (5%) it is box 2 and the € 5.000 dividend
-costs € 1.225, so € 390,3112 more.
+/-- One share more can move the whole holding from box 3 to box 2, and cost € 390,31 more tax in the
+year. The example: a company has 1.000 shares, each worth € 2.000 on 1 January 2026 and paying € 100
+dividend in 2026, with no change in value. The holder has nothing else, and no partner or relative
+with an aanmerkelijk belang in it. With 49 shares (4,9%) the holding is box 3 and costs € 834,6888:
+36% of the deemed return of € 2.318,58, because the actual return of € 4.900 is higher. With 50
+shares (5%) it is box 2, and the € 5.000 dividend costs € 1.225.
 Art. 4.6 a, 2.14 lid 2, 2.12, 5.2, 5.25, 2.13; box 3 with `Box3.p2026Wettekst` (only the 6%,
 € 59.357 and 36% matter here). -/
 theorem vijftigste_aandeel :
@@ -579,12 +505,11 @@ theorem vijftigste_aandeel :
     fun h => absurd ((vijf_procent_grens 49 1000 0 (by norm_num)).mp h) (by norm_num [pct]), ?_⟩
   decide +kernel
 
-/-- On the box 3 forfait, every extra euro of overige bezittingen above the heffingvrij vermogen
-costs 2,16 cents a year, whatever it earns; only the tegenbewijsregeling can lower that, when the
-actual return on all box 3 wealth is below the forfait.
-For `O ≥ 59.357` and `S ≥ 0` (no bank balances, no debts): box 3 tax on `O + S` minus box 3 tax
-on `O` is `2,16% · S` = 36% · 6% · S (art. 2.13, 5.2, 5.5; the tegenbewijsregeling of art. 5.25
-is not applied). -/
+/-- Above the heffingvrij vermogen every extra euro of investments in box 3 costs 2,16 cents of tax
+a year, whatever it earns. Only the tegenbewijsregeling can lower that, when the actual return on
+all box 3 wealth is below the deemed one. For `O ≥ 59.357` and `S ≥ 0` (no bank balances, no debts):
+box 3 tax on `O + S` minus box 3 tax on `O` is `2,16% · S` = 36% · 6% · S (art. 2.13, 5.2, 5.5; the
+tegenbewijsregeling of art. 5.25 is not applied). -/
 theorem box3_kost_van_beleggingen {O S : Euro} (hO : 59357 ≤ O) (hS : 0 ≤ S) :
     Box3.belastingBox3 Box3.p2026Wettekst
         (Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, O + S, 0⟩) -
@@ -594,9 +519,9 @@ theorem box3_kost_van_beleggingen {O S : Euro} (hO : 59357 ≤ O) (hS : 0 ≤ S)
   simp only [Box3.belastingBox3, Box3.p2026Wettekst, pct]
   ring
 
-/-- Against the box 3 forfait, a holding that pays a dividend of more than about 8,82% of its value
-costs more tax that year in box 2; below that, box 2 is cheaper (it taxes value growth only at a
-real or deemed sale).
+/-- A holding that pays a dividend of more than about 8,82% of its value costs more tax that year in
+box 2 than on the deemed return of box 3. Below that box 2 is cheaper; it taxes growth in value only
+at a sale.
 For a holding worth `S ≥ 0` paying dividend `0 ≤ D ≤ 68.843`, held by someone whose other box 3
 wealth is overige bezittingen `O ≥ 59.357` and who has no other box 2 income:
 `T D + box3(O) − box3(O + S) = 24,5% · D − 2,16% · S`, so box 2 costs more exactly when
@@ -622,8 +547,8 @@ theorem box2_of_box3_dividendgrens {D S O : Euro} (hD0 : 0 ≤ D) (hD : D ≤ 68
   · unfold pct at h3 ⊢
     constructor <;> intro h <;> linarith
 
-/-- Growth from before a holding became a substantial interest (e.g. reached 5%) is not taxed in
-box 2: the holding enters box 2 at its market value then.
+/-- Growth from before a holding reached 5% is not taxed in box 2: the shares enter box 2 at their
+market value on that day.
 For a lot `k` of shares that becomes box 2 when worth `waarde` and is later sold for
 `verkoopprijs` (no costs): the gain is `verkoopprijs − waarde`, whatever was paid for it
 (art. 4.23, 4.19 lid 1, 4.21 lid 2). -/
@@ -634,9 +559,9 @@ theorem groei_voor_aanmerkelijk_belang_onbelast (k : Pakket) (waarde verkoopprij
       verkoopprijs - waarde := by
   simp [vervreemdingsvoordeel, Pakket.verkrijgingsprijsVan, Pakket.naarAanmerkelijkBelang, h]
 
-/-! ## Losses (afdeling 4.10) -/
+/-! ## 4. Losses (afdeling 4.10) -/
 
-/-- A loss whose term has passed is lost for set-off: it reduces nothing.
+/-- A loss whose term has passed no longer lowers the income of any year.
 If every loss `v` held has `v.jaar + termijnVoorwaarts v.jaar` before the year, then for income
 `≥ 0` nothing is set off and the belastbaar inkomen is the whole income (art. 4.49 lid 1, 4.1).
 The losses stay on the list, where only the belastingkorting of art. 4.53 can still use them. -/
@@ -648,7 +573,7 @@ theorem verlopen_verlies_vervalt (s : Verliesstand) {inkomen : Euro} (h0 : 0 ≤
   have := verrekenMetVerliezen_verlopen (s.jaar + 1) s.verliezen inkomen h
   simp [verrekenJaar, h0, this, Jaarverrekening.verrekend, som, belastbaarInkomen]
 
-/-- A 2019 loss can no longer reduce 2026 income, a 2020 loss can.
+/-- A box 2 loss of 2019 can no longer lower the income of 2026; one of 2020 still can.
 With 2026 income of € 10.000 and an unused loss of € 10.000: from 2019 (term ended 2025) the
 2026 tax is € 2.450, from 2020 (term ends 2026) it is nil (art. 4.49 lid 1, 4.1, 2.12). -/
 theorem verlies_2019_vervallen_2020_niet :
@@ -660,21 +585,22 @@ theorem verlies_2019_vervallen_2020_niet :
       0 := by
   decide +kernel
 
-/-- FINDING: a 2018 loss outlives a 2019 loss by two years.
-Losses of 2018 and earlier keep nine years (to 2027), later ones six (a 2019 loss to 2025): in
-2027 a 2018 loss still sets off € 10.000, in 2026 a 2019 loss sets off nothing (art. 4.49 lid 1;
-the nine years rest on the MvT, Kamerstuk 35 026, nr. 3, model choice `termijnVoorwaarts`). -/
+/-- An older loss can outlive a younger one: a loss of 2018 can be used until 2027, one of 2019 only
+until 2025. In 2027 a loss of 2018 still takes € 10.000 off the income; in 2026 one of 2019 takes
+off nothing. Losses of 2018 and earlier keep nine years, later ones six. The nine years rest on the
+memorie van toelichting (Kamerstuk 35 026, nr. 3), a model choice explained at `termijnVoorwaarts`
+(art. 4.49 lid 1). -/
 theorem verlies_2018_overleeft_verlies_2019 :
     2018 + termijnVoorwaarts 2018 = 2027 ∧ 2019 + termijnVoorwaarts 2019 = 2025 ∧
       (verrekenJaar ⟨2026, 0, [⟨2018, 10000⟩]⟩ 10000).verrekend = 10000 ∧
       (verrekenJaar ⟨2025, 0, [⟨2019, 10000⟩]⟩ 10000).verrekend = 0 := by
   decide +kernel
 
-/-- The order of set-off decides whether a loss expires. Losses of € 10.000 from 2017 and 2019,
-income of € 10.000 in 2025 and in 2026: in the order of Belastingplan 2019 art. XXXVI (2019
-first) both are used; oldest first, the 2019 loss would expire after 2025 and 2026 would pay
-€ 2.450 (art. 4.49 lid 1 and 3, art. XXXVI, 2.12). The 2017 loss reaches 2026 only with the nine
-years of `termijnVoorwaarts` (model choice, MvT). -/
+/-- The order in which losses are used decides whether one expires. Take losses of € 10.000 from
+2017 and from 2019, and an income of € 10.000 in 2025 and in 2026. The law uses the loss of 2019
+first (Belastingplan 2019 art. XXXVI), and then both are used. Oldest first, the loss of 2019 would
+expire after 2025 and 2026 would cost € 2.450 (art. 4.49 lid 1 and 3, 2.12). The loss of 2017
+reaches 2026 only with the nine years of `termijnVoorwaarts`, a model choice. -/
 theorem volgorde_bepaalt_wat_vervalt :
     voegVerliesToe ⟨2019, 10000⟩ [⟨2017, 10000⟩] = [⟨2019, 10000⟩, ⟨2017, 10000⟩] ∧
       (verrekenJaren ⟨2024, 0, [⟨2019, 10000⟩, ⟨2017, 10000⟩]⟩ [10000, 10000]).map
@@ -686,16 +612,16 @@ theorem volgorde_bepaalt_wat_vervalt :
             10000).verrekend) = 2450 := by
   decide +kernel
 
-/-- A loss goes back one year only: what it takes back is at most the belastbaar inkomen of the
-year just before, whatever earlier years earned.
-For income `x₁ ≥ 0` in one year and a loss `x₂ < 0` the next: the carry-back is
-`min (−x₂) (x₁ − losses set off in that year)` (art. 4.49 lid 1, 4.1). -/
+/-- A loss goes back one year only: it can lower the income of the year just before, as far as that
+is not yet used up, and no income of earlier years. For income `x₁ ≥ 0` in one year and a loss `x₂ <
+0` the next: the carry-back is `min (−x₂) (x₁ − losses set off in that year)` (art. 4.49 lid 1,
+4.1). -/
 theorem verlies_een_jaar_terug (s : Verliesstand) {x₁ x₂ : Euro} (h1 : 0 ≤ x₁) (h2 : x₂ < 0) :
     (verrekenJaar (verrekenJaar s x₁).stand x₂).achterwaarts =
       min (-x₂) (belastbaarInkomen x₁ (verrekenJaar s x₁).verrekend) := by
   simp [verrekenJaar, h1, not_le.mpr h2, belastbaarInkomen, Jaarverrekening.verrekend]
 
-/-- A loss right after another loss year cannot go back at all.
+/-- A loss in the year after another loss year cannot go back at all.
 For `x₁ < 0` and `x₂ < 0` in two consecutive years: the carry-back of the second is nil
 (art. 4.49 lid 1). -/
 theorem tweede_verliesjaar_niet_terug (s : Verliesstand) {x₁ x₂ : Euro} (h1 : x₁ < 0)
@@ -704,10 +630,9 @@ theorem tweede_verliesjaar_niet_terug (s : Verliesstand) {x₁ x₂ : Euro} (h1 
   simp only [verrekenJaar, not_le.mpr h1, not_le.mpr h2, ↓reduceIte]
   exact min_eq_right (by linarith)
 
-/-- The belastingkorting for a leftover loss is gone if the conversion comes more than nine years
-after the loss.
-The last year of use is at most loss year + 9, and it falls before the year of conversion
-exactly when the conversion is later than loss year + 9 (art. 4.53 lid 4). -/
+/-- Someone who converts a leftover loss into the belastingkorting more than nine years after the
+loss gets nothing for it. The last year of use is at most loss year + 9, and it falls before the
+year of conversion exactly when the conversion is later than loss year + 9 (art. 4.53 lid 4). -/
 theorem belastingkorting_termijn (omzettingsjaar verliesjaar : ℕ) :
     laatsteJaarBelastingkorting omzettingsjaar verliesjaar ≤ verliesjaar + 9 ∧
       (laatsteJaarBelastingkorting omzettingsjaar verliesjaar < omzettingsjaar ↔
@@ -715,8 +640,9 @@ theorem belastingkorting_termijn (omzettingsjaar verliesjaar : ℕ) :
   unfold laatsteJaarBelastingkorting
   omega
 
-/-- A loss set off against box 2 income above € 68.843 saves 31%; turned into the belastingkorting
-in 2026 it is at most 24,5% of the loss, the same as set off against income up to € 68.843.
+/-- A loss is worth more against a high box 2 income than as a belastingkorting: it saves 31% of the
+loss when the income stays above € 68.843, and the belastingkorting of 2026 is 24,5% of it, the same
+as against income up to € 68.843.
 For a loss `L ≥ 0` and income `x` with `x − L > 68.843`: `T x − T(x − L) = 31% · L`, and the
 belastingkorting is `24,5% · L` (art. 2.12, 4.49, 4.53 lid 2; first bracket:
 `marginaal_tarief_eerste_schijf`). The korting reduces only box 1 tax (art. 2.11a), so it is worth

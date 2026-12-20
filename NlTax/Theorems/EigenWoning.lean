@@ -3,69 +3,78 @@ import NlTax.Inkomstenbelasting
 /-!
 # Theorems: the own home in box 1 (tax year 2026)
 
-Results about `NlTax.Box1.EigenWoning`, `NlTax.Box1.Tarief`, `NlTax.Heffingskortingen` and
-`NlTax.Inkomstenbelasting`, with the 2026 parameter sets:
-1. the eigenwoningforfait (art. 3.112 lid 1): where it jumps, by exactly how much, where it is
-   continuous, and that it never falls when the WOZ value rises;
-2. the Hillen deduction (art. 3.123a): what is left of the forfait, and what an extra euro of
-   deductible interest saves in tax in each part of the box 1 table, with two findings where extra
-   interest raises the tax (at 78.426 and 38.883), because kolom III of art. 2.10 lid 1 is printed
-   a little below the exact amount;
-3. the repayment test (art. 3.119c lid 1): its curve, the zero-rate choice, the linear schedule,
-   and a finding on the decree of 24 January 2025;
-4. the room-letting amount test (art. 3.114 lid 1).
+Results about `NlTax.Box1.EigenWoning`, alone and in the whole assessment
+(`NlTax.Inkomstenbelasting.verschuldigd`).
 
-Left out:
-* partners, letting and part years: in section 2 one owner of one main home, with the costs `k`
-  both paid in the year (art. 3.110) and allocated to it (art. 3.123a lid 4).
+In this file
+1. The eigenwoningforfait (art. 3.112 lid 1): where it jumps and by how much. It never falls when
+   the home is worth more.
+2. What an extra euro of mortgage interest saves, for costs below and above the forfait, and two
+   places where it raises the tax (art. 3.123a, 2.10).
+3. The repayment curve (art. 3.119c lid 1), and a decree whose rounded figure lies above it.
+4. The limit for renting out a room (art. 3.114 lid 1).
 
-Open legal questions: those of `NlTax.Box1.EigenWoning`. Section 3 rests on two of them, the zero
-rate and the monthly rate as annual rate / 12. All amounts are exact.
+Left out
+* In section 2: partners, letting and part of a year. It is about an employee with one main home,
+  whose costs are paid in the year they belong to.
+
+Open legal questions: those of `NlTax.Box1.EigenWoning`. Section 3 rests on two of them, the curve
+at a zero rate and the monthly rate as one twelfth of the yearly rate.
+
+All amounts are exact.
 -/
 
 namespace NlTax.Theorems.EigenWoning
 
 open NlTax NlTax.EigenWoning Filter Topology Set
+open NlTax.Inkomstenbelasting (verschuldigd belastbaarInkomenWerkEnWoning jaar2025 jaar2026)
 
-/-! ## Helpers
+/-! ## The example taxpayer of section 2 -/
 
-The rows of the forfait table, two facts about continuity, the closed form of what an employee with
-an own home owes, and the box 1 levy and credits in the income ranges the results use. -/
+/-- An employee who owns a home: wage `x`, WOZ value `woz`, and `k` of deductible costs such as
+mortgage interest. Everything else is at its default: under the AOW age, no partner, no box 2 and no
+wealth in box 3. -/
+@[modelkeuze "voorbeeldprofiel: werknemer met een eigen woning"]
+abbrev huiseigenaar (x woz k : Euro) : Inkomstenbelasting.Aangifte :=
+  { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) }
 
-/-- Row 1 of art. 3.112 lid 1 (2026): up to € 12.500 the forfait is nil. -/
+/-! ## Helpers -/
+
+/-! ### The rows of the forfait table, and continuity -/
+
+/-- Up to € 12.500 the 2026 forfait is nil. -/
 lemma forfait_row0 (w : Euro) (h : w ≤ 12500) : eigenwoningforfait p2026 w = 0 := by
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Row 2 (2026): 0,10% of the whole value. -/
+/-- The 0,10% row of 2026. -/
 lemma forfait_row1 (w : Euro) (h1 : 12500 < w) (h2 : w ≤ 25000) :
     eigenwoningforfait p2026 w = pct 0.10 * w := by
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Row 3 (2026): 0,20% of the whole value. -/
+/-- The 0,20% row of 2026. -/
 lemma forfait_row2 (w : Euro) (h1 : 25000 < w) (h2 : w ≤ 50000) :
     eigenwoningforfait p2026 w = pct 0.20 * w := by
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Row 4 (2026): 0,25% of the whole value. -/
+/-- The 0,25% row of 2026. -/
 lemma forfait_row3 (w : Euro) (h1 : 50000 < w) (h2 : w ≤ 75000) :
     eigenwoningforfait p2026 w = pct 0.25 * w := by
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Row 5 (2026): 0,35% of the whole value. -/
+/-- The 0,35% row of 2026. -/
 lemma forfait_row4 (w : Euro) (h1 : 75000 < w) (h2 : w ≤ 1350000) :
     eigenwoningforfait p2026 w = pct 0.35 * w := by
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- Top row (2026): € 4.725 plus 2,35% of the part above € 1.350.000. -/
+/-- The top row of 2026: € 4.725 plus 2,35% of the part above € 1.350.000. -/
 lemma forfait_row5 (w : Euro) (h : 1350000 < w) :
     eigenwoningforfait p2026 w = 4725 + pct 2.35 * (w - 1350000) := by
-  have hm : voorZoverMeerDan w 1350000 = w - 1350000 := by
-    unfold voorZoverMeerDan; exact max_eq_right (by linarith)
+  have hm : voorZoverMeerDan w 1350000 = w - 1350000 := max_eq_right (by linarith)
   unfold eigenwoningforfait
   split_ifs <;> norm_num [p2026, pct, hm] at * <;> linarith
 
@@ -90,49 +99,37 @@ lemma continuousAt_of_eqOn_Ioo (f g : ℚ → ℚ) (a b w : ℚ) (ha : a < w) (h
   filter_upwards [Ioo_mem_nhds ha hb] with y hy
   exact (h y hy.1 hy.2).symm
 
-/-- An employee who owns a home: wage `x` (also the arbeidsinkomen), WOZ value `woz`, and `k` of
-deductible costs such as mortgage interest. Everything else is at its default (no partner, no box 2,
-no box 3 wealth, under AOW age). -/
-@[modelkeuze "voorbeeldprofiel: werknemer met een eigen woning"]
-abbrev huiseigenaar (x woz k : Euro) : Inkomstenbelasting.Aangifte :=
-  { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, eigenWoning := some (woz, k) }
+/-! ### What the example taxpayer owes -/
 
-/-- For an employee with wage `x` (also the arbeidsinkomen) and one main home with WOZ value `woz`
-and costs `k`, the belastbaar inkomen uit werk en woning is the wage plus the own-home balance. -/
+/-- The belastbaar inkomen uit werk en woning of this employee: the wage plus what the home adds. -/
 lemma belastbaar_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) :
-    Inkomstenbelasting.belastbaarInkomenWerkEnWoning j
-        (huiseigenaar x woz k) =
+    belastbaarInkomenWerkEnWoning j (huiseigenaar x woz k) =
       x + saldoEigenWoning j.eigenWoning woz k := by
-  simp [Inkomstenbelasting.belastbaarInkomenWerkEnWoning, Inkomstenbelasting.inkomenWerkEnWoning,
+  simp [belastbaarInkomenWerkEnWoning, Inkomstenbelasting.inkomenWerkEnWoning,
     Inkomstenbelasting.persoonsgebondenAftrekBox1, Inkomstenbelasting.saldoEigenWoning]
 
-/-- What that employee owes, in closed form: the box 1 levy with the correction of art. 2.10 lid 2
-on the costs `k`, minus the algemene heffingskorting on the belastbaar inkomen and the
-arbeidskorting on the wage, never below nil (art. 2.7, 8.8). The hypotheses hold for 2025 and
-2026 (no zero denominator in the credit split, no box 3 income from zero wealth). -/
+/-- What this employee owes: the box 1 levy (tax, the correction of art. 2.10 lid 2 on the costs
+`k`, and premium) minus the algemene heffingskorting and the arbeidskorting, and never below nil.
+The conditions on the year hold for 2025 and 2026. -/
 lemma verschuldigd_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) (hk : 0 ≤ k)
     (hG : Heffingskortingen.gecombineerdHeffingspercentage j.kortingen ≠ 0)
     (hG' : Heffingskortingen.gecombineerdHeffingspercentage j.kortingen - j.kortingen.premieAow ≠ 0)
     (h3 : Box3.belastbaarInkomenSparenEnBeleggen (Box3.voordeelUitSparenEnBeleggen j.box3 ⟨0, 0, 0⟩)
       none 0 = 0) :
-    Inkomstenbelasting.verschuldigd j
-        (huiseigenaar x woz k) =
+    verschuldigd j (huiseigenaar x woz k) =
       max 0 (Box1.gecombineerdeHeffingBox1 j.box1 .onder false
           (x + saldoEigenWoning j.eigenWoning woz k) k -
         (Heffingskortingen.algemeneHeffingskorting j.kortingen
             (x + saldoEigenWoning j.eigenWoning woz k) +
           Heffingskortingen.arbeidskorting j.kortingen x)) := by
-  have hpga : Inkomstenbelasting.persoonsgebondenAftrekBox1 j
-      (huiseigenaar x woz k) = 0 := by
+  have hpga : Inkomstenbelasting.persoonsgebondenAftrekBox1 j (huiseigenaar x woz k) = 0 := by
     simp [Inkomstenbelasting.persoonsgebondenAftrekBox1]
   have hy := belastbaar_werknemer j x woz k
-  have hb3 : Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen j
-      (huiseigenaar x woz k) = 0 := by
+  have hb3 : Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen j (huiseigenaar x woz k) = 0 := by
     unfold Inkomstenbelasting.belastbaarInkomenSparenEnBeleggen
       Inkomstenbelasting.voordeelSparenEnBeleggen
     rw [hpga]; simpa using h3
-  have hv : Inkomstenbelasting.verzamelinkomen j
-      (huiseigenaar x woz k) =
+  have hv : Inkomstenbelasting.verzamelinkomen j (huiseigenaar x woz k) =
       x + saldoEigenWoning j.eigenWoning woz k := by
     unfold Inkomstenbelasting.verzamelinkomen
     rw [hb3]
@@ -155,112 +152,123 @@ lemma verschuldigd_werknemer (j : Inkomstenbelasting.Jaar) (x woz k : Euro) (hk 
     Heffingskortingen.ouderenkortingGeldt, Heffingskortingen.alleenstaandeOuderenkorting,
     Heffingskortingen.kortingGroeneBeleggingen, Inkomstenbelasting.aowPositie]
 
+/-- The arbeidskorting is never more than its maximum (art. 8.11 lid 2 c). -/
+lemma arbeidskorting_le_maximum (p : Heffingskortingen.Parameters) (hM : 0 ≤ p.akMaximumC)
+    (hp : 0 ≤ p.akAfbouwpercentage) (x : Euro) :
+    Heffingskortingen.arbeidskorting p x ≤ p.akMaximumC :=
+  max_le hM ((sub_le_self _ (mul_nonneg hp (le_max_left _ _))).trans (min_le_right _ _))
+
 /-- `belastbaar_werknemer` for 2026. -/
 lemma belastbaar_werknemer_2026 (x woz k : Euro) :
-    Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) =
+    belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) =
       x + saldoEigenWoning p2026 woz k :=
-  belastbaar_werknemer Inkomstenbelasting.jaar2026 x woz k
+  belastbaar_werknemer jaar2026 x woz k
 
-/-- `verschuldigd_werknemer` for 2026. -/
-lemma verschuldigd_werknemer_2026 (x woz k : Euro) (hk : 0 ≤ k) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) =
-      max 0 (Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false
-          (x + saldoEigenWoning p2026 woz k) k -
-        (Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026
-            (x + saldoEigenWoning p2026 woz k) +
-          Heffingskortingen.arbeidskorting Heffingskortingen.p2026 x)) :=
-  verschuldigd_werknemer Inkomstenbelasting.jaar2026 x woz k hk (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
+/-- What the employee owes in 2026, given what the home adds (`s`), the box 1 levy (`H`) and the
+algemene heffingskorting (`A`), when the levy is at least the largest possible credits. -/
+lemma verschuldigd_werknemer_2026 (x woz : Euro) {k s H A : Euro} (hk : 0 ≤ k)
+    (hs : saldoEigenWoning p2026 woz k = s)
+    (hH : Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false (x + s) k = H)
+    (hA : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 (x + s) = A)
+    (h : A + 5685 ≤ H) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) =
+      H - (A + Heffingskortingen.arbeidskorting Heffingskortingen.p2026 x) := by
+  have hak : Heffingskortingen.arbeidskorting Heffingskortingen.p2026 x ≤ 5685 :=
+    arbeidskorting_le_maximum _ (by decide +kernel) (by decide +kernel) x
+  subst hs hH hA
+  exact (verschuldigd_werknemer jaar2026 x woz k hk (by decide +kernel) (by decide +kernel)
+    (by decide +kernel)).trans
+      (max_eq_right (sub_nonneg.mpr ((add_le_add le_rfl hak).trans h)))
 
-/-- The 2026 box 1 levy under the AOW age above 78.426: 18.001 + 49,50% of the excess, plus 11,94%
-of all costs (art. 2.10 lid 2) and the maximum premium of 27,65% × 38.883. -/
+/-- The same for 2025. -/
+lemma verschuldigd_werknemer_2025 (x woz : Euro) {k s H A : Euro} (hk : 0 ≤ k)
+    (hs : saldoEigenWoning p2025 woz k = s)
+    (hH : Box1.gecombineerdeHeffingBox1 Box1.jaar2025 .onder false (x + s) k = H)
+    (hA : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2025 (x + s) = A)
+    (h : A + 5599 ≤ H) :
+    verschuldigd jaar2025 (huiseigenaar x woz k) =
+      H - (A + Heffingskortingen.arbeidskorting Heffingskortingen.p2025 x) := by
+  have hak : Heffingskortingen.arbeidskorting Heffingskortingen.p2025 x ≤ 5599 :=
+    arbeidskorting_le_maximum _ (by decide +kernel) (by decide +kernel) x
+  subst hs hH hA
+  exact (verschuldigd_werknemer jaar2025 x woz k hk (by decide +kernel) (by decide +kernel)
+    (by decide +kernel)).trans
+      (max_eq_right (sub_nonneg.mpr ((add_le_add le_rfl hak).trans h)))
+
+/-! ### The box 1 levy under the AOW age, by income range
+
+`y` is the belastbaar inkomen and `g` the home costs that art. 2.10 lid 2 corrects. Each lemma gives
+the tax of art. 2.10 lid 1, the correction of lid 2 and the premium, at most 27,65% of € 38.883. -/
+
+/-- Writes out the levy and compares it with the claim in every row of the table. -/
+local macro "levy_by_row" : tactic => `(tactic| (
+  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
+    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
+    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
+    min_def]
+  norm_num [Box1.jaar2026, Box1.tarief2026, Box1.premies2026, Box1.jaar2025, Box1.tarief2025,
+    Box1.premies2025, pct]
+  split_ifs <;> linarith))
+
+/-- 2026, income above 78.426: all costs are corrected by 11,94%. -/
 lemma heffing2026_top (y g : Euro) (hy : 78426 < y) (hg : 0 ≤ g) :
     Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false y g =
       18001 + pct 49.50 * (y - 78426) + pct 11.94 * g + pct 27.65 * 38883 := by
-  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
-    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
-    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
-    min_def]
-  norm_num [Box1.jaar2026, Box1.tarief2026, Box1.premies2026, pct]
-  split_ifs <;> linarith
+  levy_by_row
 
-/-- The 2026 levy in the second row when income plus costs stay at or below 78.426, so that
-art. 2.10 lid 2 adds nothing. -/
+/-- 2026, income above 38.883, and income plus costs at most 78.426: no correction. -/
 lemma heffing2026_middle (y g : Euro) (hy : 38883 < y) (hyg : y + g ≤ 78426) (hg : 0 ≤ g) :
     Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false y g =
       3149 + pct 37.56 * (y - 38883) + pct 27.65 * 38883 := by
-  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
-    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
-    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
-    min_def]
-  norm_num [Box1.jaar2026, Box1.tarief2026, Box1.premies2026, pct]
-  split_ifs <;> linarith
+  levy_by_row
 
-/-- The 2026 levy in the second row when income plus costs reach 78.426: art. 2.10 lid 2 adds
-11,94% of the excess. -/
+/-- 2026, income from 38.883 to 78.426, and income plus costs above 78.426: the part above it is
+corrected by 11,94%. -/
 lemma heffing2026_middle_capped (y g : Euro) (hy : 38883 < y) (hy2 : y ≤ 78426)
     (hyg : 78426 ≤ y + g) :
     Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false y g =
       3149 + pct 37.56 * (y - 38883) + pct 11.94 * (y + g - 78426) + pct 27.65 * 38883 := by
-  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
-    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
-    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
-    min_def]
-  norm_num [Box1.jaar2026, Box1.tarief2026, Box1.premies2026, pct]
-  split_ifs <;> linarith
+  levy_by_row
 
-/-- The 2026 levy in the first row (8,10% tax plus 27,65% premium) when income plus costs stay at
-or below 78.426. -/
+/-- 2026, income up to 38.883, and income plus costs at most 78.426. -/
 lemma heffing2026_first (y g : Euro) (hy : 0 < y) (hy2 : y ≤ 38883) (hyg : y + g ≤ 78426)
     (hg : 0 ≤ g) :
-    Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false y g = pct 8.10 * y + pct 27.65 * y := by
-  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
-    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
-    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
-    min_def]
-  norm_num [Box1.jaar2026, Box1.tarief2026, Box1.premies2026, pct]
-  split_ifs <;> linarith
+    Box1.gecombineerdeHeffingBox1 Box1.jaar2026 .onder false y g =
+      pct 8.10 * y + pct 27.65 * y := by
+  levy_by_row
 
-/-- The 2025 levy in the top row (correction 12,02%, premium 27,65% of at most 38.441). -/
+/-- 2025, income above 76.817: the correction is 12,02% and the premium is capped at 38.441. -/
 lemma heffing2025_top (y g : Euro) (hy : 76817 < y) (hg : 0 ≤ g) :
     Box1.gecombineerdeHeffingBox1 Box1.jaar2025 .onder false y g =
       17523 + pct 49.50 * (y - 76817) + pct 12.02 * g + pct 27.65 * 38441 := by
-  simp only [Box1.gecombineerdeHeffingBox1, Box1.belastingBox1, Box1.belastingWerkEnWoning,
-    Box1.tariefsaanpassing, Box1.premieVolksverzekeringen, Box1.premieInkomen,
-    Box1.maximumPremieInkomen, Box1.premiepercentage, Box1.tabel, voorZoverMeerDan, max_def,
-    min_def]
-  norm_num [Box1.jaar2025, Box1.tarief2025, Box1.premies2025, pct]
-  split_ifs <;> linarith
+  levy_by_row
 
-/-- The 2026 algemene heffingskorting is nil from a verzamelinkomen of 78.424 (art. 8.10). -/
-lemma ahk2026_zero (v : Euro) (h : 78424 ≤ v) :
-    Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v = 0 := by
-  have e : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v =
+/-! ### The algemene heffingskorting by income range (art. 8.10) -/
+
+private lemma ahk2026_eq (v : Euro) :
+    Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v =
       max 0 (3115 - pct 6.398 * max 0 (v - 29736)) := rfl
-  rw [e, max_eq_right (by linarith : (0 : ℚ) ≤ v - 29736)]
-  exact max_eq_left (by norm_num [pct]; linarith)
 
-/-- Between 29.736 and 78.423 the 2026 algemene heffingskorting falls by 6,398% of the income
-above 29.736 (art. 8.10). -/
+/-- 2026, up to 29.736: the full € 3.115. -/
+lemma ahk2026_full (v : Euro) (h : v ≤ 29736) :
+    Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v = 3115 := by
+  rw [ahk2026_eq, max_eq_left (by linarith : v - 29736 ≤ (0 : ℚ))]
+  norm_num
+
+/-- 2026, from 29.736 to 78.423: 6,398% less of every euro above 29.736. -/
 lemma ahk2026_phaseout (v : Euro) (h1 : 29736 ≤ v) (h2 : v ≤ 78423) :
     Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v =
       3115 - pct 6.398 * (v - 29736) := by
-  have e : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v =
-      max 0 (3115 - pct 6.398 * max 0 (v - 29736)) := rfl
-  rw [e, max_eq_right (by linarith : (0 : ℚ) ≤ v - 29736)]
+  rw [ahk2026_eq, max_eq_right (by linarith : (0 : ℚ) ≤ v - 29736)]
   exact max_eq_right (by norm_num [pct]; linarith)
 
-/-- Up to 29.736 the 2026 algemene heffingskorting is the full € 3.115 (art. 8.10). -/
-lemma ahk2026_full (v : Euro) (h : v ≤ 29736) :
-    Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v = 3115 := by
-  have e : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v =
-      max 0 (3115 - pct 6.398 * max 0 (v - 29736)) := rfl
-  rw [e, max_eq_left (by linarith : v - 29736 ≤ (0 : ℚ))]
-  norm_num
+/-- 2026, from 78.424: nil. -/
+lemma ahk2026_zero (v : Euro) (h : 78424 ≤ v) :
+    Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026 v = 0 := by
+  rw [ahk2026_eq, max_eq_right (by linarith : (0 : ℚ) ≤ v - 29736)]
+  exact max_eq_left (by norm_num [pct]; linarith)
 
-/-- The 2025 algemene heffingskorting is nil from a verzamelinkomen of 76.821 (art. 8.10). -/
+/-- 2025, from 76.821: nil. -/
 lemma ahk2025_zero (v : Euro) (h : 76821 ≤ v) :
     Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2025 v = 0 := by
   have e : Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2025 v =
@@ -268,36 +276,12 @@ lemma ahk2025_zero (v : Euro) (h : 76821 ≤ v) :
   rw [e, max_eq_right (by linarith : (0 : ℚ) ≤ v - 28406)]
   exact max_eq_left (by norm_num [pct]; linarith)
 
-/-- The 2026 arbeidskorting lies between nil and € 5.685 (art. 8.11 lid 2). -/
-lemma arbeidskorting2026_bounds (x : Euro) :
-    0 ≤ Heffingskortingen.arbeidskorting Heffingskortingen.p2026 x ∧
-    Heffingskortingen.arbeidskorting Heffingskortingen.p2026 x ≤ 5685 := by
-  unfold Heffingskortingen.arbeidskorting verminderdTotNihil
-  refine ⟨le_max_left _ _, max_le (by norm_num) ?_⟩
-  have h1 : Heffingskortingen.arbeidskortingABC Heffingskortingen.p2026 x ≤ 5685 := by
-    unfold Heffingskortingen.arbeidskortingABC
-    exact (min_le_right _ _).trans (by norm_num [Heffingskortingen.p2026])
-  have h2 : 0 ≤ Heffingskortingen.p2026.akAfbouwpercentage *
-      voorZoverMeerDan x Heffingskortingen.p2026.akAfbouwgrens :=
-    mul_nonneg (by norm_num [Heffingskortingen.p2026, pct]) (le_max_left _ _)
-  linarith
+/-- Compares amounts: writes percentages as fractions, then does linear arithmetic. -/
+local macro "amounts" : tactic => `(tactic| (simp only [pct] at *; linarith))
 
-/-- The 2025 arbeidskorting lies between nil and € 5.599 (art. 8.11 lid 2, 2025). -/
-lemma arbeidskorting2025_bounds (x : Euro) :
-    0 ≤ Heffingskortingen.arbeidskorting Heffingskortingen.p2025 x ∧
-    Heffingskortingen.arbeidskorting Heffingskortingen.p2025 x ≤ 5599 := by
-  unfold Heffingskortingen.arbeidskorting verminderdTotNihil
-  refine ⟨le_max_left _ _, max_le (by norm_num) ?_⟩
-  have h1 : Heffingskortingen.arbeidskortingABC Heffingskortingen.p2025 x ≤ 5599 := by
-    unfold Heffingskortingen.arbeidskortingABC
-    exact (min_le_right _ _).trans (by norm_num [Heffingskortingen.p2025])
-  have h2 : 0 ≤ Heffingskortingen.p2025.akAfbouwpercentage *
-      voorZoverMeerDan x Heffingskortingen.p2025.akAfbouwgrens :=
-    mul_nonneg (by norm_num [Heffingskortingen.p2025, pct]) (le_max_left _ _)
-  linarith
+/-! ### The repayment curve -/
 
-/-- The maximum debt of art. 3.119c lid 1 depends continuously on the monthly rate at every rate
-above −100%, the zero rate included (topology of ℚ). -/
+/-- The repayment curve depends continuously on the monthly rate above −100%, also at zero. -/
 lemma maximaleEigenwoningschuld_continuousAt_rate (b0 : ℚ) (n x : ℕ) (hn : n ≠ 0) (i : ℚ)
     (hi : -1 < i) : ContinuousAt (fun r => maximaleEigenwoningschuld b0 r n x) i := by
   simp only [maximaleEigenwoningschuld_meetkundig]
@@ -306,25 +290,26 @@ lemma maximaleEigenwoningschuld_continuousAt_rate (b0 : ℚ) (n x : ℕ) (hn : n
 
 /-! ## 1. Eigenwoningforfait (art. 3.112 lid 1) -/
 
-/-- A higher WOZ value never gives a lower eigenwoningforfait.
+/-- A home with a higher WOZ value never has a lower eigenwoningforfait in 2026 (art. 3.112 lid 1).
 
-`Monotone (eigenwoningforfait p2026)`: the percentages rise from row to row, so every jump of the
-2026 table of art. 3.112 lid 1 goes up. -/
+`Monotone (eigenwoningforfait p2026)`: the percentages rise from row to row, so every jump goes up.
+-/
 theorem eigenwoningforfait_monotone : Monotone (eigenwoningforfait p2026) := by
   intro a b hab
   simp only [eigenwoningforfait, voorZoverMeerDan, max_def]
   split_ifs <;> norm_num [p2026, pct] at * <;> linarith
 
-/-- One euro of WOZ value past € 12.500, € 25.000, € 50.000 or € 75.000 adds about € 12,50,
-€ 25, € 25 or € 75 to the eigenwoningforfait, because the next row's percentage then applies to the
-whole value (for an owner in the Hillen zone only 28,133% of that reaches box 1 income).
+/-- One euro of WOZ value past € 12.500, € 25.000, € 50.000 or € 75.000 adds about € 12,50, € 25,
+€ 25 or € 75 to the eigenwoningforfait of 2026, because the higher percentage then applies to the
+whole value.
 
-The exact jumps, for every increase `ε` that stays inside the next row (art. 3.112 lid 1: «meer dan
-… maar niet meer dan», each percentage «van deze waarde»):
-* at 12.500: `F(12.500 + ε) − F(12.500) = 12,50 + 0,10% × ε` for `0 < ε ≤ 12.500`;
-* at 25.000: `F(25.000 + ε) − F(25.000) = 25 + 0,20% × ε` for `0 < ε ≤ 25.000`;
-* at 50.000: `F(50.000 + ε) − F(50.000) = 25 + 0,25% × ε` for `0 < ε ≤ 25.000`;
-* at 75.000: `F(75.000 + ε) − F(75.000) = 75 + 0,35% × ε` for `0 < ε ≤ 1.275.000`. -/
+For every increase `ε` that stays inside the next row of art. 3.112 lid 1, with `F` the forfait:
+* `F(12.500 + ε) − F(12.500) = 12,50 + 0,10% × ε`, for `0 < ε ≤ 12.500`;
+* `F(25.000 + ε) − F(25.000) = 25 + 0,20% × ε`, for `0 < ε ≤ 25.000`;
+* `F(50.000 + ε) − F(50.000) = 25 + 0,25% × ε`, for `0 < ε ≤ 25.000`;
+* `F(75.000 + ε) − F(75.000) = 75 + 0,35% × ε`, for `0 < ε ≤ 1.275.000`.
+
+For an owner without home costs only 28,133% of a jump is taxed (`saldo_without_debt`). -/
 theorem eigenwoningforfait_jumps :
     (∀ ε : Euro, 0 < ε → ε ≤ 12500 →
       eigenwoningforfait p2026 (12500 + ε) - eigenwoningforfait p2026 12500 = 12.5 + pct 0.10 * ε) ∧
@@ -344,9 +329,9 @@ theorem eigenwoningforfait_jumps :
   · rw [forfait_row4 _ (by linarith) (by linarith), forfait_row3 _ (by norm_num) le_rfl]
     norm_num [pct]; ring
 
-/-- The concrete one-euro steps in 2026: € 12.501 instead of € 12.500 adds € 12,501 of forfait,
-€ 25.001 adds € 25,002, € 50.001 adds € 25,0025, € 75.001 adds € 75,0035, and € 1.350.001
-instead of € 1.350.000 adds only € 0,0235 (art. 3.112 lid 1). -/
+/-- The steps for exactly one euro in 2026: € 12.501 instead of € 12.500 adds € 12,501 of forfait,
+€ 25.001 adds € 25,002, € 50.001 adds € 25,0025 and € 75.001 adds € 75,0035. From € 1.350.000 to
+€ 1.350.001 it is only € 0,0235 (art. 3.112 lid 1). -/
 theorem eigenwoningforfait_one_euro_steps :
     eigenwoningforfait p2026 12501 - eigenwoningforfait p2026 12500 = 12.501 ∧
     eigenwoningforfait p2026 25001 - eigenwoningforfait p2026 25000 = 25.002 ∧
@@ -355,28 +340,24 @@ theorem eigenwoningforfait_one_euro_steps :
     eigenwoningforfait p2026 1350001 - eigenwoningforfait p2026 1350000 = 0.0235 := by
   decide +kernel
 
-/-- The eigenwoningforfait is continuous at every WOZ value except € 12.500, € 25.000, € 50.000
-and € 75.000; at € 1.350.000 only its slope changes.
+/-- € 12.500, € 25.000, € 50.000 and € 75.000 are the only WOZ values where the eigenwoningforfait
+of 2026 jumps. At € 1.350.000, where the 2,35% row starts, only the slope changes.
 
-`ContinuousAt (eigenwoningforfait p2026) w` holds exactly when `w` is none of those four values
-(topology of ℚ). There the next row's percentage applies to the whole value (art. 3.112 lid 1,
-«van deze waarde»); at € 1.350.000 the top row starts at 0,35% × 1.350.000 = € 4.725, exactly the
-amount the fifth row reaches. -/
+`eigenwoningforfait p2026` is continuous at `w` (over the rational numbers) exactly when `w` is not
+one of those four values (art. 3.112 lid 1). -/
 theorem eigenwoningforfait_continuousAt_iff (w : Euro) :
     ContinuousAt (eigenwoningforfait p2026) w ↔
       w ≠ 12500 ∧ w ≠ 25000 ∧ w ≠ 50000 ∧ w ≠ 75000 := by
   obtain ⟨j1, j2, j3, j4⟩ := eigenwoningforfait_jumps
   constructor
   · intro hc
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> rintro rfl
-    · exact not_continuousAt_of_jump _ _ 12.5 12500 (by norm_num) (by norm_num)
-        (fun ε h1 h2 => by rw [j1 ε h1 h2]; norm_num [pct]; linarith) hc
-    · exact not_continuousAt_of_jump _ _ 25 25000 (by norm_num) (by norm_num)
-        (fun ε h1 h2 => by rw [j2 ε h1 h2]; norm_num [pct]; linarith) hc
-    · exact not_continuousAt_of_jump _ _ 25 25000 (by norm_num) (by norm_num)
-        (fun ε h1 h2 => by rw [j3 ε h1 h2]; norm_num [pct]; linarith) hc
-    · exact not_continuousAt_of_jump _ _ 75 1275000 (by norm_num) (by norm_num)
-        (fun ε h1 h2 => by rw [j4 ε h1 h2]; norm_num [pct]; linarith) hc
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> rintro rfl <;>
+      refine not_continuousAt_of_jump _ _ 12.5 12500 (by norm_num) (by norm_num)
+        (fun ε h1 h2 => ?_) hc
+    · rw [j1 ε h1 h2]; amounts
+    · rw [j2 ε h1 (by linarith)]; amounts
+    · rw [j3 ε h1 (by linarith)]; amounts
+    · rw [j4 ε h1 (by linarith)]; amounts
   · rintro ⟨n1, n2, n3, n4⟩
     rcases lt_or_gt_of_ne n1 with h1 | h1
     · exact continuousAt_of_eqOn_Ioo _ (fun _ => 0) (w - 1) 12500 w (by linarith) h1
@@ -396,26 +377,44 @@ theorem eigenwoningforfait_continuousAt_iff (w : Euro) :
       · rw [forfait_row4 y hy1 hy, max_eq_left (by linarith)]; ring
       · rw [forfait_row5 y hy, max_eq_right (by linarith)]; norm_num [pct]; ring
 
-/-- The forfait is continuous at € 1.350.000, the start of the 2,35% top row (art. 3.112 lid 1):
-the top row's € 4.725 is exactly 0,35% of € 1.350.000. -/
+/-- A home worth just over € 1.350.000 does not cost noticeably more than one worth € 1.350.000: the
+forfait is continuous there, because the € 4.725 of the top row is exactly 0,35% of € 1.350.000
+(art. 3.112 lid 1). -/
 theorem eigenwoningforfait_continuousAt_1350000 :
     ContinuousAt (eigenwoningforfait p2026) 1350000 :=
   (eigenwoningforfait_continuousAt_iff 1350000).mpr (by norm_num)
 
-/-! ## 2. The Hillen deduction (art. 3.123a) and what an extra euro of interest is worth -/
+/-! ## 2. What an extra euro of mortgage interest saves (art. 3.123a and 2.10)
 
-/-- A home owner whose deductible costs are at most the forfait is taxed in box 1 on only
-28,133% of the difference between forfait and costs.
+For the employee `huiseigenaar x woz k` in 2026. `verschuldigd(k)` in the texts below is the tax and
+premium this employee owes after the credits, with home costs `k`. "Below the forfait" means that
+the home costs stay at or below the eigenwoningforfait, so that the Hillen deduction applies.
 
-For every WOZ value and every `k ≤ eigenwoningforfait p2026 woz`:
-`saldoEigenWoning p2026 woz k = 28,133% × (forfait − k)`; the Hillen deduction of art. 3.123a lid 2
-takes away 71,867% of it (art. 3.110, art. 3.1 lid 2 e and h). -/
+| belastbaar inkomen | home costs | one extra euro of interest saves |
+|---|---|---|
+| 24.700 to 29.736 | below the forfait | 10,1 cents |
+| 29.736 to 38.883 | below the forfait | 11,9 cents |
+| above 38.883, with the costs added at most 78.423 | below the forfait | 12,4 cents |
+| up to 78.423, with the costs added at least 78.426 | below the forfait | 3,8 cents |
+| above 78.426 | below the forfait | 2,0 cents |
+| above 78.426 | above the forfait | 37,6 cents |
+
+When the extra interest takes the income back over 38.883 or 78.426, it can raise the tax. The exact
+conditions are in the theorems. -/
+
+/-- When the home costs are at most the eigenwoningforfait, only 28,133% of the difference between
+the two is taxed in 2026.
+
+For every WOZ value and costs `k ≤ eigenwoningforfait p2026 woz`:
+`saldoEigenWoning p2026 woz k = 28,133% × (forfait − k)`. The Hillen deduction of art. 3.123a lid 2
+takes away the other 71,867%. -/
 theorem saldo_hillen_zone (woz k : Euro) (hk : k ≤ eigenwoningforfait p2026 woz) :
     saldoEigenWoning p2026 woz k = pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
   rw [saldo_hillen_zone_param p2026 woz k hk]
   norm_num [p2026, pct]
 
-/-- A home without any debt adds exactly 28,133% of its forfait to box 1 income in 2026.
+/-- A home without a mortgage or other home costs adds 28,133% of its eigenwoningforfait to box 1
+income in 2026.
 
 `saldoEigenWoning p2026 woz 0 = 28,133% × eigenwoningforfait p2026 woz` for every WOZ value
 (art. 3.112 lid 1, 3.110, 3.123a lid 2). -/
@@ -423,22 +422,21 @@ theorem saldo_without_debt (woz : Euro) :
     saldoEigenWoning p2026 woz 0 = pct 28.133 * eigenwoningforfait p2026 woz := by
   rw [saldo_hillen_zone woz 0 (forfait_nonneg woz), sub_zero]
 
-/-- Once the deductible costs reach the forfait, there is no Hillen deduction and the own home
-adds forfait minus costs to box 1 income (a negative amount above the forfait).
+/-- When the home costs are at least the eigenwoningforfait, the home adds forfait minus costs to
+box 1 income: zero or a deduction.
 
-`saldoEigenWoning p2026 woz k = forfait − k` for every `k ≥ eigenwoningforfait p2026 woz`
-(art. 3.110; art. 3.123a lid 1 needs the benefits to exceed the costs). -/
+`saldoEigenWoning p2026 woz k = forfait − k` for every `k ≥ eigenwoningforfait p2026 woz`. There is
+no Hillen deduction then (art. 3.110, art. 3.123a lid 1). -/
 theorem saldo_above_forfait (woz k : Euro) (hk : eigenwoningforfait p2026 woz ≤ k) :
     saldoEigenWoning p2026 woz k = eigenwoningforfait p2026 woz - k :=
   saldo_above_forfait_param p2026 woz k hk
 
-/-- While the costs stay at or below the forfait, an extra euro of deductible interest lowers
-box 1 income by only € 0,28133, not by a euro.
+/-- As long as the home costs stay at or below the eigenwoningforfait, an extra euro of mortgage
+interest lowers box 1 income in 2026 by about 28 cents (€ 0,28133), not by a euro.
 
-For all `k`, `δ ≥ 0` with `k + δ ≤ eigenwoningforfait p2026 woz`:
-`saldoEigenWoning p2026 woz k − saldoEigenWoning p2026 woz (k + δ) = 28,133% × δ`
-(art. 3.110 with art. 3.123a lid 2). Above the forfait the same euro lowers income by a full euro
-(`saldo_above_forfait`). -/
+For `δ ≥ 0` with `k + δ ≤ eigenwoningforfait p2026 woz`: `saldoEigenWoning p2026 woz k −
+saldoEigenWoning p2026 woz (k + δ) = 28,133% × δ` (art. 3.110, art. 3.123a lid 2). Above the forfait
+a euro of interest lowers income by a full euro (`saldo_above_forfait`). -/
 theorem extra_interest_in_hillen_zone (woz k δ : Euro)
     (h : k + δ ≤ eigenwoningforfait p2026 woz) (hδ : 0 ≤ δ) :
     saldoEigenWoning p2026 woz k - saldoEigenWoning p2026 woz (k + δ) = pct 28.133 * δ ∧
@@ -448,404 +446,303 @@ theorem extra_interest_in_hillen_zone (woz k δ : Euro)
   refine ⟨h1, fun h2 => ?_⟩
   rw [h1, h2]; norm_num [pct]
 
-/-- In 2026, for an employee in the top bracket whose home costs stay at or below the forfait, an
-extra euro of mortgage interest saves just under 2 cents of tax: € 0,01985835.
+/-- An extra euro of mortgage interest saves an employee with an income above € 78.426 only about
+2 cents of tax in 2026, if the home costs stay at or below the eigenwoningforfait.
 
-For wage `x`, costs `0 ≤ k`, `δ ≥ 0` with `k + δ ≤ forfait` and belastbaar inkomen above 78.426 after
-the extra costs: `verschuldigd(k) − verschuldigd(k + δ) = 0,01985835 × δ`. The euro lowers income by
-0,28133 (art. 3.123a lid 2), worth 49,50% of that (0,13925835; art. 2.10 lid 1), but the correction
-of art. 2.10 lid 2 adds back 11,94% of the whole euro (a post of art. 2.10 lid 3 d). The algemene
-heffingskorting is nil there (art. 8.10). -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, and a
+belastbaar inkomen above 78.426 after the extra costs: `verschuldigd(k) − verschuldigd(k + δ) =
+0,01985835 × δ`. The euro lowers income by 0,28133 (art. 3.123a lid 2), which is worth 49,50% of
+that, but art. 2.10 lid 2 takes back 11,94% of the whole euro. -/
 theorem extra_interest_saving_hillen_top_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ))) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.01985835 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have hy0 : 78426 < x + pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
-    norm_num [pct] at hy ⊢; linarith
-  rw [heffing2026_top _ _ hy0 hk, heffing2026_top _ _ hy (by linarith),
-    ahk2026_zero _ (by linarith), ahk2026_zero _ (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy hy0 ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy hy0 ⊢; linarith)]
+    (hy : 78426 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ))) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.01985835 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy
+  rw [verschuldigd_werknemer_2026 x woz hk s0 (heffing2026_top _ _ (by amounts) hk)
+      (ahk2026_zero _ (by amounts)) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1 (heffing2026_top _ _ hy (by linarith))
+      (ahk2026_zero _ (by linarith)) (by amounts)]
   norm_num [pct]; ring
 
-/-- In 2026, for an employee in the second bracket whose home costs stay at or below the forfait and
-whose income plus costs stay at or below 78.423, an extra euro of mortgage interest saves
-€ 0,1236670414.
+/-- An extra euro of mortgage interest saves an employee with an income above € 38.883 about 12,4
+cents of tax in 2026, if the home costs stay at or below the eigenwoningforfait, and income and home
+costs together at or below € 78.423.
 
-Hypotheses as in `extra_interest_saving_hillen_top_bracket`, with belastbaar inkomen above 38.883
-after the extra costs and at most 78.423 with the costs `k + δ` added. Then
-`verschuldigd(k) − verschuldigd(k + δ) = 0,1236670414 × δ = 0,28133 × (37,56% + 6,398%) × δ`
-(art. 3.123a lid 2, art. 2.10 lid 1, and art. 8.10 lid 2 for the algemene heffingskorting). The
-correction of art. 2.10 lid 2 adds nothing there. -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, and a
+belastbaar inkomen after the extra costs that is above 38.883 and, with the costs `k + δ` added, at
+most 78.423: `verschuldigd(k) − verschuldigd(k + δ) = 0,1236670414 × δ`. That is 0,28133 × (37,56% +
+6,398%): the rate of art. 2.10 lid 1 plus the algemene heffingskorting that comes back
+(art. 8.10). -/
 theorem extra_interest_saving_hillen_second_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) +
-        (k + δ) ≤ 78423) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.1236670414 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have hy0 : 38883 < x + pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
-    norm_num [pct] at hy ⊢; linarith
-  have hcap0 : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) + k ≤ 78423 := by
-    norm_num [pct] at hcap ⊢; linarith
-  rw [heffing2026_middle _ _ hy0 (by linarith) hk,
-    heffing2026_middle _ _ hy (by linarith) (by linarith),
-    ahk2026_phaseout _ (by linarith) (by linarith), ahk2026_phaseout _ (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy hy0 ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy hy0 ⊢; linarith)]
+    (hy : 38883 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hcap : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) + (k + δ) ≤
+      78423) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.1236670414 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy hcap
+  rw [verschuldigd_werknemer_2026 x woz hk s0
+      (heffing2026_middle _ _ (by amounts) (by amounts) hk)
+      (ahk2026_phaseout _ (by amounts) (by amounts)) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_middle _ _ hy (by linarith) (by linarith))
+      (ahk2026_phaseout _ (by linarith) (by linarith)) (by amounts)]
   norm_num [pct]; ring
 
-/-- In 2026, in the second bracket where art. 2.10 lid 2 already applies to part of the home
-costs, an extra euro of mortgage interest within the Hillen zone saves € 0,0378578434.
+/-- An extra euro of mortgage interest saves an employee only about 3,8 cents of tax in 2026 when
+the home costs stay at or below the eigenwoningforfait, income is at most € 78.423, and income and
+home costs together are at least € 78.426.
 
-Hypotheses: costs `0 ≤ k`, `k + δ ≤ forfait`, belastbaar inkomen above 38.883 after the extra
-costs, at most 78.423 before them, and income plus costs at least 78.426 before them. Then
-`verschuldigd(k) − verschuldigd(k + δ) = 0,0378578434 × δ`: income falls by 0,28133 per euro (worth
-37,56% + 6,398%), but income plus costs rise by 0,71867, and art. 2.10 lid 2 takes 11,94% of that. -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, a belastbaar
+inkomen above 38.883 after the extra costs and at most 78.423 before them, and income plus costs of
+at least 78.426 before them: `verschuldigd(k) − verschuldigd(k + δ) = 0,0378578434 × δ`. Income
+falls by 0,28133 per euro, but income plus costs rise by 0,71867, and art. 2.10 lid 2 takes 11,94%
+of that. -/
 theorem extra_interest_saving_hillen_second_bracket_capped (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k) ≤ 78423)
-    (hcap : 78426 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k) + k) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.0378578434 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0 hcap
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have h1 : x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
-    norm_num [pct]; linarith
-  have h2 : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) + k ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) + (k + δ) := by
-    norm_num [pct]; linarith
-  rw [heffing2026_middle_capped _ _ (by linarith) (by linarith) hcap,
-    heffing2026_middle_capped _ _ hy (by linarith) (by linarith),
-    ahk2026_phaseout _ (by linarith) hy0, ahk2026_phaseout _ (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy hy0 h1 hcap ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy hy0 h1 h2 hcap ⊢; linarith)]
+    (hy : 38883 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hy0 : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) ≤ 78423)
+    (hcap : 78426 ≤ belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) + k) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.0378578434 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy
+  rw [belastbaar_werknemer_2026, s0] at hy0 hcap
+  rw [verschuldigd_werknemer_2026 x woz hk s0
+      (heffing2026_middle_capped _ _ (by amounts) (by linarith) hcap)
+      (ahk2026_phaseout _ (by amounts) hy0) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_middle_capped _ _ hy (by amounts) (by amounts))
+      (ahk2026_phaseout _ (by linarith) (by amounts)) (by amounts)]
   norm_num [pct]; ring
 
-/-- In 2026, in the first bracket within the phase-out of the algemene heffingskorting, an extra
-euro of mortgage interest within the Hillen zone saves € 0,1185749684.
+/-- An extra euro of mortgage interest saves an employee with an income between € 29.736 and
+€ 38.883 about 11,9 cents of tax and premium in 2026, if the home costs stay at or below the
+eigenwoningforfait.
 
-Hypotheses: costs `0 ≤ k`, `k + δ ≤ forfait`, belastbaar inkomen at least 29.736 after the extra
-costs and at most 38.883 before them, and income plus costs at most 78.426 after them. Then
-`verschuldigd(k) − verschuldigd(k + δ) = 0,28133 × (8,10% + 27,65% + 6,398%) × δ`
-(art. 3.123a lid 2; art. 2.10 lid 1 first row; Wfsv art. 10; art. 8.10 lid 2). -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, a belastbaar
+inkomen of at least 29.736 after the extra costs and at most 38.883 before them, and income plus
+costs of at most 78.426 after them: `verschuldigd(k) − verschuldigd(k + δ) = 0,1185749684 × δ`. That
+is 0,28133 × (8,10% + 27,65% + 6,398%): tax (art. 2.10 lid 1), premium (Wfsv art. 10) and the
+algemene heffingskorting that comes back (art. 8.10). -/
 theorem extra_interest_saving_hillen_first_bracket (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy : 29736 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k) ≤ 38883)
-    (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) +
-        (k + δ) ≤ 78426) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.1185749684 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have h1 : x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
-    norm_num [pct]; linarith
-  have h2 : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) + k ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) + (k + δ) := by
-    norm_num [pct]; linarith
-  rw [heffing2026_first _ _ (by linarith) hy0 (by linarith) hk,
-    heffing2026_first _ _ (by linarith) (by linarith) hcap (by linarith),
-    ahk2026_phaseout _ (by linarith) (by linarith), ahk2026_phaseout _ hy (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy h1 ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy ⊢; linarith)]
+    (hy : 29736 ≤ belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hy0 : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) ≤ 38883)
+    (hcap : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) + (k + δ) ≤
+      78426) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.1185749684 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy hcap
+  rw [belastbaar_werknemer_2026, s0] at hy0
+  rw [verschuldigd_werknemer_2026 x woz hk s0
+      (heffing2026_first _ _ (by amounts) hy0 (by amounts) hk)
+      (ahk2026_phaseout _ (by amounts) (by linarith)) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_first _ _ (by linarith) (by amounts) hcap (by linarith))
+      (ahk2026_phaseout _ hy (by amounts)) (by amounts)]
   norm_num [pct]; ring
 
-/-- In 2026, in the first bracket below the phase-out of the algemene heffingskorting, an extra
-euro of mortgage interest within the Hillen zone saves € 0,100575475.
+/-- An extra euro of mortgage interest saves an employee with an income between € 24.700 and
+€ 29.736 about 10,1 cents of tax and premium in 2026, if the home costs stay at or below the
+eigenwoningforfait.
 
-Hypotheses: costs `0 ≤ k`, `k + δ ≤ forfait`, belastbaar inkomen at least 24.700 after the extra
-costs and at most 29.736 before them, income plus costs at most 78.426 after them. Then
-`verschuldigd(k) − verschuldigd(k + δ) = 0,28133 × (8,10% + 27,65%) × δ`. The bound 24.700 is
-sufficient, not sharp: it keeps the levy above the largest possible credits (€ 3.115 + € 5.685), so
-the cap of art. 8.8 does not bind; at low enough incomes the extra interest saves nothing. -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, a belastbaar
+inkomen of at least 24.700 after the extra costs and at most 29.736 before them, and income plus
+costs of at most 78.426 after them: `verschuldigd(k) − verschuldigd(k + δ) = 0,100575475 × δ`, which
+is 0,28133 × (8,10% + 27,65%). From 24.700 the levy is always more than the largest credits. At low
+enough incomes there is nothing left to pay, and extra interest saves nothing (art. 8.8). -/
 theorem extra_interest_saving_hillen_first_bracket_low (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy : 24700 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hy0 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k) ≤ 29736)
-    (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) +
-        (k + δ) ≤ 78426) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.100575475 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy hcap
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have h1 : x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - k) := by
-    norm_num [pct]; linarith
-  have h2 : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) + k ≤
-      x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) + (k + δ) := by
-    norm_num [pct]; linarith
-  rw [heffing2026_first _ _ (by linarith) (by linarith) (by linarith) hk,
-    heffing2026_first _ _ (by linarith) (by linarith) hcap (by linarith),
-    ahk2026_full _ hy0, ahk2026_full _ (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy h1 ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy ⊢; linarith)]
+    (hy : 24700 ≤ belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hy0 : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) ≤ 29736)
+    (hcap : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) + (k + δ) ≤
+      78426) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.100575475 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy hcap
+  rw [belastbaar_werknemer_2026, s0] at hy0
+  rw [verschuldigd_werknemer_2026 x woz hk s0
+      (heffing2026_first _ _ (by amounts) (by linarith) (by amounts) hk)
+      (ahk2026_full _ hy0) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_first _ _ (by linarith) (by amounts) hcap (by linarith))
+      (ahk2026_full _ (by amounts)) (by amounts)]
   norm_num [pct]; ring
 
-/-- In 2026, extra mortgage interest in the Hillen zone that moves the belastbaar inkomen from
-above € 78.426 to between € 78.424 and € 78.426 costs a fixed € 0,3508 more tax, minus the usual
-€ 0,01985835 per euro; so a small amount of extra interest raises what is due.
+/-- Extra mortgage interest that takes an employee's income from above € 78.426 to just below it
+raises the tax of 2026, if it is less than about € 17,66 and the home costs stay at or below the
+eigenwoningforfait.
 
-For costs `0 ≤ k`, `k + δ ≤ forfait`: `verschuldigd(k + δ) − verschuldigd(k) = 0,3508 −
-0,01985835 × δ`, positive for every `δ` below 17,66. Cause: kolom III of art. 2.10 lid 1 prints
-€ 18.001 for the third row, while the second row reaches € 18.001,3508 at 78.426, so the table drops
-by € 0,3508 there; a euro of interest moves income by only 0,28133 in the Hillen zone
-(art. 3.123a lid 2), and the correction of art. 2.10 lid 2 applies on both sides. Outside that zone
-the drop outweighs the saving only for `δ` below 0,93. -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, a belastbaar
+inkomen above 78.426 before the extra costs and from 78.424 to 78.426 after them:
+`verschuldigd(k + δ) − verschuldigd(k) = 0,3508 − 0,01985835 × δ`. The cause is a rounded amount in
+the table of art. 2.10 lid 1: at 78.426 the second row reaches € 18.001,3508, but the third row
+starts at € 18.001, so the tax drops by € 0,3508 there. -/
 theorem extra_interest_crossing_78426_in_hillen_zone (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy0 : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k))
-    (hy1 : 78424 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hy2 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) ≤
-        78426) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) =
-      0.3508 - 0.01985835 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz (k + δ) hF] at hy1 hy2
-  rw [belastbaar_werknemer_2026, saldo_hillen_zone woz k (by linarith)] at hy0
-  have hcap : 78426 ≤ x + pct 28.133 * (eigenwoningforfait p2026 woz - (k + δ)) + (k + δ) := by
-    norm_num [pct] at hy0 ⊢; linarith
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  rw [heffing2026_top _ _ hy0 hk, heffing2026_middle_capped _ _ (by linarith) hy2 hcap,
-    ahk2026_zero _ hy1, ahk2026_zero _ (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy0 hy1 hcap ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy0 hy1 hcap ⊢; linarith)]
+    (hy0 : 78426 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k))
+    (hy1 : 78424 ≤ belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hy2 : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) ≤ 78426) :
+    verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) -
+      verschuldigd jaar2026 (huiseigenaar x woz k) = 0.3508 - 0.01985835 * δ := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  rw [belastbaar_werknemer_2026, s1] at hy1 hy2
+  rw [belastbaar_werknemer_2026, s0] at hy0
+  rw [verschuldigd_werknemer_2026 x woz hk s0 (heffing2026_top _ _ hy0 hk)
+      (ahk2026_zero _ (by linarith)) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_middle_capped _ _ (by linarith) hy2 (by amounts)) (ahk2026_zero _ hy1)
+      (by amounts)]
   norm_num [pct]; ring
 
-/-- Finding (refutes "in 2026 extra deductible interest never raises the tax"): an employee with a
-wage of € 77.722,90 and a home with WOZ value € 1.000.000 (forfait € 3.500) who pays € 1.001
-instead of € 1.000 of mortgage interest owes € 0,33094165 MORE.
+/-- Paying one euro more mortgage interest can raise your tax: with a wage of € 77.722,90 and a home
+with a WOZ value of € 1.000.000, € 1.001 of interest instead of € 1.000 costs about 33 cents more
+tax in 2026 (€ 0,33094165).
 
-So "for every wage, WOZ value and `k ≥ 0`, `verschuldigd(k + 1) ≤ verschuldigd(k)`" is false. The
-belastbaar inkomen is 78.426,225 before and 78.425,94367 after: the case δ = 1 of
-`extra_interest_crossing_78426_in_hillen_zone` (art. 2.10 lid 1 kolom III, 2.10 lid 2, 3.123a
-lid 2). The same happens, with a larger rise, at 38.883
-(`extra_interest_can_raise_tax_2026_near_38883`). -/
+So it is not true that extra interest never raises what is due, the second part of the statement.
+The belastbaar inkomen goes from 78.426,225 to 78.425,94367, across the drop in the table of
+art. 2.10 lid 1 that `extra_interest_crossing_78426_in_hillen_zone` describes. At 38.883 the rise is
+larger (`extra_interest_can_raise_tax_2026_near_38883`). -/
 theorem extra_interest_can_raise_tax_2026 :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar 77722.9 1000000 1001) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar 77722.9 1000000 1000) = 0.33094165 ∧
+    verschuldigd jaar2026 (huiseigenaar 77722.9 1000000 1001) -
+      verschuldigd jaar2026 (huiseigenaar 77722.9 1000000 1000) = 0.33094165 ∧
     ¬ (∀ x woz k : Euro, 0 ≤ k →
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz (k + 1)) ≤
-        Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz k)) := by
+      verschuldigd jaar2026 (huiseigenaar x woz (k + 1)) ≤
+        verschuldigd jaar2026 (huiseigenaar x woz k)) := by
   refine ⟨by decide +kernel, fun hall => absurd (hall 77722.9 1000000 1000 (by norm_num)) ?_⟩
   decide +kernel
 
-/-- In 2026, extra mortgage interest in the Hillen zone that moves the belastbaar inkomen from
-above € 38.883 to at most € 38.883 can raise the tax by nearly € 0,523: for every extra amount
-below € 4,22 what is due goes up.
+/-- Extra mortgage interest that takes an employee's income from above € 38.883 to € 38.883 or less
+can raise the tax and premium of 2026, by at most about 52 cents, when the home costs stay at or
+below the eigenwoningforfait. If the extra interest is less than about € 4,22 it always does.
 
-With `y₀ > 38.883` before and `29.736 ≤ y₁ ≤ 38.883` after the extra costs (`k + δ ≤ forfait`, and
-`y₁ + k + δ ≤ 78.426`): `verschuldigd(k + δ) − verschuldigd(k) = 0,523 − 37,56% × (y₀ − 38.883) −
-35,75% × (38.883 − y₁) − 0,0179994934 × δ ≥ 0,523 − 0,1236670414 × δ`. Cause: kolom III of
-art. 2.10 lid 1 prints € 3.149 for the second row, while the first row reaches € 3.149,523 at 38.883
-(with art. 3.123a lid 2 and art. 8.10; the premium, Wfsv art. 8 lid 3 and 10, is continuous there). -/
+For the employee `huiseigenaar x woz k` with costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ forfait`, a belastbaar
+inkomen `y₀` above 38.883 before the extra costs and `y₁` from 29.736 to 38.883 after them, and
+`y₁ + k + δ ≤ 78.426`: `verschuldigd(k + δ) − verschuldigd(k) = 0,523 − 37,56% × (y₀ − 38.883) −
+35,75% × (38.883 − y₁) − 0,0179994934 × δ`, which is at least `0,523 − 0,1236670414 × δ`. The cause
+is a rounded amount in the table of art. 2.10 lid 1: at 38.883 the first row reaches € 3.149,523,
+but the second row starts at € 3.149. -/
 theorem extra_interest_crossing_38883_in_hillen_zone (x woz k δ : Euro) (hk : 0 ≤ k) (hδ : 0 ≤ δ)
     (hF : k + δ ≤ eigenwoningforfait p2026 woz)
-    (hy0 : 38883 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz k))
-    (hy1 : 29736 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)))
-    (hy2 : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) ≤
-        38883)
-    (hcap : Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ)) +
-        (k + δ) ≤ 78426) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) =
-      0.523 - 0.3756 * (Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz k) -
-          38883) -
-        0.3575 * (38883 - Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz (k + δ))) -
+    (hy0 : 38883 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k))
+    (hy1 : 29736 ≤ belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)))
+    (hy2 : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) ≤ 38883)
+    (hcap : belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ)) + (k + δ) ≤
+      78426) :
+    verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) -
+      verschuldigd jaar2026 (huiseigenaar x woz k) =
+      0.523 -
+        0.3756 * (belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz k) - 38883) -
+        0.3575 * (38883 - belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ))) -
         0.0179994934 * δ ∧
     0.523 - 0.1236670414 * δ ≤
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz (k + δ)) -
-        Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-          (huiseigenaar x woz k) := by
-  simp only [belastbaar_werknemer_2026] at hy0 hy1 hy2 hcap ⊢
-  rw [saldo_hillen_zone woz (k + δ) hF] at hy1 hy2 hcap ⊢
-  rw [saldo_hillen_zone woz k (by linarith)] at hy0 ⊢
-  rw [verschuldigd_werknemer_2026 x woz k hk, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_hillen_zone woz k (by linarith), saldo_hillen_zone woz (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have hcap0 : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) + k ≤ 78426 := by
-    norm_num [pct] at hcap ⊢; linarith
-  have hy0' : x + pct 28.133 * (eigenwoningforfait p2026 woz - k) ≤ 78423 := by
-    norm_num [pct] at hy1 hy2 hcap ⊢; linarith
-  rw [heffing2026_middle _ _ hy0 hcap0 hk,
-    heffing2026_first _ _ (by linarith) hy2 hcap (by linarith),
-    ahk2026_phaseout _ (by linarith) hy0', ahk2026_phaseout _ hy1 (by linarith)]
-  rw [max_eq_right (by norm_num [pct] at hy1 ⊢; linarith),
-    max_eq_right (by norm_num [pct] at hy0 ⊢; linarith)]
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) -
+        verschuldigd jaar2026 (huiseigenaar x woz k) := by
+  have s0 := saldo_hillen_zone woz k (by linarith)
+  have s1 := saldo_hillen_zone woz (k + δ) hF
+  simp only [belastbaar_werknemer_2026, s0, s1] at hy0 hy1 hy2 hcap ⊢
+  rw [verschuldigd_werknemer_2026 x woz hk s0
+      (heffing2026_middle _ _ hy0 (by amounts) hk)
+      (ahk2026_phaseout _ (by linarith) (by amounts)) (by amounts),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1
+      (heffing2026_first _ _ (by linarith) hy2 hcap (by linarith))
+      (ahk2026_phaseout _ hy1 (by linarith)) (by amounts)]
   constructor
   · norm_num [pct]; ring
-  · norm_num [pct] at hy0 hy2 ⊢; nlinarith
+  · amounts
 
-/-- Finding: an employee with a wage of € 38.179,90 and a home with WOZ value € 1.000.000
-(forfait € 3.500) who pays € 1.001 instead of € 1.000 of mortgage interest owes € 0,4003525316
-MORE in 2026.
+/-- One euro more mortgage interest can also raise your tax near an income of € 38.883: with a wage
+of € 38.179,90 and a home with a WOZ value of € 1.000.000, € 1.001 of interest instead of € 1.000
+costs about 40 cents more in 2026 (€ 0,4003525316).
 
-The belastbaar inkomen is 38.883,225 before and 38.882,94367 after: the case δ = 1 of
-`extra_interest_crossing_38883_in_hillen_zone` (art. 2.10 lid 1 kolom III, 3.123a lid 2, 8.10). -/
+The belastbaar inkomen goes from 38.883,225 to 38.882,94367, across the drop that
+`extra_interest_crossing_38883_in_hillen_zone` describes. -/
 theorem extra_interest_can_raise_tax_2026_near_38883 :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar 38179.9 1000000 1001) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar 38179.9 1000000 1000) = 0.4003525316 := by
+    verschuldigd jaar2026 (huiseigenaar 38179.9 1000000 1001) -
+      verschuldigd jaar2026 (huiseigenaar 38179.9 1000000 1000) = 0.4003525316 := by
   decide +kernel
 
-/-- For contrast: in 2026, in the top bracket, once the home costs are at or above the forfait
-(no Hillen deduction), an extra euro of mortgage interest saves € 0,3756.
+/-- When the home costs are above the eigenwoningforfait, the normal case with a mortgage, an extra
+euro of mortgage interest saves an employee with an income above € 78.426 37,56 cents of tax in
+2026, not 49,50.
 
-For costs `k ≥ forfait`, extra costs `δ ≥ 0` and belastbaar inkomen above 78.426 after them:
-`verschuldigd(k) − verschuldigd(k + δ) = 0,3756 × δ`, 49,50% of the full euro minus the 11,94% of
-art. 2.10 lid 2 (art. 2.10 lid 1 to 3 d, 3.110). Compare € 0,01985835 inside the Hillen zone
+For the employee `huiseigenaar x woz k` with costs `k ≥ forfait`, `δ ≥ 0` and a belastbaar inkomen
+above 78.426 after the extra costs: `verschuldigd(k) − verschuldigd(k + δ) = 0,3756 × δ`. That is
+49,50% of the euro minus the 11,94% of art. 2.10 lid 2. Below the forfait it is about 2 cents
 (`extra_interest_saving_hillen_top_bracket`). -/
 theorem extra_interest_saving_above_forfait_top_bracket (x woz k δ : Euro) (hk0 : 0 ≤ k)
     (hk : eigenwoningforfait p2026 woz ≤ k) (hδ : 0 ≤ δ)
-    (hy : 78426 < Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2026
-      (huiseigenaar x woz (k + δ))) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        (huiseigenaar x woz (k + δ)) =
-      0.3756 * δ := by
-  rw [belastbaar_werknemer_2026, saldo_above_forfait woz (k + δ) (by linarith)] at hy
-  rw [verschuldigd_werknemer_2026 x woz k hk0, verschuldigd_werknemer_2026 x woz (k + δ) (by linarith),
-    saldo_above_forfait woz k hk, saldo_above_forfait woz (k + δ) (by linarith)]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2026_bounds x
-  have hy0 : 78426 < x + (eigenwoningforfait p2026 woz - k) := by linarith
-  rw [heffing2026_top _ _ hy0 hk0, heffing2026_top _ _ hy (by linarith),
-    ahk2026_zero _ (by linarith), ahk2026_zero _ (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+    (hy : 78426 < belastbaarInkomenWerkEnWoning jaar2026 (huiseigenaar x woz (k + δ))) :
+    verschuldigd jaar2026 (huiseigenaar x woz k) -
+      verschuldigd jaar2026 (huiseigenaar x woz (k + δ)) = 0.3756 * δ := by
+  have s0 := saldo_above_forfait woz k hk
+  have s1 := saldo_above_forfait woz (k + δ) (by linarith)
+  rw [belastbaar_werknemer_2026, s1] at hy
+  rw [verschuldigd_werknemer_2026 x woz hk0 s0 (heffing2026_top _ _ (by linarith) hk0)
+      (ahk2026_zero _ (by linarith)) (by simp only [pct]; linarith),
+    verschuldigd_werknemer_2026 x woz (by linarith) s1 (heffing2026_top _ _ hy (by linarith))
+      (ahk2026_zero _ (by linarith)) (by simp only [pct]; linarith)]
   norm_num [pct]; ring
 
-/-- Comparison with 2025: under the 2025 rules an extra euro of mortgage interest in the Hillen zone
-raised the tax of a top-bracket employee by € 0,0047; in 2026 it lowers it by € 0,01985835
-(`extra_interest_saving_hillen_top_bracket`).
+/-- In 2025 an extra euro of mortgage interest raised the tax of an employee with an income of at
+least € 76.821 by about half a cent, when the home costs stayed at or below the eigenwoningforfait.
+In 2026 it lowers the tax by about 2 cents (`extra_interest_saving_hillen_top_bracket`).
 
-With the 2025 parameter sets, costs `0 ≤ k`, `k + δ ≤ eigenwoningforfait p2025 woz` and belastbaar
-inkomen at least 76.821 after the extra costs (where the 2025 algemene heffingskorting is nil):
-`verschuldigd(k) − verschuldigd(k + δ) = −0,0047 × δ`. The euro lowered income by 1 − 76 2/3% = 7/30
-(art. 3.123a lid 2), saving 49,50% × 7/30 = 0,1155, while art. 2.10 lid 2 (12,02% in 2025) added
-0,1202. -/
+With the 2025 figures, costs `k ≥ 0`, `δ ≥ 0`, `k + δ ≤ eigenwoningforfait p2025 woz`, and a
+belastbaar inkomen of at least 76.821 after the extra costs: `verschuldigd(k) − verschuldigd(k + δ)
+= −0,0047 × δ`. The euro lowered income by 7/30 (art. 3.123a lid 2: 1 − 76 2/3%), which saved 11,55
+cents at 49,50%, while art. 2.10 lid 2 added 12,02 cents. -/
 theorem extra_interest_raised_tax_hillen_top_bracket_2025 (x woz k δ : Euro) (hk : 0 ≤ k)
     (hδ : 0 ≤ δ) (hF : k + δ ≤ eigenwoningforfait p2025 woz)
-    (hy : 76821 ≤ Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2025
-      (huiseigenaar x woz (k + δ))) :
-    Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        (huiseigenaar x woz k) -
-      Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        (huiseigenaar x woz (k + δ)) =
-      -0.0047 * δ := by
-  have hb : ∀ c, Inkomstenbelasting.belastbaarInkomenWerkEnWoning Inkomstenbelasting.jaar2025
-      (huiseigenaar x woz c) =
-      x + saldoEigenWoning p2025 woz c :=
-    fun c => belastbaar_werknemer Inkomstenbelasting.jaar2025 x woz c
-  have hv : ∀ c, 0 ≤ c → Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2025
-        (huiseigenaar x woz c) =
-      max 0 (Box1.gecombineerdeHeffingBox1 Box1.jaar2025 .onder false
-          (x + saldoEigenWoning p2025 woz c) c -
-        (Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2025
-            (x + saldoEigenWoning p2025 woz c) +
-          Heffingskortingen.arbeidskorting Heffingskortingen.p2025 x)) := fun c hc =>
-    verschuldigd_werknemer Inkomstenbelasting.jaar2025 x woz c hc (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)
-  have hs : ∀ c, c ≤ eigenwoningforfait p2025 woz →
+    (hy : 76821 ≤ belastbaarInkomenWerkEnWoning jaar2025 (huiseigenaar x woz (k + δ))) :
+    verschuldigd jaar2025 (huiseigenaar x woz k) -
+      verschuldigd jaar2025 (huiseigenaar x woz (k + δ)) = -0.0047 * δ := by
+  have hs : ∀ c ≤ eigenwoningforfait p2025 woz,
       saldoEigenWoning p2025 woz c = 7 / 30 * (eigenwoningforfait p2025 woz - c) := by
     intro c hc
     rw [saldo_hillen_zone_param p2025 woz c hc]
     norm_num [p2025, pct]
-  rw [hb, hs (k + δ) hF] at hy
-  rw [hv k hk, hv (k + δ) (by linarith), hs k (by linarith), hs (k + δ) hF]
-  obtain ⟨hak0, hak1⟩ := arbeidskorting2025_bounds x
-  have hy0 : 76821 ≤ x + 7 / 30 * (eigenwoningforfait p2025 woz - k) := by linarith
-  rw [heffing2025_top _ _ (by linarith) hk, heffing2025_top _ _ (by linarith) (by linarith),
-    ahk2025_zero _ hy0, ahk2025_zero _ hy]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  have s0 := hs k (by linarith)
+  have s1 := hs (k + δ) hF
+  rw [belastbaar_werknemer, show jaar2025.eigenWoning = p2025 from rfl, s1] at hy
+  rw [verschuldigd_werknemer_2025 x woz hk s0 (heffing2025_top _ _ (by linarith) hk)
+      (ahk2025_zero _ (by linarith)) (by simp only [pct]; linarith),
+    verschuldigd_werknemer_2025 x woz (by linarith) s1
+      (heffing2025_top _ _ (by linarith) (by linarith)) (ahk2025_zero _ hy)
+      (by simp only [pct]; linarith)]
   norm_num [pct]; ring
 
-/-! ## 3. The repayment test (art. 3.119c lid 1) -/
+/-! ## 3. The repayment curve (art. 3.119c lid 1) -/
 
-/-- No repayment is required at the start, and the debt must be gone at the end of the maximum
-term, at every monthly rate above −100% (so also at zero and negative rates).
+/-- The repayment curve starts at the whole debt and ends at zero: nothing has to be repaid at the
+start, and everything by the end of the term.
 
-For `n ≥ 1` and `i > −1`: `maximaleEigenwoningschuld b0 i n 0 = b0` and
-`maximaleEigenwoningschuld b0 i n n = 0` (art. 3.119c lid 1, B_0 and B_n). -/
+For every term `n ≥ 1` and every monthly rate `i` above −100%, zero and negative rates included:
+`maximaleEigenwoningschuld b0 i n 0 = b0` and `maximaleEigenwoningschuld b0 i n n = 0` (art. 3.119c
+lid 1). -/
 theorem maximaleEigenwoningschuld_start_and_end (b0 i : ℚ) (n : ℕ) (hi : -1 < i) (hn : n ≠ 0) :
     maximaleEigenwoningschuld b0 i n 0 = b0 ∧ maximaleEigenwoningschuld b0 i n n = 0 := by
   refine ⟨maximaleEigenwoningschuld_start b0 i n, ?_⟩
   rw [maximaleEigenwoningschuld_meetkundig, div_self (geom_sum_rate_pos i hi n hn).ne']
   ring
 
-/-- Every month that passes lowers the maximum debt: the curve falls strictly, at every rate above
-−100%.
+/-- The debt that still counts as eigenwoningschuld gets smaller every month.
 
-For `b0 > 0`, `n ≥ 1` and `i > −1`, `x ↦ maximaleEigenwoningschuld b0 i n x` is strictly
-decreasing in the elapsed months `x` (art. 3.119c lid 1); at the zero rate by the module's choice. -/
+For a start amount `b0 > 0`, a term `n ≥ 1` and a monthly rate `i` above −100%,
+`maximaleEigenwoningschuld b0 i n x` strictly decreases in the months `x` that have passed
+(art. 3.119c lid 1). -/
 theorem maximaleEigenwoningschuld_strictAnti (b0 i : ℚ) (n : ℕ) (hb : 0 < b0) (hi : -1 < i)
     (hn : n ≠ 0) : StrictAnti (fun x : ℕ => maximaleEigenwoningschuld b0 i n x) := by
   intro x y hxy
@@ -857,14 +754,13 @@ theorem maximaleEigenwoningschuld_strictAnti (b0 i : ℚ) (n : ℕ) (hb : 0 < b0
   have := div_lt_div_of_pos_right hlt hS
   exact mul_lt_mul_of_pos_left (by linarith) hb
 
-/-- The module's choice for a zero interest rate, where the printed formula of art. 3.119c lid 1 is
-0/0, is the only value that fits that formula: as the rate goes to zero, the formula tends to the
-linear schedule `b0 × (1 − x/n)`, and to nothing else.
+/-- For a loan without interest the model lets the curve fall by the same amount every month. The
+printed formula is 0/0 at a zero rate, and this is the only value it can approach.
 
-For `n ≥ 1`: along rates `r ≠ 0`, `maximaleEigenwoningschuld b0 r n x → b0 × (1 − x/n)`, and any
-limit along those rates equals it. For `b0 ≠ 0` and `0 < x < n` it differs from `b0` and from 0, the
-values Lean's `a / 0 = 0` would give the printed and the rewritten form. The law is silent at a zero
-rate; this shows the choice is the only one that keeps the formula continuous. -/
+For a term `n ≥ 1`: as the rate `r ≠ 0` goes to 0, `maximaleEigenwoningschuld b0 r n x` tends to
+`b0 × (1 − x/n)`, and it has no other limit. The law is silent about a zero rate
+(art. 3.119c lid 1); this shows that the model's choice is the only one that keeps the formula
+continuous. -/
 theorem zero_rate_value_is_limit_of_printed_formula (b0 : ℚ) (n x : ℕ) (hn : n ≠ 0) :
     Tendsto (fun r => maximaleEigenwoningschuld b0 r n x) (𝓝[≠] 0) (𝓝 (b0 * (1 - (x : ℚ) / n))) ∧
     ∀ v, Tendsto (fun r => maximaleEigenwoningschuld b0 r n x) (𝓝[≠] 0) (𝓝 v) →
@@ -878,14 +774,12 @@ theorem zero_rate_value_is_limit_of_printed_formula (b0 : ℚ) (n x : ℕ) (hn :
       (maximaleEigenwoningschuld_continuousAt_rate b0 n x hn 0 (by norm_num)).tendsto
   exact ⟨ht, fun v hv => tendsto_nhds_unique hv ht⟩
 
-/-- A loan repaid in equal monthly instalments of principal (linear) over the full term passes the
-repayment test at any moment strictly inside the term if and only if the interest rate is not
-negative.
+/-- A loan repaid in equal monthly amounts over the full term always passes the repayment test,
+unless its interest rate is negative.
 
-For `b0 > 0`, `i > −1` and `0 < x < n`: a debt of `b0 × (1 − x/n)` satisfies
-`voldoetAanAflossingseis` exactly when `i ≥ 0`. At a positive rate the curve of art. 3.119c lid 1
-lies on or above the straight line (as the MvT says, a linear loan passes); at a negative rate it
-lies strictly below. -/
+For `b0 > 0`, a monthly rate `i` above −100% and `0 < x < n`: a debt of `b0 × (1 − x/n)` satisfies
+`voldoetAanAflossingseis` exactly when `i ≥ 0` (art. 3.119c lid 1). At a negative rate it is above
+the curve at every moment within the term. -/
 theorem linear_schedule_passes_iff_rate_nonneg (b0 i : ℚ) (n x : ℕ) (hb : 0 < b0) (hi : -1 < i)
     (hx0 : 0 < x) (hxn : x < n) :
     voldoetAanAflossingseis (b0 * (1 - (x : ℚ) / n)) b0 i n x ↔ 0 ≤ i := by
@@ -933,17 +827,15 @@ theorem linear_schedule_passes_iff_rate_nonneg (b0 i : ℚ) (n x : ℕ) (hb : 0 
     nlinarith [mul_le_mul_of_nonneg_left h1 (by linarith : (0 : ℚ) ≤ n - x),
       mul_le_mul_of_nonneg_left h2 hxq.le]
 
-/-- Finding on the decree of 24 January 2025 (BWBR0050717): the decree treats the loan «voor een
-bedrag van € 305.227» as on the market-rate curve, but the exact curve value is € 305.226,41…, so a
-debt of € 305.227 is about 59 cents too high and fails the repayment test; € 305.226 passes.
+/-- A balance that a decree treats as on the repayment curve is 59 cents above it: € 305.227 fails
+the test of art. 3.119c lid 1, and € 305.226 passes.
 
-Loan of € 320.000 from 1 March 2020, tested on 30 November 2022 (33 elapsed months), market rate
-4,5% a year, so 0,375% a month, term 360 months (art. 3.119c lid 1). The decree rounds up; the
-statute has no rounding rule, and «niet meer bedraagt dan» leaves no margin for cents. This uses the
-module's readings of x and of the monthly rate as annual rate / 12; with the effective monthly rate
-the curve value is about 305.001, so 305.227 and 305.226 both fail. The decree is an approval and may
-be more generous than the statute, so this shows only that its rounded figure lies above the
-statutory curve. -/
+The decree of 24 January 2025 (BWBR0050717) has a loan of € 320.000 from 1 March 2020, at a market
+rate of 4,5%, and a curve of € 305.227 on 30 November 2022, after 33 months. The exact value is
+€ 305.226,41…, which the decree rounds up; the statute says «niet meer bedraagt dan» and has no
+rounding rule. This uses the model's monthly rate, one twelfth of the yearly rate; with compound
+interest both amounts would fail. The decree is an approval, so it may be more generous than the
+statute. -/
 theorem decree_2025_balance_305227_fails_repayment_test :
     verstrekenGeheleKalendermaanden 2020 3 1 2022 11 true = 33 ∧
     305226.41 < maximaleEigenwoningschuld 320000 (maandelijkseRentevoet (pct 4.5)) maximaleLooptijd
@@ -958,13 +850,12 @@ theorem decree_2025_balance_305227_fails_repayment_test :
 
 /-! ## 4. Room letting (art. 3.114 lid 1) -/
 
-/-- Room-letting proceeds of at most € 6.633 a year pass the amount test of the room-letting
-exemption; any amount above it, even one cent, fails it, with no tolerance and no partial
-exemption.
+/-- Renting out a room for at most € 6.633 in 2026 passes the amount test of the exemption. One cent
+more fails it, and there is no partial exemption.
 
-`kamerverhuurvrijstelling p2026 r ↔ r ≤ 6.633`; it holds at 6.633 and fails at `6.633 + ε` for every
-`ε > 0` (art. 3.114 lid 1: «niet meer bedragen dan € 6.633 per jaar»). This checks the 2026 figure;
-what happens when the test fails (the proceeds are then no longer exempt) is not modelled. -/
+`kamerverhuurvrijstelling p2026 r` holds exactly when `r ≤ 6.633`, so for no `6.633 + ε` with `ε >
+0` (art. 3.114 lid 1: «niet meer bedragen dan € 6.633 per jaar»). How the rent is taxed when the
+test fails is not modelled. -/
 theorem room_letting_exemption_cliff :
     (∀ r : Euro, kamerverhuurvrijstelling p2026 r ↔ r ≤ 6633) ∧
     kamerverhuurvrijstelling p2026 6633 ∧ ¬ kamerverhuurvrijstelling p2026 6634 ∧

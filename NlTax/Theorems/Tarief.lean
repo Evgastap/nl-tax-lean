@@ -1,5 +1,4 @@
-import NlTax.Box1.Tarief
-import NlTax.Inkomstenbelasting
+import NlTax.Theorems.MarginaleDruk
 
 /-!
 # Theorems: box 1 tariff and premiums, 2026
@@ -11,8 +10,9 @@ In this file
 1. Kolom III makes the tax fall at 38.883 and 78.426: by how much, over what range, and the bound
    0,523 on how much more a lower income can pay.
 2. Marginal rates per bracket, tax plus premium, for every AOW position.
-3. Born before 1946 (art. 2.10a) against born on 1 January 1946.
-4. The AOW month cliff (Regeling Wfsv art. 2.6), before and after credits.
+3. Born before 1946 (art. 2.10a) against born on 1 January 1946: the older person can pay more, on
+   a band of about 2,65 euro just above 38.883.
+4. Reaching the AOW age one month later, before and after credits.
 5. Art. 2.10 lid 2: what a deduction saves.
 6. The premium cap.
 
@@ -22,53 +22,16 @@ Left out
   assessment (`NlTax.Inkomstenbelasting.verschuldigd`).
 * Years other than 2026.
 
-Open legal questions
-* The AOW part of the credits in the year the AOW age is reached: the credit module counts days
-  (`Heffingskortingen.premieplichtAowFractie`). Counting whole months instead
-  (`Heffingskortingen.premieplichtAowFractieMaandlezing`) would change both numbers in
-  `aow_cliffs_after_credits`.
-
-Findings (claims that are false, each proved false below)
-* "The tax never falls when income rises": false at 38.883 and 78.426
-  (`tax_table_2026_not_monotone`).
-* "Someone born before 1946 never pays more than someone born later": false for income in
-  (38.883, 38.883 + 5230/1971) (`older_table_not_always_better`), also after credits
-  (`older_rules_cost_more_after_credits`). The art. 2.10a table alone is higher on
-  (38.883, 38.883 + 2615/1473) (`older_table_tax_only_higher_iff`).
-* "With deductions g, income between 78.426 − g and 78.426 is taxed at 49,50%": false in
-  bracket 1 (`claim_top_rate_below_threshold_false`).
-* The AOW-month cliffs are premium-only before credits. Born 31 December 1959 against 1 January
-  1960, the gap in the amount due is 2.650,245 at 38.883, not 583,245, because only the older
-  person gets the ouderenkorting (`aow_cliffs_after_credits`).
+Open legal questions: none of its own; the model choices are in `NlTax.Box1.Tarief`.
 -/
 
 namespace NlTax.Theorems.Tarief
 
 open NlTax NlTax.Box1
+open MarginaleDruk (tariff_nonpositive tariff_first_row tariff_second_row tariff_third_row
+  premium_eq premium_rate_under_aow_age premium_rate_past_aow_age)
 
 /-! ## Helpers: closed forms of the 2026 tables, correction and premium -/
-
-/-- Art. 2.10 table: nil tax for `x ≤ 0` (model choice 1). -/
-lemma tax_2026_of_nonpos {x : Euro} (hx : x ≤ 0) : belastingWerkEnWoning tarief2026 x = 0 := by
-  simp [belastingWerkEnWoning, hx]
-
-/-- Art. 2.10 row 1: 8,10% up to and including 38.883. -/
-lemma tax_2026_first_bracket {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 38883) :
-    belastingWerkEnWoning tarief2026 x = pct 8.10 * x := by
-  unfold belastingWerkEnWoning
-  split_ifs with ha hb <;> norm_num [tarief2026, pct] at * <;> linarith
-
-/-- Art. 2.10 row 2: 3.149 plus 37,56% above 38.883. -/
-lemma tax_2026_second_bracket {x : Euro} (h0 : 38883 < x) (h1 : x ≤ 78426) :
-    belastingWerkEnWoning tarief2026 x = 3149 + pct 37.56 * (x - 38883) := by
-  unfold belastingWerkEnWoning
-  split_ifs with ha hb hc <;> norm_num [tarief2026, pct] at * <;> linarith
-
-/-- Art. 2.10 row 3: 18.001 plus 49,50% above 78.426. -/
-lemma tax_2026_third_bracket {x : Euro} (h0 : 78426 < x) :
-    belastingWerkEnWoning tarief2026 x = 18001 + pct 49.50 * (x - 78426) := by
-  unfold belastingWerkEnWoning
-  split_ifs with ha hb hc <;> norm_num [tarief2026, pct] at * <;> linarith
 
 /-- Art. 2.10a table: nil tax for `x ≤ 0` (model choice 1). -/
 lemma tax_2026_pre1946_of_nonpos {x : Euro} (hx : x ≤ 0) :
@@ -108,10 +71,6 @@ lemma correction_2026_eq (x g : Euro) :
   simp only [tariefsaanpassing, voorZoverMeerDan, tarief2026]
   rw [mul_min_of_nonneg _ _ (by norm_num [pct])]
 
-/-- Art. 2.10a has the same lid 2 correction (same 78.426, same 11,94%). -/
-lemma correction_2026_pre1946_eq (x g : Euro) :
-    tariefsaanpassing tarief2026Voor1946 x g = tariefsaanpassing tarief2026 x g := rfl
-
 /-- No deductions, no correction. -/
 lemma correction_2026_zero (x : Euro) : tariefsaanpassing tarief2026 x 0 = 0 := by
   rw [correction_2026_eq]; simp
@@ -122,14 +81,6 @@ lemma correction_2026_mono (g : Euro) {x y : Euro} (hxy : x ≤ y) :
   rw [correction_2026_eq, correction_2026_eq]
   apply mul_le_mul_of_nonneg_left _ (by norm_num [pct])
   exact min_le_min_right _ (max_le_max le_rfl (by linarith))
-
-/-- Below the AOW age all year: 27,65% (17,90 + 0,10 + 9,65). -/
-lemma premiepercentage_2026_onder : premiepercentage premies2026 .onder = pct 27.65 := by
-  decide +kernel
-
-/-- Past the AOW age all year: 9,75% (0,10 + 9,65). -/
-lemma premiepercentage_2026_erboven : premiepercentage premies2026 .erboven = pct 9.75 := by
-  decide +kernel
 
 /-- The premium percentage is never negative. -/
 lemma premiepercentage_2026_nonneg (a : AowPositie) : 0 ≤ premiepercentage premies2026 a := by
@@ -160,11 +111,6 @@ lemma premium_base_2026_step (x : Euro) :
   rw [← b2]
   simp only [pct]
   exact ⟨by linarith, fun h => by linarith, fun h => by rw [h]; norm_num⟩
-
-/-- The premium: percentage times income floored at nil and capped at 38.883. -/
-lemma premium_2026_eq (a : AowPositie) (x : Euro) :
-    premieVolksverzekeringen jaar2026 a false x
-      = premiepercentage premies2026 a * min (max 0 x) 38883 := rfl
 
 /-- Born before 1946 the cap is 41.123 (Wfsv art. 8 lid 3, second sentence). -/
 lemma premium_2026_pre1946_eq (a : AowPositie) (x : Euro) :
@@ -209,7 +155,7 @@ kolom III). -/
 theorem tax_2026_just_above_38883 {ε : Euro} (h0 : 0 < ε) (h1 : ε ≤ 39543) :
     belastingWerkEnWoning tarief2026 (38883 + ε)
       = belastingWerkEnWoning tarief2026 38883 - 0.523 + pct 37.56 * ε := by
-  rw [tax_2026_second_bracket (by linarith) (by linarith), tax_2026_at_38883]
+  rw [tariff_second_row (by linarith) (by linarith), tax_2026_at_38883]
   ring
 
 /-- Someone who earns a little more than 38.883 pays less tax than someone at 38.883, exactly
@@ -220,10 +166,10 @@ theorem tax_2026_falls_above_38883_iff {ε : Euro} (h0 : 0 < ε) :
       ↔ ε < 2615 / 1878 := by
   rw [tax_2026_at_38883]
   rcases le_or_gt ε 39543 with h | h
-  · rw [tax_2026_second_bracket (by linarith) (by linarith)]
+  · rw [tariff_second_row (by linarith) (by linarith)]
     norm_num [pct]
     constructor <;> intro h' <;> linarith
-  · rw [tax_2026_third_bracket (by linarith)]
+  · rw [tariff_third_row (by linarith)]
     norm_num [pct]
     constructor <;> intro h' <;> linarith
 
@@ -240,7 +186,7 @@ kolom III). -/
 theorem tax_2026_just_above_78426 {ε : Euro} (h0 : 0 < ε) :
     belastingWerkEnWoning tarief2026 (78426 + ε)
       = belastingWerkEnWoning tarief2026 78426 - 0.3508 + pct 49.50 * ε := by
-  rw [tax_2026_third_bracket (by linarith), tax_2026_at_78426]
+  rw [tariff_third_row (by linarith), tax_2026_at_78426]
   ring
 
 /-- Someone who earns a little more than 78.426 pays less tax than someone at 78.426, exactly
@@ -253,8 +199,7 @@ theorem tax_2026_falls_above_78426_iff {ε : Euro} (h0 : 0 < ε) :
   norm_num [pct]
   constructor <;> intro h' <;> linarith
 
-/-- FINDING: the printed 2026 table is not monotone; 38.884 euro of income is taxed less than
-38.883.
+/-- The tax can fall when income rises: 38.884 euro of income is taxed less than 38.883.
 `¬ Monotone T`; witness `T(38.884) = 3.149,3756 < T(38.883) = 3.149,523` (art. 2.10 lid 1,
 kolom III as printed). -/
 theorem tax_table_2026_not_monotone : ¬ Monotone (belastingWerkEnWoning tarief2026) := by
@@ -280,7 +225,7 @@ theorem tax_2026_almost_monotone_sharp {c : Euro} (hc : c < 0.523) :
   rcases lt_or_ge c 0 with h | h
   · exact ⟨0, 0, le_rfl, by linarith⟩
   · refine ⟨38883, 38883 + (0.523 - c) / 2, by linarith, ?_⟩
-    rw [tax_2026_second_bracket (by linarith) (by linarith), tax_2026_at_38883]
+    rw [tariff_second_row (by linarith) (by linarith), tax_2026_at_38883]
     norm_num [pct]
     linarith
 
@@ -303,7 +248,7 @@ theorem combined_2026_almost_monotone (a : AowPositie) (g : Euro) {x y : Euro} (
   have h1 := tax_2026_almost_monotone hxy
   have h2 := correction_2026_mono g hxy
   have h3 := premium_2026_monotone a false hxy
-  rw [premium_2026_eq, premium_2026_eq] at h3
+  rw [premium_eq, premium_eq] at h3
   rw [combined_2026_eq, combined_2026_eq]
   linarith
 
@@ -350,8 +295,8 @@ theorem tax_2026_bracket_sum_minus_rounding (x : Euro) :
       belastingWerkEnWoning tarief2026 x
         = pct 8.10 * 38883 + pct 37.56 * 39543 + pct 49.50 * (x - 78426) - 0.8738) := by
   refine ⟨fun h1 h2 => ?_, fun h => ?_⟩
-  · rw [tax_2026_second_bracket h1 h2]; norm_num [pct]; ring
-  · rw [tax_2026_third_bracket h]; norm_num [pct]; ring
+  · rw [tariff_second_row h1 h2]; norm_num [pct]; ring
+  · rw [tariff_third_row h]; norm_num [pct]; ring
 
 /-! ## 2. Marginal rates per bracket, tax plus premium
 
@@ -369,7 +314,7 @@ theorem combined_rate_2026_first_bracket (a : AowPositie) {x y : Euro}
     gecombineerdeHeffingBox1 jaar2026 a false y 0 - gecombineerdeHeffingBox1 jaar2026 a false x 0
       = (pct 8.10 + premiepercentage premies2026 a) * (y - x) := by
   rw [combined_2026_eq, combined_2026_eq, correction_2026_zero, correction_2026_zero,
-    tax_2026_first_bracket hx0 hx, tax_2026_first_bracket hy0 hy, max_eq_right hx0,
+    tariff_first_row hx0 hx, tariff_first_row hy0 hy, max_eq_right hx0,
     max_eq_right hy0, min_eq_left hx, min_eq_left hy]
   ring
 
@@ -380,7 +325,7 @@ theorem combined_rate_2026_first_bracket_below_aow_age {x y : Euro}
     (hx0 : 0 ≤ x) (hx : x ≤ 38883) (hy0 : 0 ≤ y) (hy : y ≤ 38883) :
     gecombineerdeHeffingBox1 jaar2026 .onder false y 0
       - gecombineerdeHeffingBox1 jaar2026 .onder false x 0 = pct 35.75 * (y - x) := by
-  rw [combined_rate_2026_first_bracket _ hx0 hx hy0 hy, premiepercentage_2026_onder]
+  rw [combined_rate_2026_first_bracket _ hx0 hx hy0 hy, premium_rate_under_aow_age]
   norm_num [pct]
 
 /-- Past the AOW age (since before 2026), each euro up to 38.883 costs 17,85%.
@@ -390,7 +335,7 @@ theorem combined_rate_2026_first_bracket_above_aow_age {x y : Euro}
     (hx0 : 0 ≤ x) (hx : x ≤ 38883) (hy0 : 0 ≤ y) (hy : y ≤ 38883) :
     gecombineerdeHeffingBox1 jaar2026 .erboven false y 0
       - gecombineerdeHeffingBox1 jaar2026 .erboven false x 0 = pct 17.85 * (y - x) := by
-  rw [combined_rate_2026_first_bracket _ hx0 hx hy0 hy, premiepercentage_2026_erboven]
+  rw [combined_rate_2026_first_bracket _ hx0 hx hy0 hy, premium_rate_past_aow_age]
   norm_num [pct]
 
 /-- Between 38.883 and 78.426 each extra euro costs 37,56%, at any age: the premium is capped.
@@ -401,7 +346,7 @@ theorem combined_rate_2026_second_bracket (a : AowPositie) {x y : Euro}
     gecombineerdeHeffingBox1 jaar2026 a false y 0 - gecombineerdeHeffingBox1 jaar2026 a false x 0
       = pct 37.56 * (y - x) := by
   rw [combined_2026_eq, combined_2026_eq, correction_2026_zero, correction_2026_zero,
-    tax_2026_second_bracket hx0 hx, tax_2026_second_bracket hy0 hy,
+    tariff_second_row hx0 hx, tariff_second_row hy0 hy,
     max_eq_right (by linarith : (0:ℚ) ≤ x), max_eq_right (by linarith : (0:ℚ) ≤ y),
     min_eq_right hx0.le, min_eq_right hy0.le]
   ring
@@ -414,7 +359,7 @@ theorem combined_rate_2026_third_bracket (a : AowPositie) {x y : Euro}
     gecombineerdeHeffingBox1 jaar2026 a false y 0 - gecombineerdeHeffingBox1 jaar2026 a false x 0
       = pct 49.50 * (y - x) := by
   rw [combined_2026_eq, combined_2026_eq, correction_2026_zero, correction_2026_zero,
-    tax_2026_third_bracket hx0, tax_2026_third_bracket hy0,
+    tariff_third_row hx0, tariff_third_row hy0,
     max_eq_right (by linarith : (0:ℚ) ≤ x), max_eq_right (by linarith : (0:ℚ) ≤ y),
     min_eq_right (by linarith : (38883:ℚ) ≤ x), min_eq_right (by linarith : (38883:ℚ) ≤ y)]
   ring
@@ -429,7 +374,7 @@ theorem combined_rate_2026_pre1946_first_bracket {x y : Euro}
   rw [combined_2026_pre1946_eq, combined_2026_pre1946_eq, correction_2026_zero,
     correction_2026_zero, tax_2026_pre1946_first_bracket hx0 hx,
     tax_2026_pre1946_first_bracket hy0 hy, max_eq_right hx0,
-    max_eq_right hy0, min_eq_left hx, min_eq_left hy, premiepercentage_2026_erboven]
+    max_eq_right hy0, min_eq_left hx, min_eq_left hy, premium_rate_past_aow_age]
   norm_num [pct]; ring
 
 /-- Born before 1946, between 41.123 and 78.426 each extra euro costs 37,56%.
@@ -463,7 +408,7 @@ theorem combined_rate_2026_pre1946_third_bracket (a : AowPositie) {x y : Euro}
 
 Both are past the AOW age in 2026 (`.erboven`). Art. 2.10a gives the older person a longer first
 bracket (41.123) and Wfsv art. 8 lid 3 a higher premium cap (41.123). The lid 2 correction is the
-same for both (`correction_2026_pre1946_eq`), so the results hold for every amount of deductions
+same for both, so the results hold for every amount of deductions
 `g`. `F₁₉₄₅` is `gecombineerdeHeffingBox1 jaar2026 .erboven true` and `F₁₉₄₆` the same with
 `false`, both before credits; `T₁₉₄₅` is `belastingWerkEnWoning tarief2026Voor1946`. The credits
 do not depend on the year of birth, so where they stay below the levy the difference carries over
@@ -482,23 +427,23 @@ theorem older_table_difference (x g : Euro) :
         else if x ≤ 41123 then 0.523 - pct 19.71 * (x - 38883)
         else if x ≤ 78426 then -441.944
         else -441.60 := by
-  rw [combined_2026_pre1946_eq, combined_2026_eq, premiepercentage_2026_erboven]
+  rw [combined_2026_pre1946_eq, combined_2026_eq, premium_rate_past_aow_age]
   rcases le_or_gt x 0 with h0 | h0
-  · rw [tax_2026_of_nonpos h0, tax_2026_pre1946_of_nonpos h0, max_eq_left h0]
+  · rw [tariff_nonpositive h0, tax_2026_pre1946_of_nonpos h0, max_eq_left h0]
     split_ifs <;> first | (exfalso; linarith) | norm_num
   rcases le_or_gt x 38883 with h1 | h1
-  · rw [tax_2026_first_bracket h0.le h1, tax_2026_pre1946_first_bracket h0.le (by linarith),
+  · rw [tariff_first_row h0.le h1, tax_2026_pre1946_first_bracket h0.le (by linarith),
       max_eq_right h0.le, min_eq_left h1, min_eq_left (by linarith)]
     split_ifs <;> first | (exfalso; linarith) | ring
   rcases le_or_gt x 41123 with h2 | h2
-  · rw [tax_2026_second_bracket h1 (by linarith), tax_2026_pre1946_first_bracket h0.le h2,
+  · rw [tariff_second_row h1 (by linarith), tax_2026_pre1946_first_bracket h0.le h2,
       max_eq_right h0.le, min_eq_right h1.le, min_eq_left h2]
     split_ifs <;> first | (exfalso; linarith) | (norm_num [pct]; ring)
   rcases le_or_gt x 78426 with h3 | h3
-  · rw [tax_2026_second_bracket h1 h3, tax_2026_pre1946_second_bracket h2 h3,
+  · rw [tariff_second_row h1 h3, tax_2026_pre1946_second_bracket h2 h3,
       max_eq_right h0.le, min_eq_right h1.le, min_eq_right h2.le]
     split_ifs <;> first | (exfalso; linarith) | (norm_num [pct]; ring)
-  · rw [tax_2026_third_bracket h3, tax_2026_pre1946_third_bracket h3,
+  · rw [tariff_third_row h3, tax_2026_pre1946_third_bracket h3,
       max_eq_right h0.le, min_eq_right h1.le, min_eq_right h2.le]
     split_ifs <;> first | (exfalso; linarith) | (norm_num [pct]; ring)
 
@@ -553,8 +498,8 @@ theorem older_table_extra_cost_lt (x g : Euro) :
   · norm_num
   · norm_num
 
-/-- FINDING: "someone born before 1946 never pays more than someone born later" is false; with
-38.884 euro of income the person born before 1946 has a box 1 levy of 6.940,794 and the person
+/-- Someone born before 1946 can pay more than someone born later: with 38.884 euro of income the
+person born before 1946 has a box 1 levy of 6.940,794 and the person
 born on 1 January 1946 one of 6.940,4681.
 `¬ ∀ x g, F₁₉₄₅(x, g) ≤ F₁₉₄₆(x, g)`, witness `x = 38.884`, `g = 0` (both amounts are checked in
 `NlTax/Tests/Tarief.lean`, section 10). `F₁₉₄₅` uses both rules for people born before 1946, the
@@ -575,30 +520,30 @@ theorem older_table_tax_only_higher_iff (x : Euro) :
     belastingWerkEnWoning tarief2026 x < belastingWerkEnWoning tarief2026Voor1946 x
       ↔ 38883 < x ∧ x < 38883 + 2615 / 1473 := by
   rcases le_or_gt x 0 with h0 | h0
-  · rw [tax_2026_of_nonpos h0, tax_2026_pre1946_of_nonpos h0]
+  · rw [tariff_nonpositive h0, tax_2026_pre1946_of_nonpos h0]
     exact ⟨fun h => absurd h (lt_irrefl _), fun h => by linarith [h.1]⟩
   rcases le_or_gt x 38883 with h1 | h1
-  · rw [tax_2026_first_bracket h0.le h1, tax_2026_pre1946_first_bracket h0.le (by linarith)]
+  · rw [tariff_first_row h0.le h1, tax_2026_pre1946_first_bracket h0.le (by linarith)]
     exact ⟨fun h => absurd h (lt_irrefl _), fun h => by linarith [h.1]⟩
   rcases le_or_gt x 41123 with h2 | h2
-  · rw [tax_2026_second_bracket h1 (by linarith), tax_2026_pre1946_first_bracket h0.le h2]
+  · rw [tariff_second_row h1 (by linarith), tax_2026_pre1946_first_bracket h0.le h2]
     simp only [pct]
     constructor
     · intro h; exact ⟨h1, by linarith⟩
     · intro h; linarith [h.2]
   rcases le_or_gt x 78426 with h3 | h3
-  · rw [tax_2026_second_bracket h1 h3, tax_2026_pre1946_second_bracket h2 h3]
+  · rw [tariff_second_row h1 h3, tax_2026_pre1946_second_bracket h2 h3]
     simp only [pct]
     constructor
     · intro h; linarith
     · intro h; linarith [h.2]
-  · rw [tax_2026_third_bracket h3, tax_2026_pre1946_third_bracket h3]
+  · rw [tariff_third_row h3, tax_2026_pre1946_third_bracket h3]
     simp only [pct]
     constructor
     · intro h; linarith
     · intro h; linarith [h.2]
 
-/-- The finding holds for the amount finally due: a pensioner born before 1946 with 38.884 euro
+/-- It also holds for the amount finally due: a pensioner born before 1946 with 38.884 euro
 of pension pays 0,3259 more than one born on 1 January 1946.
 `verschuldigd jaar2026 ⟨born before 1946, AOW age reached before 2026, overig inkomen 38.884,
 arbeidsinkomen 0⟩ − verschuldigd jaar2026 ⟨same, born on or after 1 January 1946⟩ = 0,3259`
@@ -623,7 +568,7 @@ is the same for both people; only the premium differs. `G(m, x, g)` is
 `gecombineerdeHeffingBox1 jaar2026 (.bereiktInMaand m) false x g`.
 
 Everything here is before credits, except `aow_cliffs_after_credits`. The credits also depend on
-the AOW date: their AOW part is cut by the days without AOW premieplicht (Regeling Wfsv
+the AOW date: their AOW part is cut by the months without AOW premieplicht (Regeling Wfsv
 art. 2.6a), and the ouderenkorting (art. 8.17) goes to everyone who reaches the AOW age by
 31 December. -/
 
@@ -701,7 +646,7 @@ theorem aow_june_vs_july (x g : Euro) :
 /-- Born on 31 December 1959 (AOW age 67 reached on 31 December 2026, so `.bereiktInMaand 11`)
 against born on 1 January 1960 (reached in 2027, so `.onder`): before credits, the younger
 person's box 1 levy is 1,50% of the premium base higher, 583,245 from 38.883. After credits the
-gap is 2.650,245 (`aow_cliffs_after_credits`).
+gap is 2.544,69 (`aow_cliffs_after_credits`).
 For every `x`, `g`: `gecombineerdeHeffingBox1 jaar2026 .onder false x g − G(11, x, g) = 1,50% ·
 min (max 0 x) 38.883`, and it equals 583,245 iff `38.883 ≤ x` (Wfsv art. 10 lid 2; Regeling
 Wfsv art. 2.6). The step from birth date to AOW position is outside the model (AOW art. 7a; AOW
@@ -719,25 +664,25 @@ theorem born_dec1959_vs_jan1960 (x g : Euro) :
     rw [combined_2026_eq, combined_2026_eq, ← aow_edges.1]; ring
   exact ⟨e, e ▸ (premium_base_2026_step x).2⟩
 
-/-- After credits the AOW-date cliffs are different: with 38.883 euro of pension (no wage), being
-born on 1 January 1960 instead of 31 December 1959 costs 2.650,245 (the 583,245 premium step plus
-the 2.067 ouderenkorting), and being born on 1 July 1959 instead of 30 June 1959 costs about
-579,73 instead of 583,245.
+/-- With 38.883 euro of pension and no wage, someone born on 1 January 1960 owes about 2.544,69 more
+than someone born a day earlier: the 583,245 premium step plus the 2.067 ouderenkorting, less 105,55
+of credits that only the younger person keeps. Born on 1 July 1959 instead of 30 June 1959 costs
+about 477,69: the premium step less the same 105,55.
 With `d s = verschuldigd jaar2026 ⟨AOW status s, overig inkomen 38.883, arbeidsinkomen 0⟩`:
-`d nietBereikt − d (bereiktIn 12 31) = 2.650,245` and `d (bereiktIn 7 1) − d (bereiktIn 6 30) =
-339140008117/585000000` (art. 2.7, 8.8, 8.10, 8.17; Wfsv art. 10 lid 2; Regeling Wfsv art. 2.6,
-2.6a). The AOW part of the credits uses the credit module's day count (open question above). -/
+`d nietBereikt − d (bereiktIn 11) = 49621460617/19500000` (AOW age reached in December) and
+`d (bereiktIn 6) − d (bereiktIn 5) = 9314960617/19500000` (July against June) (art. 2.7, 8.8, 8.10,
+8.17; Wfsv art. 10 lid 2; Regeling Wfsv art. 2.6, 2.6a; AOW age 67, Stcrt. 2020, 65110). -/
 theorem aow_cliffs_after_credits :
     Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
         { aow := .nietBereikt, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
       - Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { aow := .bereiktIn 12 31, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
-      = 2650.245
+        { aow := .bereiktIn 11, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
+      = 49621460617 / 19500000
     ∧ Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { aow := .bereiktIn 7 1, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
+        { aow := .bereiktIn 6, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
       - Inkomstenbelasting.verschuldigd Inkomstenbelasting.jaar2026
-        { aow := .bereiktIn 6 30, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
-      = 339140008117 / 585000000 := by
+        { aow := .bereiktIn 5, overigInkomenWerkEnWoning := 38883, arbeidsinkomen := 0 }
+      = 9314960617 / 19500000 := by
   decide +kernel
 
 /-! ## 5. Art. 2.10 lid 2: what a deduction saves
@@ -758,14 +703,14 @@ theorem deduction_saving_2026 {x g : Euro} (hx : 38883 < x) (hg : 0 ≤ g) :
   unfold belastingBox1
   rw [correction_2026_zero, correction_2026_eq]
   rcases le_or_gt (x + g) 78426 with h1 | h1
-  · rw [tax_2026_second_bracket (by linarith) h1, tax_2026_second_bracket hx (by linarith),
+  · rw [tariff_second_row (by linarith) h1, tariff_second_row hx (by linarith),
       max_eq_left (by linarith), min_eq_left hg, ite_eq_right (by intro h; linarith [h.2])]
     ring
   rcases le_or_gt x 78426 with h2 | h2
-  · rw [tax_2026_third_bracket h1, tax_2026_second_bracket hx h2,
+  · rw [tariff_third_row h1, tariff_second_row hx h2,
       max_eq_right (by linarith), min_eq_left (by linarith), ite_eq_left ⟨h2, h1⟩]
     norm_num [pct]; ring
-  · rw [tax_2026_third_bracket h1, tax_2026_third_bracket h2,
+  · rw [tariff_third_row h1, tariff_third_row h2,
       max_eq_right (by linarith), min_eq_right (by linarith),
       ite_eq_right (by intro h; linarith [h.1])]
     norm_num [pct]; ring
@@ -813,8 +758,8 @@ theorem marginal_rate_2026_first_bracket_large_deduction {g x y : Euro}
     (hxg : 78426 ≤ x + g) (hyg : 78426 ≤ y + g) :
     belastingBox1 tarief2026 y g - belastingBox1 tarief2026 x g = pct 20.04 * (y - x) := by
   unfold belastingBox1
-  rw [correction_2026_eq, correction_2026_eq, tax_2026_first_bracket hx0 hx,
-    tax_2026_first_bracket hy0 hy, max_eq_right (by linarith), max_eq_right (by linarith),
+  rw [correction_2026_eq, correction_2026_eq, tariff_first_row hx0 hx,
+    tariff_first_row hy0 hy, max_eq_right (by linarith), max_eq_right (by linarith),
     min_eq_left (by linarith), min_eq_left (by linarith)]
   norm_num [pct]; ring
 
@@ -842,7 +787,7 @@ theorem combined_marginal_rate_2026_first_bracket_large_deduction_below_aow_age 
     gecombineerdeHeffingBox1 jaar2026 .onder false y g
       - gecombineerdeHeffingBox1 jaar2026 .onder false x g = pct 47.69 * (y - x) := by
   rw [combined_marginal_rate_2026_first_bracket_large_deduction _ hx0 hx hy0 hy hxg hyg,
-    premiepercentage_2026_onder]
+    premium_rate_under_aow_age]
   norm_num [pct]
 
 /-- In bracket 2, with deductions that take income plus deductions past 78.426, each extra euro
@@ -856,7 +801,7 @@ theorem marginal_rate_2026_second_bracket_with_deduction (a : AowPositie) {g x y
     gecombineerdeHeffingBox1 jaar2026 a false y g - gecombineerdeHeffingBox1 jaar2026 a false x g
       = pct 49.50 * (y - x) := by
   rw [combined_2026_eq, combined_2026_eq, correction_2026_eq, correction_2026_eq,
-    tax_2026_second_bracket hx0 hx, tax_2026_second_bracket hy0 hy,
+    tariff_second_row hx0 hx, tariff_second_row hy0 hy,
     max_eq_right (by linarith : (0:ℚ) ≤ x + g - 78426),
     max_eq_right (by linarith : (0:ℚ) ≤ y + g - 78426),
     min_eq_left (by linarith : x + g - 78426 ≤ g), min_eq_left (by linarith : y + g - 78426 ≤ g),
@@ -864,13 +809,13 @@ theorem marginal_rate_2026_second_bracket_with_deduction (a : AowPositie) {g x y
     min_eq_right hx0.le, min_eq_right hy0.le]
   norm_num [pct]; ring
 
-/-- FINDING (the research notes' first version): "with deductions g, income between 78.426 − g
-and 78.426 is taxed at 49,50% per euro" is false; at 30.000 euro with 50.000 of deductions the
-next euro costs 0,2004 (`marginal_rate_2026_large_deduction_witness`).
+/-- With large deductions the 49,50% rate does not apply everywhere below 78.426: with 50.000 of
+deductions, someone at 30.000 euro pays 20,04 cents on the next euro.
 `¬ ∀ g x y, 0 < g → 78.426 − g < x < y < 78.426 → belastingBox1 tarief2026 y g −
 belastingBox1 tarief2026 x g = 49,50% · (y − x)`; witness `g = 50.000`, `x = 30.000`,
-`y = 30.001` (art. 2.10 lid 1-2). -/
-theorem claim_top_rate_below_threshold_false :
+`y = 30.001` (art. 2.10 lid 1-2). In bracket 2 the rate does hold
+(`marginal_rate_2026_second_bracket_with_deduction`). -/
+theorem top_rate_not_everywhere_below_threshold :
     ¬ ∀ g x y : Euro, 0 < g → 78426 - g < x → x < y → y < 78426 →
       belastingBox1 tarief2026 y g - belastingBox1 tarief2026 x g = pct 49.50 * (y - x) := by
   intro h
@@ -885,7 +830,7 @@ For every `a` and `x ≥ 38.883`: `premieVolksverzekeringen jaar2026 a false x =
 premiepercentage premies2026 a · 38.883` (Wfsv art. 8 lid 3, art. 10 lid 1). -/
 theorem premium_2026_constant_above_cap (a : AowPositie) {x : Euro} (hx : 38883 ≤ x) :
     premieVolksverzekeringen jaar2026 a false x = premiepercentage premies2026 a * 38883 := by
-  rw [premium_2026_eq, max_eq_right (by linarith), min_eq_right hx]
+  rw [premium_eq, max_eq_right (by linarith), min_eq_right hx]
 
 /-- Born before 1946, the premium stops growing at 41.123.
 For every `a` and `x ≥ 41.123`: `premieVolksverzekeringen jaar2026 a true x =
@@ -905,8 +850,8 @@ theorem premium_2026_maximum (x : Euro) :
     ∧ premieVolksverzekeringen jaar2026 .erboven true x ≤ 4009.4925 := by
   have h1 : min (max 0 x) 38883 ≤ (38883 : ℚ) := min_le_right _ _
   have h2 : min (max 0 x) 41123 ≤ (41123 : ℚ) := min_le_right _ _
-  rw [premium_2026_eq, premium_2026_eq, premium_2026_pre1946_eq, premiepercentage_2026_onder,
-    premiepercentage_2026_erboven]
+  rw [premium_eq, premium_eq, premium_2026_pre1946_eq, premium_rate_under_aow_age,
+    premium_rate_past_aow_age]
   norm_num [pct]
   refine ⟨by linarith, by linarith, by linarith⟩
 

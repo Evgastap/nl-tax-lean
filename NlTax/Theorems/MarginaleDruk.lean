@@ -12,34 +12,25 @@ In this file
   the AOW age with only wage `x`), `werknemerMetBeleggingen x o` (the same with overige
   bezittingen `o` in box 3), `gepensioneerde x` (past the AOW age all year, only a pension `x`)
   and `gepensioneerdeMetBeleggingen x o`.
-* The employee's marginal rate on every income range: nothing due up to ≈ € 11.357,84, then
-  twelve ranges from −3,583% to 56,01%, with the exact breakpoints where a credit reaches its
-  maximum or nil.
-* The highest rates: exactly 56,01% for the employee (49,50% top rate + 6,51% arbeidskorting
-  phase-out, € 78.426 to ≈ € 132.919,19) and 37,56% + 15% + 6,398% × 357/715 ≈ 55,7545% for the
-  pensioner (€ 46.002 to € 59.782), each the least upper bound over all incomes.
-* The kolom III drops at € 38.883 and € 78.426 after credits.
-* What an extra euro of box 3 income costs through the verzamelinkomen: 42,398% for an employee in
-  the algemene heffingskorting phase-out, ≈ 54,19% for a pensioner in the ouderenkorting phase-out.
+* The employee's marginal rate on every income range, with the exact breakpoints where a credit
+  reaches its maximum or nil: nothing due up to ≈ € 11.357,84, then twelve ranges from −3,583% to
+  56,01%.
+* The highest rates: 56,01% for the employee and ≈ 55,7545% for the pensioner with only a pension,
+  each the least upper bound over all incomes; ≈ 59,0050% for someone past the AOW age who works.
+* The drops at € 38.883 and € 78.426 from the printed kolom III, after credits.
+* What an extra euro of box 3 income costs through the verzamelinkomen.
 
-Which file covers what
-* This file: rates of the whole assessment (`verschuldigd`), box 3 included.
-* `NlTax.Theorems.Heffingskortingen`: the credits themselves, and from the credit side the
-  −3,583% window (with its exact bounds), the 50,468%, 44,07% and 56,01% ranges around the zero
-  point of the algemene heffingskorting, and the pensioner's 55,7545% and 40,7545% ranges.
-* `NlTax.Theorems.Tarief`: the table and premiums before credits, including the kolom III drops.
+The credits on their own are in `NlTax.Theorems.Heffingskortingen`, the table and premiums before
+credits in `NlTax.Theorems.Tarief`.
 
 Left out
 * Toeslagen and the income-related Zvw contribution.
 * Art. 8.11 lid 2, second sentence: up to an arbeidsinkomen of € 45.592 the arbeidskorting is at
-  least what the wage tax granted (art. 22a Wet LB 1964), which depends on how the wage was paid,
-  not on `x` alone. Where that is higher, the employee's rates below € 45.592 (the nil range, the
-  −3,583% window) can differ. All employee results use the formula of the first sentence.
-* The alleenstaande ouderenkorting (art. 8.18): a fixed € 540, so it changes no rate where tax is
-  due, only where tax starts.
+  least what the wage tax granted (art. 22a Wet LB 1964), which depends on how the wage was paid.
+  Where that is higher, the employee's rates below € 45.592 can differ, the −3,583% range included.
+* The alleenstaande ouderenkorting (art. 8.18): a fixed € 540 that changes no rate where tax is due.
 * The tegenbewijs of art. 5.25: box 3 is the deemed return of art. 5.2.
-* Rounding: amounts are exact. The Belastingdienst works in whole euros, but the law orders no
-  rounding of income or tax.
+* Rounding: amounts are exact. The law orders no rounding of income or tax.
 
 Open legal questions: none of its own.
 -/
@@ -649,6 +640,16 @@ private lemma employee_box3_levy_nonneg {x V : Euro} (hV : 0 ≤ V) (h : 29736 �
       ⟨hx1, hTx, hmx⟩ <;>
     rw [hTx, hmx] <;> simp only [pct] <;> linarith
 
+/-- If, between two wages, the employee's levy minus credits is the line `a + r * z` and never
+below nil, then the employee owes `r` more per extra euro. -/
+private lemma employee_slope {a r : ℚ} {x y : Euro} (hxy : x ≤ y)
+    (h : ∀ z, x ≤ z → z ≤ y →
+      T z + pct 27.65 * min (max 0 z) 38883 - (AHK z + AK z) = a + r * z ∧ 0 ≤ a + r * z) :
+    verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x) = r * (y - x) := by
+  rw [due_employee, due_employee, (h x le_rfl hxy).1, (h y hxy le_rfl).1,
+    max_eq_right (h x le_rfl hxy).2, max_eq_right (h y hxy le_rfl).2]
+  ring
+
 /-! ## Employee under the AOW age, wage only: the marginal rate on every range
 
 Rate = 8,10%, 37,56% or 49,50% (art. 2.10 lid 1) + 27,65% up to € 38.883 (Wfsv art. 8 lid 3, 10)
@@ -682,12 +683,9 @@ theorem employee_marginal_rate_11357_to_11965 {x y : Euro} (hx : 155750000 / 137
     (hxy : x ≤ y) (hy : y ≤ 11965) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 27.426 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith), ahk_full (v := x) (by linarith),
-    ahk_full (v := y) (by linarith), arbeidskorting_upto_11965 (w := x) (by linarith)
-    (by linarith), arbeidskorting_upto_11965 (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := -3115) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_full (by linarith), arbeidskorting_upto_11965 (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- Between € 11.965 and 24.900.000/2.081 (≈ € 11.965,40) an extra euro of wage LOWERS what the
@@ -702,12 +700,10 @@ theorem employee_negative_marginal_rate_11965_to_11965_40 {x y : Euro} (hx : 119
     (hxy : x ≤ y) (hy : y ≤ 24900000 / 2081) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = -pct 3.583 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith), ahk_full (v := x) (by linarith),
-    ahk_full (v := y) (by linarith), arbeidskorting_double_build_up (w := x) (by linarith)
-    (by linarith), arbeidskorting_double_build_up (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := pct 31.009 * 11965 - 3115) hxy fun z h0 h1 => ⟨?_,
+    by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_full (by linarith), arbeidskorting_double_build_up (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- The negative window in euros: an employee earning 24.900.000/2.081 (≈ € 11.965,40) owes
@@ -733,12 +729,10 @@ theorem employee_marginal_rate_11965_40_to_25844_84 {x y : Euro} (hx : 24900000 
     (hxy : x ≤ y) (hy : y ≤ 801422685 / 31009) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 4.741 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith), ahk_full (v := x) (by linarith),
-    ahk_full (v := y) (by linarith), arbeidskorting_b_build_up (w := x) (by linarith)
-    (by linarith), arbeidskorting_b_build_up (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := pct 31.009 * 11965 - 4111) hxy fun z h0 h1 => ⟨?_,
+    by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_full (by linarith), arbeidskorting_b_build_up (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From ≈ € 25.844,84 to € 25.845 the arbeidskorting is stuck at € 5.300 and the employee pays
@@ -750,12 +744,9 @@ theorem employee_marginal_rate_25844_84_to_25845 {x y : Euro} (hx : 801422685 / 
     (hxy : x ≤ y) (hy : y ≤ 25845) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 35.75 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith), ahk_full (v := x) (by linarith),
-    ahk_full (v := y) (by linarith), arbeidskorting_first_plateau (w := x) (by linarith)
-    (by linarith), arbeidskorting_first_plateau (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := -8415) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_full (by linarith), arbeidskorting_first_plateau (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From € 25.845 to € 29.736 an employee pays 33,80 cents of each extra euro: 35,75% minus the
@@ -767,12 +758,10 @@ theorem employee_marginal_rate_25845_to_29736 {x y : Euro} (hx : 25845 ≤ x) (h
     (hy : y ≤ 29736) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 33.80 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith), ahk_full (v := x) (by linarith),
-    ahk_full (v := y) (by linarith), arbeidskorting_c_build_up (w := x) (by linarith)
-    (by linarith), arbeidskorting_c_build_up (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := pct 1.950 * 25845 - 8415) hxy fun z h0 h1 => ⟨?_,
+    by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_full (by linarith), arbeidskorting_c_build_up (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From € 29.736 to € 38.883 an employee pays 40,198 cents of each extra euro: 35,75% − 1,950%
@@ -784,13 +773,11 @@ theorem employee_marginal_rate_29736_to_38883 {x y : Euro} (hx : 29736 ≤ x) (h
     (hy : y ≤ 38883) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 40.198 * (y - x) := by
-  rw [due_employee, due_employee, tariff_first_row (x := x) (by linarith) (by linarith),
-    tariff_first_row (x := y) (by linarith) (by linarith), pb_mid (x := x) (by linarith)
-    (by linarith), pb_mid (x := y) (by linarith) (by linarith),
-    ahk_phase_out (v := x) (by linarith) (by linarith),
-    ahk_phase_out (v := y) (by linarith) (by linarith), arbeidskorting_c_build_up (w := x)
-    (by linarith) (by linarith), arbeidskorting_c_build_up (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := pct 1.950 * 25845 - pct 6.398 * 29736 - 8415)
+    hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_first_row (by linarith) (by linarith), pb_mid (by linarith) (by linarith),
+    ahk_phase_out (by linarith) (by linarith),
+    arbeidskorting_c_build_up (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- Just above € 38.883 to ≈ € 45.588,59 an employee pays 42,008 cents of each extra euro:
@@ -802,12 +789,11 @@ theorem employee_marginal_rate_38883_to_45588_59 {x y : Euro} (hx : 38883 < x) (
     (hy : y ≤ 1777955 / 39) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 42.008 * (y - x) := by
-  rw [due_employee, due_employee, tariff_second_row (x := x) (by linarith) (by linarith),
-    tariff_second_row (x := y) (by linarith) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_phase_out (v := x) (by linarith) (by linarith),
-    ahk_phase_out (v := y) (by linarith) (by linarith), arbeidskorting_c_build_up (w := x)
-    (by linarith) (by linarith), arbeidskorting_c_build_up (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 3149 - pct 37.56 * 38883 + pct 27.65 * 38883 + pct 1.950 * 25845
+    - pct 6.398 * 29736 - 8415) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_second_row (by linarith) (by linarith), pb_high (by linarith),
+    ahk_phase_out (by linarith) (by linarith),
+    arbeidskorting_c_build_up (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From ≈ € 45.588,59 to € 45.592 the arbeidskorting is at its € 5.685 maximum and an employee
@@ -819,12 +805,10 @@ theorem employee_marginal_rate_45588_59_to_45592 {x y : Euro} (hx : 1777955 / 39
     (hxy : x ≤ y) (hy : y ≤ 45592) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 43.958 * (y - x) := by
-  rw [due_employee, due_employee, tariff_second_row (x := x) (by linarith) (by linarith),
-    tariff_second_row (x := y) (by linarith) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_phase_out (v := x) (by linarith) (by linarith),
-    ahk_phase_out (v := y) (by linarith) (by linarith), arbeidskorting_maximum (w := x)
-    (by linarith) (by linarith), arbeidskorting_maximum (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 3149 - pct 37.56 * 38883 + pct 27.65 * 38883
+    - pct 6.398 * 29736 - 8800) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_second_row (by linarith) (by linarith), pb_high (by linarith),
+    ahk_phase_out (by linarith) (by linarith), arbeidskorting_maximum (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From € 45.592 to 250.875.464/3.199 (≈ € 78.423,09, where the algemene heffingskorting
@@ -837,12 +821,11 @@ theorem employee_marginal_rate_45592_to_78423_09 {x y : Euro} (hx : 45592 ≤ x)
     (hy : y ≤ 250875464 / 3199) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 50.468 * (y - x) := by
-  rw [due_employee, due_employee, tariff_second_row (x := x) (by linarith) (by linarith),
-    tariff_second_row (x := y) (by linarith) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_phase_out (v := x) (by linarith) (by linarith),
-    ahk_phase_out (v := y) (by linarith) (by linarith), arbeidskorting_phase_out (w := x)
-    (by linarith) (by linarith), arbeidskorting_phase_out (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 3149 - pct 37.56 * 38883 + pct 27.65 * 38883 - pct 6.398 * 29736
+    - pct 6.51 * 45592 - 8800) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_second_row (by linarith) (by linarith), pb_high (by linarith),
+    ahk_phase_out (by linarith) (by linarith),
+    arbeidskorting_phase_out (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- From ≈ € 78.423,09 to € 78.426 the algemene heffingskorting is gone but the top rate has not
@@ -854,12 +837,10 @@ theorem employee_marginal_rate_78423_09_to_78426 {x y : Euro} (hx : 250875464 / 
     (hxy : x ≤ y) (hy : y ≤ 78426) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 44.07 * (y - x) := by
-  rw [due_employee, due_employee, tariff_second_row (x := x) (by linarith) (by linarith),
-    tariff_second_row (x := y) (by linarith) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_nil (v := x) (by linarith), ahk_nil (v := y) (by linarith),
-    arbeidskorting_phase_out (w := x) (by linarith) (by linarith),
-    arbeidskorting_phase_out (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 3149 - pct 37.56 * 38883 + pct 27.65 * 38883
+    - pct 6.51 * 45592 - 5685) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_second_row (by linarith) (by linarith), pb_high (by linarith), ahk_nil (by linarith),
+    arbeidskorting_phase_out (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- Above € 78.426 until the arbeidskorting is gone at 86.530.392/651 (≈ € 132.919,19) an
@@ -872,12 +853,10 @@ theorem employee_marginal_rate_78426_to_132919_19 {x y : Euro} (hx : 78426 < x) 
     (hy : y ≤ 86530392 / 651) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 56.01 * (y - x) := by
-  rw [due_employee, due_employee, tariff_third_row (x := x) (by linarith),
-    tariff_third_row (x := y) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_nil (v := x) (by linarith), ahk_nil (v := y) (by linarith),
-    arbeidskorting_phase_out (w := x) (by linarith) (by linarith),
-    arbeidskorting_phase_out (w := y) (by linarith) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 18001 - pct 49.50 * 78426 + pct 27.65 * 38883
+    - pct 6.51 * 45592 - 5685) hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_third_row (by linarith), pb_high (by linarith), ahk_nil (by linarith),
+    arbeidskorting_phase_out (by linarith) (by linarith)]
   simp only [pct]; ring
 
 /-- Above ≈ € 132.919,19 an employee pays the 49,50% top rate and nothing else on each extra
@@ -889,15 +868,14 @@ theorem employee_marginal_rate_above_132919_19 {x y : Euro} (hx : 86530392 / 651
     (hxy : x ≤ y) :
     verschuldigd jaar2026 (werknemer y) - verschuldigd jaar2026 (werknemer x)
       = pct 49.50 * (y - x) := by
-  rw [due_employee, due_employee, tariff_third_row (x := x) (by linarith),
-    tariff_third_row (x := y) (by linarith), pb_high (x := x) (by linarith),
-    pb_high (x := y) (by linarith), ahk_nil (v := x) (by linarith), ahk_nil (v := y) (by linarith),
-    arbeidskorting_nil (w := x) (by linarith), arbeidskorting_nil (w := y) (by linarith)]
-  rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
+  refine employee_slope (a := 18001 - pct 49.50 * 78426 + pct 27.65 * 38883)
+    hxy fun z h0 h1 => ⟨?_, by norm_num [pct]; linarith⟩
+  rw [tariff_third_row (by linarith), pb_high (by linarith), ahk_nil (by linarith),
+    arbeidskorting_nil (by linarith)]
   simp only [pct]; ring
 
-/-- The 56,01% range ends at ≈ € 132.919,19, not at € 132.920: from € 132.919 to € 132.920 an
-employee pays 50,73 cents, not 56,01 cents. A finding against the rounded bound "132.920".
+/-- The 56,01% range ends at ≈ € 132.919,19, not at the € 132.920 of the Belastingdienst table: from
+€ 132.919 to € 132.920 an employee pays 50,73 cents, not 56,01 cents.
 
 due(132.920) − due(132.919) = 0,5073 (49,50% plus the last € 0,0123 of arbeidskorting). -/
 theorem employee_rate_56_01_ends_before_132920 :
@@ -928,8 +906,7 @@ theorem employee_due_drops_above_38883 {y : Euro} (hy0 : 38883 < y) (hy : y ≤ 
   rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct])]
   simp only [pct]; ring
 
-/-- One cent more than € 38.883 lowers what an employee owes by 51,88 cents (exactly 0,5187992),
-as nl-law-rocq claims. This is the exact statutory amount; the law orders no rounding of income.
+/-- One cent more than € 38.883 lowers what an employee owes by 51,88 cents (exactly 0,5187992).
 
 due(38.883,01) − due(38.883) = −0,5187992. -/
 theorem employee_first_cent_above_38883 :
@@ -1013,8 +990,9 @@ theorem pensioner_marginal_rate_46002_to_59782 {x y : Euro} (hx : 46002 ≤ x) (
   rw [max_eq_right (by norm_num [pct]; linarith), max_eq_right (by norm_num [pct]; linarith)]
   simp only [pct]; ring
 
-/-- The highest marginal rate a pensioner past the AOW age faces is exactly 37,56% + 15% +
-6,398% × 357/715 (≈ 55,7545%), reached on € 46.002 to € 59.782; the top rate is only 49,50%.
+/-- The highest marginal rate of a pensioner past the AOW age with only a pension is exactly 37,56%
++ 15% + 6,398% × 357/715 (≈ 55,7545%), reached on € 46.002 to € 59.782; the top rate is only 49,50%.
+With a wage it is higher (`working_pensioner_marginal_rate_46002_to_59782`).
 
 That rate is the least `c` with due(y) − due(x) ≤ c · (y − x) for all x ≤ y. Art. 2.10 lid 1,
 Wfsv art. 8 lid 3, 10 lid 2 and 12, art. 8.3 to 8.8, 8.10 lid 2, 8.17 lid 2. -/
@@ -1028,6 +1006,35 @@ theorem pensioner_max_marginal_rate :
   rw [pensioner_marginal_rate_46002_to_59782 (by norm_num) (by norm_num) (by norm_num)] at h1
   simp only [pct] at h1 ⊢
   linarith
+
+/-- Someone past the AOW age who earns a wage between € 46.002 and € 59.782 pays about 59,0050 cents
+of each extra euro: the pensioner's 55,7545 cents plus 357/715 of the 6,51% arbeidskorting
+phase-out.
+
+For 46002 ≤ x ≤ y ≤ 59782 and only wage: due(y) − due(x) = (37,56% + 15% + (6,398% + 6,51%) ·
+357/715) · (y − x). Art. 2.10 lid 1, 8.3 to 8.8, 8.10 lid 2, 8.11 lid 2 d, 8.17 lid 2; Wfsv art. 8
+lid 3, 10 lid 2 and 12. -/
+theorem working_pensioner_marginal_rate_46002_to_59782 {x y : Euro} (hx : 46002 ≤ x)
+    (hxy : x ≤ y) (hy : y ≤ 59782) :
+    verschuldigd jaar2026 (eenvoudigeAangifte .bereiktVoorHetJaar y y ⟨0, 0, 0⟩)
+        - verschuldigd jaar2026 (eenvoudigeAangifte .bereiktVoorHetJaar x x ⟨0, 0, 0⟩)
+      = (pct 37.56 + pct 15 + (pct 6.398 + pct 6.51) * (357 / 715)) * (y - x) := by
+  have hb : Box3.voordeelUitSparenEnBeleggen Box3.p2026Wettekst ⟨0, 0, 0⟩ = 0 := by
+    decide +kernel
+  have due : ∀ z : Euro, 46002 ≤ z → z ≤ 59782 →
+      verschuldigd jaar2026 (eenvoudigeAangifte .bereiktVoorHetJaar z z ⟨0, 0, 0⟩)
+        = 3149 + pct 37.56 * (z - 38883) + pct 9.75 * 38883
+          - ((3115 - pct 6.398 * (z - 29736) + (5685 - pct 6.51 * (z - 45592))) * (357 / 715)
+            + (2067 - pct 15 * (z - 46002))) := by
+    intro z h0 h1
+    rw [due_simple_return, hb, credits_past_aow_age, premium_eq, max_self, add_zero,
+      tariff_second_row (by linarith) (by linarith), pb_high (by linarith),
+      ahk_phase_out (by linarith) (by linarith), arbeidskorting_phase_out (by linarith)
+      (by linarith), ouderenkorting_phase_out h0 h1]
+    simp only [aowPositie, premium_rate_past_aow_age, mul_zero, add_zero]
+    exact max_eq_right (by norm_num [pct]; linarith)
+  rw [due x hx (by linarith), due y (by linarith) hy]
+  ring
 
 /-! ## Box 3 income through the verzamelinkomen -/
 

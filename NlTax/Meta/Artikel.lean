@@ -33,7 +33,9 @@ initialize artikelExt : ParametricAttribute Bron ←
     name := `artikelAttr
     descr := "the provision of law that a definition encodes"
     getParam := fun _ stx => match stx with
-      | `(attr| artikel $w:str $p:str) => return .artikel w.getString p.getString
+      | `(attr| artikel $w:str $p:str) =>
+        if w.getString.isEmpty || p.getString.isEmpty then throwError "empty citation"
+        else return .artikel w.getString p.getString
       | _ => throwError "expected `artikel \"wet\" \"plaats\"`"
   }
 
@@ -42,7 +44,8 @@ initialize modelkeuzeExt : ParametricAttribute Bron ←
     name := `modelkeuzeAttr
     descr := "a definition that is a modelling choice, not a provision"
     getParam := fun _ stx => match stx with
-      | `(attr| modelkeuze $r:str) => return .modelkeuze r.getString
+      | `(attr| modelkeuze $r:str) =>
+        if r.getString.isEmpty then throwError "empty reason" else return .modelkeuze r.getString
       | _ => throwError "expected `modelkeuze \"reden\"`"
   }
 
@@ -50,16 +53,19 @@ initialize modelkeuzeExt : ParametricAttribute Bron ←
 def bron? (env : Environment) (n : Name) : Option Bron :=
   artikelExt.getParam? env n <|> modelkeuzeExt.getParam? env n
 
-/-- All definitions and theorems this project declares itself, without compiler-generated ones. -/
+/-- Every declaration of the imported `NlTax` modules outside `NlTax.Meta`, private ones
+included. Left out are what Lean generates itself (a generated name and no source position of its
+own: equation lemmas, recursors, auxiliary definitions) and the syntax that `notation` and `macro`
+declare (its type lives in the `Lean` namespace). -/
 def eigenDeclaraties : CoreM (Array (Name × ConstantInfo)) := do
   let env ← getEnv
   let mut out := #[]
   for (m, data) in env.header.moduleNames.zip env.header.moduleData do
     unless (`NlTax).isPrefixOf m && !(`NlTax.Meta).isPrefixOf m do continue
     for n in data.constNames do
-      if n.isInternalDetail then continue
-      if ← Batteries.Linter.isAutoDecl n then continue
+      if env.isAutoDecl n && (← findDeclarationRangesCore? n).isNone then continue
       let some ci := env.find? n | continue
+      if ci.type.getAppFn.constName?.any (`Lean).isPrefixOf then continue
       out := out.push (n, ci)
   return out.qsort (fun a b => a.1.toString < b.1.toString)
 

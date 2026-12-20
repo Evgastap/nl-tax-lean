@@ -3,18 +3,20 @@ import NlTax.Heffingskortingen
 /-!
 # Box 1 losses: verlies uit werk en woning (afdeling 3.13 Wet IB 2001)
 
-In this file
-* `Parameters` with `p2026` and `p2025`: three years back, nine years forward (art. 3.150 lid 1).
-* The loss of a year and the part of it that is an ondernemingsverlies (art. 3.148).
-* Which income years a loss can reach (`binnenTermijn`, art. 3.150 lid 1) and the order of set-off
-  (`verrekendPerJaar`, art. 3.150 lid 5).
-* The set-off year by year, back and forward (`verrekenJaar`, `verrekenJaren`).
-* What set-off saves after the credits (`belastingvoordeel`, art. 2.18, 8.8).
+When the income of box 1 is negative in a year, that amount is a loss. It is set off against the
+box 1 income of the three years before and the nine years after.
 
-The caller passes the inkomen uit werk en woning of each year (art. 3.1 lid 2): everything in box 1
-added up with its sign, after the persoonsgebonden aftrek. That aftrek stops at nil (art. 6.2
-lid 1), so it never makes a loss. The whole assessment computes this amount in
-`NlTax.Inkomstenbelasting.inkomenWerkEnWoning`.
+In this file
+1. The two terms, three and nine years (`p2026`, `p2025`).
+2. The loss of a year, and the part of it that comes from a business (art. 3.148).
+3. Which years a loss can reach (`binnenTermijn`) and who goes first (`verrekendPerJaar`)
+   (art. 3.150 lid 1 and 5).
+4. The set-off year by year, back and forward (`verrekenJaar`, `verrekenJaren`).
+5. What set-off saves after the tax credits (`belastingvoordeel`).
+
+The input is the inkomen uit werk en woning of each year (art. 3.1 lid 2): everything in box 1 added
+up with its sign, minus the persoonsgebonden aftrek. That aftrek stops at nil (art. 6.2 lid 1), so
+it never makes a loss. `NlTax.Inkomstenbelasting.inkomenWerkEnWoning` computes the amount.
 
 Left out
 * Te conserveren inkomen (art. 3.149): the caller leaves it out of the income.
@@ -23,24 +25,25 @@ Left out
   which go only against the profit of that business (lid 7).
 * Non-residents (art. 3.150 lid 2, 7.2).
 * Procedure: decisions, revision, the provisional 80% (art. 3.151 to 3.153, UR IB 2001 art. 23).
-* The limit of € 1.000.000 plus 50% is company tax (art. 20 Wet Vpb 1969) and has no place here.
 
-Open legal questions (the docstring named gives the choice made)
-* The belastbaar inkomen of a loss year: negative or nil (`belastbaarInkomen`).
+Open legal question
+* Whether the belastbaar inkomen of a loss year is negative or nil (`belastbaarInkomen`).
 
-Notes
+Good to know
 * The law has no rounding rule here; every amount is exact.
 * Set-off is compulsory, also in a year where it saves no tax (Hof Arnhem-Leeuwarden 19 April 2017,
   ECLI:NL:GHARL:2017:3301, r.o. 4.6).
+* There is no yearly maximum. The limit of € 1.000.000 plus 50% is for company tax (art. 20 Wet Vpb
+  1969).
 -/
 
 namespace NlTax.Box1.Verliezen
 
 open NlTax
 
-/-! ## Parameters -/
+/-! ## 1. The terms -/
 
-/-- The two terms of art. 3.150 lid 1. Afdeling 3.13 has no other figures. -/
+/-- How many years back and forward a loss can be used. Afdeling 3.13 has no other figures. -/
 @[artikel "Wet IB 2001" "3.150 lid 1"]
 structure Parameters where
   /-- How many calendar years before the loss year count: «de drie voorafgaande». -/
@@ -65,7 +68,7 @@ def p2025 : Parameters where
   jarenTerug := 3
   jarenVooruit := 9
 
-/-! ## The loss of a year (art. 3.148) -/
+/-! ## 2. The loss of a year (art. 3.148) -/
 
 /-- The loss of a year, from the inkomen uit werk en woning of that year.
 
@@ -97,7 +100,7 @@ assessments show both nil and the negative amount. -/
 def belastbaarInkomen (inkomen teVerrekenenVerliezen : Euro) : Euro :=
   inkomen - teVerrekenenVerliezen
 
-/-! ## Which years, and in which order (art. 3.150 lid 1 and 5) -/
+/-! ## 3. Which years, and in which order (art. 3.150 lid 1 and 5) -/
 
 /-- An amount of one calendar year: what is left of a loss, an income still open to a loss, or the
 part of either that is set off. -/
@@ -148,7 +151,7 @@ def restantPerJaar : Euro → List Jaarbedrag → List Jaarbedrag
   | bedrag, v :: rest =>
     ⟨v.jaar, v.bedrag - min bedrag v.bedrag⟩ :: restantPerJaar (bedrag - min bedrag v.bedrag) rest
 
-/-! ## The set-off year by year -/
+/-! ## 4. The set-off year by year -/
 
 /-- The loss position of one person at the end of a year. Losses are personal: partners each have
 their own.
@@ -241,13 +244,13 @@ def opVolgorde (jaar : ℕ) (l : List Jaarbedrag) : Prop :=
   (l.map Jaarbedrag.jaar).Pairwise (· < ·) ∧ ∀ j ∈ l.map Jaarbedrag.jaar, j ≤ jaar
 
 /-- A position that can exist: no negative amounts, and no unused loss next to an open income (the
-loss would have gone there). `geldig_blijft` shows that `verrekenJaar` keeps it so. -/
+loss would have gone there). It stays so after every year (`geldig_blijft`). -/
 @[modelkeuze "voorwaarde op een beginstand: geen ongebruikt verlies naast een open inkomen"]
 def Verliesstand.geldig (s : Verliesstand) : Prop :=
   (∀ v ∈ s.verliezen, 0 ≤ v.bedrag) ∧ (∀ o ∈ s.openInkomens, 0 ≤ o.bedrag) ∧
     (som s.verliezen = 0 ∨ som s.openInkomens = 0)
 
-/-! ## What set-off saves -/
+/-! ## 5. What set-off saves -/
 
 /-- What the set-off of losses saves in one year: the amount due without it minus the amount due
 with it. `heffingZonder` and `heffingMet` are the gecombineerde inkomensheffing of that year.
@@ -273,27 +276,22 @@ lemma som_cons (v : Jaarbedrag) (l : List Jaarbedrag) : som (v :: l) = v.bedrag 
 lemma som_append (l m : List Jaarbedrag) : som (l ++ m) = som l + som m := by
   simp [som]
 
-lemma som_nonneg {l : List Jaarbedrag} (h : ∀ v ∈ l, 0 ≤ v.bedrag) : 0 ≤ som l := by
+lemma som_nonneg {l : List Jaarbedrag} (h : ∀ v ∈ l, 0 ≤ v.bedrag) : 0 ≤ som l :=
+  List.sum_nonneg (by simpa using h)
+
+/-- A list splits into the part a test keeps and the part it drops. -/
+lemma som_filter_split (f : Jaarbedrag → Bool) (l : List Jaarbedrag) :
+    som l = som (l.filter f) + som (l.filter fun v => !f v) := by
   induction l with
   | nil => simp [som]
-  | cons v l ih =>
-    rw [som_cons]
-    linarith [h v (by simp), ih fun w hw => h w (by simp [hw])]
+  | cons v l ih => cases h : f v <;> simp [h, som_cons, ih] <;> ring
 
 /-- A part of a list that sums to nil, sums to nil. -/
 lemma som_filter_nihil {l : List Jaarbedrag} (f : Jaarbedrag → Bool)
     (h : ∀ v ∈ l, 0 ≤ v.bedrag) (h0 : som l = 0) : som (l.filter f) = 0 := by
-  induction l with
-  | nil => simp [som]
-  | cons v l ih =>
-    have hl : ∀ w ∈ l, 0 ≤ w.bedrag := fun w hw => h w (by simp [hw])
-    have hv := h v (by simp)
-    have hs := som_nonneg hl
-    rw [som_cons] at h0
-    have ih' := ih hl (by linarith)
-    by_cases hf : f v
-    · rw [List.filter_cons_of_pos hf, som_cons]; linarith
-    · rw [List.filter_cons_of_neg hf]; exact ih'
+  have deel (g : Jaarbedrag → Bool) : 0 ≤ som (l.filter g) :=
+    som_nonneg fun v hv => h v (List.mem_filter.mp hv).1
+  linarith [som_filter_split f l, deel f, deel fun v => !f v]
 
 /-- In total the smaller of the two sides is set off. -/
 lemma som_verrekendPerJaar (l : List Jaarbedrag) :
@@ -306,48 +304,25 @@ lemma som_verrekendPerJaar (l : List Jaarbedrag) :
     have hl : ∀ w ∈ l, 0 ≤ w.bedrag := fun w hw => h w (by simp [hw])
     have hs := som_nonneg hl
     rw [verrekendPerJaar, som_cons, som_cons, ih _ (by linarith [min_le_left b v.bedrag]) hl]
-    simp only [min_def]
-    split_ifs <;> linarith
+    grind
 
 /-- What is left is the total minus what was set off. -/
 lemma som_restantPerJaar (l : List Jaarbedrag) :
     ∀ bedrag : Euro, som (restantPerJaar bedrag l) = som l - som (verrekendPerJaar bedrag l) := by
-  induction l with
-  | nil => intro b; simp [verrekendPerJaar, restantPerJaar, som]
-  | cons v l ih =>
-    intro b
-    rw [restantPerJaar, verrekendPerJaar, som_cons, som_cons, som_cons, ih]
-    ring
+  induction l <;> grind [restantPerJaar, verrekendPerJaar, som_cons, som_nil]
 
 lemma restantPerJaar_nonneg (l : List Jaarbedrag) :
     ∀ bedrag : Euro, ∀ v ∈ restantPerJaar bedrag l, 0 ≤ v.bedrag := by
-  induction l with
-  | nil => intro b v hv; simp [restantPerJaar] at hv
-  | cons w l ih =>
-    intro b v hv
-    rw [restantPerJaar, List.mem_cons] at hv
-    rcases hv with rfl | hv
-    · exact sub_nonneg.mpr (min_le_right _ _)
-    · exact ih _ v hv
+  induction l <;> grind [restantPerJaar]
 
 /-- Only years of the list are used. -/
 lemma jaar_verrekendPerJaar (l : List Jaarbedrag) :
     ∀ bedrag : Euro, ∀ v ∈ verrekendPerJaar bedrag l, ∃ w ∈ l, w.jaar = v.jaar := by
-  induction l with
-  | nil => intro b v hv; simp [verrekendPerJaar] at hv
-  | cons w l ih =>
-    intro b v hv
-    rw [verrekendPerJaar, List.mem_cons] at hv
-    rcases hv with rfl | hv
-    · exact ⟨w, by simp, rfl⟩
-    · obtain ⟨u, hu, hj⟩ := ih _ v hv
-      exact ⟨u, by simp [hu], hj⟩
+  induction l <;> grind [verrekendPerJaar]
 
 lemma jaren_restantPerJaar (l : List Jaarbedrag) :
     ∀ bedrag : Euro, (restantPerJaar bedrag l).map Jaarbedrag.jaar = l.map Jaarbedrag.jaar := by
-  induction l with
-  | nil => intro b; rfl
-  | cons v l ih => intro b; simp [restantPerJaar, ih]
+  induction l <;> simp_all [restantPerJaar]
 
 lemma opVolgorde_restant {jaar : ℕ} {l : List Jaarbedrag} (h : opVolgorde jaar l) (bedrag : Euro) :
     opVolgorde (jaar + 1) (restantPerJaar bedrag l) := by
@@ -362,16 +337,7 @@ lemma opVolgorde_filter {jaar : ℕ} {l : List Jaarbedrag} (h : opVolgorde jaar 
 
 lemma opVolgorde_nieuw_jaar {jaar : ℕ} {l : List Jaarbedrag} (h : opVolgorde jaar l)
     (bedrag : Euro) : opVolgorde (jaar + 1) (l ++ [⟨jaar + 1, bedrag⟩]) := by
-  unfold opVolgorde
-  rw [List.map_append, List.pairwise_append]
-  refine ⟨⟨h.1, by simp, fun j hj k hk => ?_⟩, fun j hj => ?_⟩
-  · have := h.2 j hj
-    simp at hk
-    omega
-  · rcases List.mem_append.mp hj with hj | hj
-    · exact Nat.le_succ_of_le (h.2 j hj)
-    · simp at hj
-      omega
+  grind [opVolgorde]
 
 lemma bruikbareVerliezen_nonneg {p : Parameters} {s : Verliesstand}
     (h : ∀ v ∈ s.verliezen, 0 ≤ v.bedrag) : ∀ v ∈ s.bruikbareVerliezen p, 0 ≤ v.bedrag :=
@@ -380,6 +346,20 @@ lemma bruikbareVerliezen_nonneg {p : Parameters} {s : Verliesstand}
 lemma bereikbareInkomens_nonneg {p : Parameters} {s : Verliesstand}
     (h : ∀ o ∈ s.openInkomens, 0 ≤ o.bedrag) : ∀ o ∈ s.bereikbareInkomens p, 0 ≤ o.bedrag :=
   fun o ho => h o (List.mem_filter.mp ho).1
+
+/-- Setting `bedrag` off against one side of a position keeps the position possible: the amounts
+stay nil or more, and of that side and of `bedrag` at least one is used up. The other side `m` gets
+what is left of `bedrag`. -/
+lemma geldig_na_verrekening {l m : List Jaarbedrag} {bedrag : Euro} (jaar : ℕ) (hb : 0 ≤ bedrag)
+    (hl : ∀ v ∈ l, 0 ≤ v.bedrag) (hm : ∀ v ∈ m, 0 ≤ v.bedrag) (h : som l = 0 ∨ som m = 0) :
+    let rest : List Jaarbedrag := m ++ [⟨jaar, bedrag - som (verrekendPerJaar bedrag l)⟩]
+    (∀ v ∈ restantPerJaar bedrag l, 0 ≤ v.bedrag) ∧ (∀ v ∈ rest, 0 ≤ v.bedrag) ∧
+      (som (restantPerJaar bedrag l) = 0 ∨ som rest = 0) := by
+  have hs := som_nonneg hl
+  rw [som_restantPerJaar, som_verrekendPerJaar l _ hb hl]
+  refine ⟨restantPerJaar_nonneg _ _, by grind, ?_⟩
+  rw [som_append, som_cons, som_nil]
+  grind
 
 /-! ## Results -/
 
@@ -400,8 +380,9 @@ theorem inkomensjaren_voor_verlies_2026 (inkomensjaar : ℕ) :
   simp only [binnenTermijn, p2026]
   omega
 
-/-- The oldest years go first: later years get only what the earlier ones leave over (art. 3.150
-lid 5). It holds for losses against one income and for incomes against one loss. -/
+/-- When box 1 losses are set off, the earliest year goes first and later years get only what it
+leaves over (art. 3.150 lid 5). It holds for several losses against one income, oldest loss first,
+and for one loss against several incomes, earliest income first. -/
 theorem oudste_eerst (ouder jonger : List Jaarbedrag) :
     ∀ bedrag : Euro, verrekendPerJaar bedrag (ouder ++ jonger) =
       verrekendPerJaar bedrag ouder
@@ -413,8 +394,8 @@ theorem oudste_eerst (ouder jonger : List Jaarbedrag) :
     rw [List.cons_append, verrekendPerJaar, ih, verrekendPerJaar, som_cons, List.cons_append,
       sub_sub]
 
-/-- The first in a list is always the oldest: if the years of the position run from early to late,
-they still do after the next year (art. 3.150 lid 5). -/
+/-- A loss position keeps its years in order: if they run from early to late, they still do after
+the next year, so the first in the list is always the oldest (art. 3.150 lid 5). -/
 theorem volgorde_blijft (p : Parameters) (s : Verliesstand) (inkomen : Euro)
     (hv : opVolgorde s.jaar s.verliezen) (ho : opVolgorde s.jaar s.openInkomens) :
     opVolgorde (s.jaar + 1) (verrekenJaar p s inkomen).stand.verliezen ∧
@@ -426,8 +407,9 @@ theorem volgorde_blijft (p : Parameters) (s : Verliesstand) (inkomen : Euro)
   · exact ⟨opVolgorde_restant hV _, opVolgorde_nieuw_jaar hO _⟩
   · exact ⟨opVolgorde_nieuw_jaar hV _, opVolgorde_restant hO _⟩
 
-/-- In a year with income, the losses set off are the smaller of the income and the losses still
-in term. There is no yearly maximum as in company tax, and no choice to use less (art. 3.150). -/
+/-- In a year with box 1 income, the old losses set off are the smaller of that income and the
+losses still in term. There is no yearly maximum as in company tax, and no choice to use less
+(art. 3.150). -/
 theorem verrekend_is_minimum (p : Parameters) (s : Verliesstand) (inkomen : Euro)
     (h : 0 ≤ inkomen) (hs : ∀ v ∈ s.verliezen, 0 ≤ v.bedrag) :
     (verrekenJaar p s inkomen).verrekend = min inkomen (som (s.bruikbareVerliezen p)) := by
@@ -458,9 +440,7 @@ theorem verlies_eerst_terug (p : Parameters) (s : Verliesstand) (inkomen : Euro)
   refine ⟨hm, ?_⟩
   rw [hm, voorZoverMeerDan]
   congr 3
-  rcases le_total (-inkomen) (som (s.bereikbareInkomens p)) with h1 | h1
-  · rw [min_eq_left h1, max_eq_left (by linarith)]; ring
-  · rw [min_eq_right h1, max_eq_right (by linarith)]
+  grind
 
 /-- A loss is never used outside its term: every loss used is from a year that reaches this
 income, and this year's loss goes only to incomes it can reach (art. 3.150 lid 1). -/
@@ -476,8 +456,8 @@ theorem verrekening_binnen_termijn (p : Parameters) (s : Verliesstand) (inkomen 
     obtain ⟨w, hw, hj⟩ := jaar_verrekendPerJaar _ _ o ho
     exact hj ▸ of_decide_eq_true (List.mem_filter.mp hw).2
 
-/-- Nobody who starts from a position that can exist ever has an unused loss and an open income at
-the same time. So a new loss never competes with an older one for the same earlier income
+/-- Nobody has an unused box 1 loss and an open earlier income at the same time, if the starting
+position could exist. So a new loss never competes with an older one for the same earlier income
 (art. 3.150 lid 5). -/
 theorem geldig_blijft (p : Parameters) (s : Verliesstand) (inkomen : Euro) (hs : s.geldig) :
     (verrekenJaar p s inkomen).stand.geldig := by
@@ -486,40 +466,13 @@ theorem geldig_blijft (p : Parameters) (s : Verliesstand) (inkomen : Euro) (hs :
   have hO := bereikbareInkomens_nonneg (p := p) ho
   have hnul' : som (s.bruikbareVerliezen p) = 0 ∨ som (s.bereikbareInkomens p) = 0 :=
     hnul.imp (som_filter_nihil _ hv) (som_filter_nihil _ ho)
-  have sV := som_nonneg hV
-  have sO := som_nonneg hO
-  rcases le_or_gt 0 inkomen with h | h
-  · have hm := som_verrekendPerJaar _ inkomen h hV
-    simp only [verrekenJaar, h, ite_true]
-    refine ⟨restantPerJaar_nonneg _ _, ?_, ?_⟩
-    · intro o hmem
-      rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hO o hmem
-      · rw [List.mem_singleton.mp hmem, hm]
-        exact sub_nonneg.mpr (min_le_left _ _)
-    · rw [som_restantPerJaar, som_append, hm, belastbaarInkomen, som_cons, som_nil]
-      rcases le_total inkomen (som (s.bruikbareVerliezen p)) with h1 | h1
-      · rw [min_eq_left h1]
-        rcases hnul' with h2 | h2
-        · left; linarith
-        · right; rw [h2]; ring
-      · left; rw [min_eq_right h1]; ring
-  · have hl : verliesUitWerkEnWoning inkomen = -inkomen := max_eq_right (by linarith)
-    have hm := som_verrekendPerJaar _ (-inkomen) (by linarith) hO
-    simp only [verrekenJaar, not_le.mpr h, ite_false, hl]
-    refine ⟨?_, restantPerJaar_nonneg _ _, ?_⟩
-    · intro v hmem
-      rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hV v hmem
-      · rw [List.mem_singleton.mp hmem, hm]
-        exact sub_nonneg.mpr (min_le_left _ _)
-    · rw [som_restantPerJaar, som_append, hm, som_cons, som_nil]
-      rcases le_total (-inkomen) (som (s.bereikbareInkomens p)) with h1 | h1
-      · rw [min_eq_left h1]
-        rcases hnul' with h2 | h2
-        · left; rw [h2]; ring
-        · right; linarith
-      · right; rw [min_eq_right h1]; ring
+  unfold verrekenJaar
+  split_ifs with h
+  · obtain ⟨h1, h2, h3⟩ := geldig_na_verrekening (s.jaar + 1) h hV hO hnul'
+    exact ⟨h1, h2, h3⟩
+  · obtain ⟨h1, h2, h3⟩ := geldig_na_verrekening (s.jaar + 1)
+      (le_max_left 0 (-inkomen)) hO hV hnul'.symm
+    exact ⟨h2, h1, h3.symm⟩
 
 /-- When set-off does not raise the levy (`heffingMet ≤ heffingZonder`), it costs nothing and saves
 at most the drop in the levy. The difference is credit that the lower levy can no longer absorb
@@ -530,8 +483,8 @@ theorem belastingvoordeel_grenzen (p : Heffingskortingen.Parameters)
     (h : heffingMet ≤ heffingZonder) :
     0 ≤ belastingvoordeel p q heffingZonder heffingMet ∧
       belastingvoordeel p q heffingZonder heffingMet ≤ heffingZonder - heffingMet := by
-  simp only [belastingvoordeel, Heffingskortingen.verschuldigd_eq, max_def]
-  split_ifs <;> constructor <;> linarith
+  simp only [belastingvoordeel, Heffingskortingen.verschuldigd_eq]
+  grind
 
 /-- If the credits already brought the amount due to nil, set-off saves nothing, yet the loss is
 used up (art. 8.8; GHARL:2017:3301, r.o. 4.6). -/

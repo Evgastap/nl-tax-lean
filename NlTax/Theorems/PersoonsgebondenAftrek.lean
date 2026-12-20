@@ -1,44 +1,44 @@
 import NlTax.PersoonsgebondenAftrek
 
 /-!
-# Theorems: the persoonsgebonden aftrek in 2026
+# Theorems: personal deductions in 2026
 
-Results about `NlTax.PersoonsgebondenAftrek` with the 2026 figures (`p2026`), for single people
-and full-year partners. The results already next to the definitions are not repeated here: the dip
-of the care threshold, the loss of the 40% increase above € 41.123, the 11% point of the gifts and
-the cultural increase.
+Results about `NlTax.PersoonsgebondenAftrek` with the 2026 figures (`p2026`), for single people and
+full-year partners. That module already has some: the dip of the threshold for care costs, the loss
+of the 40% increase above € 41.123, the maximum for gifts above 11% of the income and the increase
+for cultural gifts.
 
 In this file
-1. Care costs and income: where the threshold is below its fixed amount, how much a raise can add
-   to the deduction, what one euro costs at the limits of the gezinshulp and at € 41.123.
+1. Care costs and income: where the threshold is below its fixed amount, how much a raise can add to
+   the deduction, what one euro costs at the limits of the gezinshulp and at € 41.123.
 2. Care costs of partners: the joint threshold against two singles, the joint test of the increase.
 3. Timing: putting two years of care costs or gifts in one year.
-4. Gifts: income against deduction, a periodieke gift against an andere gift, a year without
-   income, volunteers.
+4. Gifts: income against deduction, a periodieke gift against an andere gift, a year without income,
+   volunteers.
 5. Fixed amounts that differ from the costs: clothing, diets that overlap, the diet table of 2026.
+
+Claims that turn out to be false
+* "More income never gives a higher deduction for care costs." It does just above € 9.680, and for
+  partners € 19.360 (`zorgaftrek_stijgt_door_dip`), by at most € 6,28 or € 12,56
+  (`meer_inkomen_verhoogt_zorgaftrek_hoogstens_met_dip`).
+* "What counts is never more than what was spent." Extra clothing counts for a fixed amount
+  (`kledingforfait_hoger_dan_de_kosten_iff`).
+* "Putting the gifts of two years in one year is always better." Not when each year's gifts are at
+  least 11% of the income (`giften_bundelen_boven_het_maximum`).
+* "A volunteer gives the waived allowance and his costs." Only the higher of the two counts
+  (`vrijwilligersgift_is_het_hoogste`).
 
 Left out
 * The tax that a deduction saves (`NlTax.Inkomstenbelasting` sets it off) and the split between
   partners of art. 2.17.
-* Timing assumes the same verzamelinkomen in both years, and that costs and gifts count in the year
-  they are paid (art. 6.40).
+* Changes in income: section 3 takes the same verzamelinkomen in both years, and costs and gifts
+  that count in the year they are paid (art. 6.40).
 
-Open legal questions (choices of `NlTax.PersoonsgebondenAftrek`, used here as they are)
+Open legal questions the results rest on
 * With a negative verzamelinkomen the 10% maximum of andere giften is nil
   (`giften_in_een_jaar_zonder_inkomen`; for an income of exactly nil it is the law).
 * Which diets overlap is for the caller; `dieet_overlap_kost_het_laagste_bedrag` shows what the
   answer is worth.
-
-Findings (claims that are false, each proved false below)
-* "More income never gives a higher care deduction": false just above € 9.680, and for partners
-  € 19.360 (`zorgaftrek_stijgt_door_dip`); the rise is never more than € 6,28 or € 12,56
-  (`meer_inkomen_verhoogt_zorgaftrek_hoogstens_met_dip`).
-* "What counts is never more than what was spent": false for extra clothing, where the amount is
-  fixed (`kledingforfait_hoger_dan_de_kosten_iff`).
-* "Putting the gifts of two years in one year is always better": false when each year's gifts are
-  at least 11% of the income (`giften_bundelen_boven_het_maximum`).
-* "A volunteer gives the waived allowance and his costs": false, only the higher of the two counts
-  as a gift (`vrijwilligersgift_is_het_hoogste`).
 -/
 
 namespace NlTax.Theorems.PersoonsgebondenAftrek
@@ -126,16 +126,14 @@ lemma aftrek_gezinshulp_hoogste_schijf (h : Huishouden) {x g : Euro} (hx : 79387
   dsimp only
   rw [hV, hD, hG]
   unfold voorZoverMeerDan pct at *
-  simp only [max_def]
-  split_ifs <;> linarith
+  grind
 
 /-- Andere giften without cultural gifts, for an income of nil or more. -/
 lemma aftrekAndereGiften_zonder_cultuur {x : Euro} (hx : 0 ≤ x) (g : Euro) :
     aftrekAndereGiften x g 0
       = min (voorZoverMeerDan g (drempelAndereGiften x)) (pct 10 * x) := by
-  unfold aftrekAndereGiften
-  rw [max_eq_right (show 0 ≤ pct 10 * x by unfold pct; linarith)]
-  simp only [add_zero]
+  unfold aftrekAndereGiften pct
+  grind
 
 /-- With only periodieke giften the deduction is those gifts, up to € 1.500.000. -/
 lemma aftrekGiften_alleen_periodiek (x g : Euro) :
@@ -184,9 +182,9 @@ theorem zorgaftrek_stijgt_door_dip :
         = 1080.5435 := by
   decide +kernel
 
-/-- More income can hardly help: whatever the care costs (none of onderdelen b to h negative), a
-higher income never raises the care deduction by more than that dip of the threshold, € 6,28, or
-€ 12,56 for partners (art. 6.17 lid 3, 6.19 and 6.20). -/
+/-- A higher income never raises the deduction for the same care costs by more than € 6,28, or
+€ 12,56 for partners. That is how far the threshold dips just above € 9.680, and € 19.360 for
+partners (art. 6.17 lid 3, 6.19 and 6.20; costs of nil or more). -/
 theorem meer_inkomen_verhoogt_zorgaftrek_hoogstens_met_dip (h : Huishouden) (z : Zorgkosten)
     {x y : Euro} (hxy : x ≤ y) (h1 : 0 ≤ z.vervoer) (h2 : 0 ≤ z.vervoerLoopbeperking)
     (h3 : 0 ≤ z.medicijnen) (h4 : 0 ≤ z.hulpmiddelen) (h5 : 0 ≤ z.dieet) (h6 : 0 ≤ z.kleding) :
@@ -202,6 +200,7 @@ theorem meer_inkomen_verhoogt_zorgaftrek_hoogstens_met_dip (h : Huishouden) (z :
   have hc : (0 : ℚ) ≤ if h.partner then 12.56 else 6.28 := by split_ifs <;> norm_num
   unfold aftrekZorgkosten Zorgkosten.naVerhoging Zorgkosten.onderdelenBTotEnMetH voorZoverMeerDan
   dsimp only
+  -- The increased costs do not rise with the income: neither the base nor the percentage does.
   have hN := mul_le_mul
     (show z.vervoer + z.vervoerLoopbeperking + z.medicijnen + z.hulpmiddelen
         + extraGezinshulp p2026 y z.gezinshulp + z.dieet + z.kleding
@@ -216,10 +215,10 @@ theorem meer_inkomen_verhoogt_zorgaftrek_hoogstens_met_dip (h : Huishouden) (z :
     - drempelZorgkosten p2026 h.partner x)
   linarith
 
-/-- One euro of income over a limit of the gezinshulp table can cost hundreds of euros of care
+/-- One euro of income over a limit for home help (gezinshulp) can cost hundreds of euros of
 deduction: € 555,84 at € 39.701 (€ 845,67 from the AOW age), € 595,57 at € 59.549 and € 793,96 at
 € 79.387, for a single person with at least € 4.839 of gezinshulp. From each limit on, the
-gezinshulp threshold is 1%, 2% or 3% of the WHOLE income (art. 6.17 lid 3; the first two figures
+gezinshulp threshold is 1%, 2% or 3% of the whole income (art. 6.17 lid 3; the first two figures
 include the increase of art. 6.19). -/
 theorem gezinshulp_een_euro_over_de_grens (g : Euro) (hg : 4839 ≤ g) :
     let aftrek (aow : Bool) (inkomen : Euro) : Euro :=
@@ -232,8 +231,8 @@ theorem gezinshulp_een_euro_over_de_grens (g : Euro) (hg : 4839 ≤ g) :
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
   · norm_num [aftrek, aftrekZorgkosten, Zorgkosten.naVerhoging, Zorgkosten.onderdelenBTotEnMetH,
       verhogingspercentage, drempelZorgkosten, extraGezinshulp, drempelGezinshulp,
-      voorZoverMeerDan, p2026, Box1.tarief2026Voor1946, pct, max_def]
-    split_ifs <;> linarith
+      voorZoverMeerDan, p2026, Box1.tarief2026Voor1946, pct]
+    grind
 
 /-- Above € 79.387 every extra euro of income takes 8,75 cents off the care deduction of a single
 person or of partners whose only care cost is gezinshulp, for as long as a deduction is left:
@@ -323,12 +322,8 @@ theorem zorgkosten_bundelen (h : Huishouden) {a b : Euro} (ha : 0 ≤ a) (hb : 0
   have hk : 0 ≤ 1 + verhogingspercentage p2026 h := by linarith [verhogingspercentage_nonneg h]
   have hA := mul_nonneg ha hk
   have hB := mul_nonneg hb hk
-  simp only [aftrek, aftrekZorgkosten_medicijnen, add_mul]
-  unfold voorZoverMeerDan
-  simp only [max_def]
-  constructor
-  · split_ifs <;> linarith
-  · split_ifs <;> intros <;> linarith
+  simp only [aftrek, aftrekZorgkosten_medicijnen, add_mul, voorZoverMeerDan]
+  grind
 
 /-- Giving the andere giften of two years in one year never lowers the deduction while the total is
 at most the threshold plus 10% of the income, and when each year passes the threshold alone it adds
@@ -343,16 +338,12 @@ theorem giften_bundelen {x a b : Euro} (hx : 0 ≤ x) (ha : 0 ≤ a) (hb : 0 ≤
   have hd : (60 : ℚ) ≤ drempelAndereGiften x := le_max_left _ _
   have hm : 0 ≤ pct 10 * x := by unfold pct; linarith
   simp only [aftrekAndereGiften_zonder_cultuur hx]
-  generalize drempelAndereGiften x = d at *
-  generalize pct 10 * x = m at *
   unfold voorZoverMeerDan
-  simp only [min_def, max_def]
-  constructor
-  · split_ifs <;> linarith
-  · split_ifs <;> intros <;> linarith
+  grind
 
-/-- Above the maximum it is the other way round: who gives at least 11% of the income each year
-(from € 6.000 of income) loses 10% of the income by putting both years in one (art. 6.39 lid 1). -/
+/-- Someone who gives at least 11% of his income each year, from € 6.000 of income, loses a
+deduction of 10% of the income by putting the gifts of two years in one year: the maximum then
+counts once (art. 6.39 lid 1, 6.40; no cultural gifts, the same income in both years). -/
 theorem giften_bundelen_boven_het_maximum {x a b : Euro} (hx : 6000 ≤ x) (ha : pct 11 * x ≤ a)
     (hb : pct 11 * x ≤ b) :
     aftrekAndereGiften x a 0 + aftrekAndereGiften x b 0
@@ -364,8 +355,8 @@ theorem giften_bundelen_boven_het_maximum {x a b : Euro} (hx : 6000 ≤ x) (ha :
 
 /-! ## 4. Gifts -/
 
-/-- A raise changes the deduction for the same andere giften: one cent per euro LESS while the gifts
-lie between 1% and 11% of the income, ten cents per euro MORE when they are above 11%
+/-- A raise changes the deduction for the same andere giften: one cent per euro less while the gifts
+lie between 1% and 11% of the income, ten cents per euro more when they are above 11%
 (art. 6.39 lid 1, from € 6.000 of income, no cultural gifts). -/
 theorem giftenaftrek_en_inkomen {x y g : Euro} (hx : 6000 ≤ x) (hxy : x ≤ y) :
     (pct 1 * y ≤ g → g ≤ pct 11 * x →
@@ -374,13 +365,8 @@ theorem giftenaftrek_en_inkomen {x y g : Euro} (hx : 6000 ≤ x) (hxy : x ≤ y)
         aftrekAndereGiften y g 0 = aftrekAndereGiften x g 0 + pct 10 * (y - x)) := by
   constructor
   · intro h1 h2
-    rw [aftrekAndereGiften_zonder_cultuur (by linarith),
-      aftrekAndereGiften_zonder_cultuur (by linarith)]
-    unfold drempelAndereGiften voorZoverMeerDan pct at *
-    rw [max_eq_right (a := (60 : ℚ)) (by linarith), max_eq_right (a := (60 : ℚ)) (by linarith),
-      max_eq_right (by linarith), max_eq_right (by linarith), min_eq_left (by linarith),
-      min_eq_left (by linarith)]
-    ring
+    unfold aftrekAndereGiften drempelAndereGiften voorZoverMeerDan pct at *
+    grind
   · intro h1
     have h2 : pct 11 * x ≤ g := by unfold pct at *; linarith
     rw [andereGiften_maximum_vanaf_elf_procent y g (by linarith) h1,
@@ -400,8 +386,7 @@ theorem periodieke_gift_tegen_andere_gift {x g : Euro} (hx : 0 ≤ x)
   rw [aftrekGiften_alleen_periodiek, aftrekGiften_alleen_andere,
     aftrekAndereGiften_zonder_cultuur hx, min_eq_left hg]
   unfold voorZoverMeerDan
-  simp only [min_def, max_def]
-  split_ifs <;> linarith
+  grind
 
 /-- In a year with no income, or a negative one, andere giften give no deduction at all, however
 large; periodieke giften still count in full (art. 6.38, 6.39 lid 1; no cultural gifts). What the
@@ -423,23 +408,19 @@ gift, the higher of the two, not the sum; the threshold and maximum of art. 6.39
 theorem vrijwilligersgift_is_het_hoogste (vergoeding kosten : Euro) :
     vrijwilligersgift vergoeding kosten = max vergoeding kosten := by
   unfold vrijwilligersgift voorZoverMeerDan
-  rw [← max_add_add_left]
-  congr 1 <;> ring
+  grind
 
 /-! ## 5. Fixed amounts that differ from the costs -/
 
-/-- For extra clothing and bedding more counts than was spent exactly when the costs shown are below
-€ 330, or above € 660 and below € 825. The amount is fixed: € 330, and € 825 once the costs pass
-€ 660 (UR IB 2001 art. 38 lid 1; before the increase and the threshold). Without extra costs
-nothing counts, so the costs are positive here (the proof does not need it). -/
-theorem kledingforfait_hoger_dan_de_kosten_iff {uitgaven : Euro} (_hu : 0 < uitgaven) :
+/-- For someone with extra costs of clothing and bedding, more counts than was spent exactly when
+the costs are below € 330, or above € 660 and below € 825. The amount is fixed: € 330, and € 825
+once the costs pass € 660 (UR IB 2001 art. 38 lid 1; before the increase and the threshold). The
+claim also holds for costs of nil, although without extra costs nothing counts. -/
+theorem kledingforfait_hoger_dan_de_kosten_iff {uitgaven : Euro} :
     uitgaven < kledingEnBeddengoed p2026 uitgaven
       ↔ uitgaven < 330 ∨ (660 < uitgaven ∧ uitgaven < 825) := by
   rw [show kledingEnBeddengoed p2026 uitgaven = if uitgaven ≤ 660 then 330 else 825 from rfl]
-  split_ifs with h
-  · exact ⟨Or.inl, fun h' => by rcases h' with h' | ⟨h', _⟩ <;> linarith⟩
-  · exact ⟨fun h' => Or.inr ⟨not_le.mp h, h'⟩,
-      fun h' => by rcases h' with h' | ⟨_, h'⟩ <;> linarith⟩
+  grind
 
 /-- Whether two different diets of one person partly overlap is worth the lower of the two amounts:
 then only the higher one counts, otherwise both (UR IB 2001 art. 37 lid 3 b and c). -/
@@ -449,8 +430,8 @@ theorem dieet_overlap_kost_het_laagste_bedrag (d₁ d₂ : Dieet) :
   have h1 := dieetbedrag2026_nonneg d₁
   have h2 := dieetbedrag2026_nonneg d₂
   simp only [dieetkosten, p2026, List.map_cons, List.map_nil, List.foldr_cons, List.foldr_nil,
-    List.sum_cons, List.sum_nil, max_def, min_def]
-  split_ifs <;> linarith
+    List.sum_cons, List.sum_nil]
+  grind
 
 /-- The same diet can be worth € 700 less in 2026 than in 2025, or € 1.550 more: the strongly
 carbohydrate-restricted diet (insulin resistance) goes from € 1.300 to € 600, the energy- and
@@ -462,10 +443,7 @@ theorem dieettabel_2025_naar_2026 :
       dieetbedrag2026 .sterkKoolhydraatbeperkt = dieetbedrag2025 .sterkKoolhydraatbeperkt - 700 ∧
       dieetbedrag2026 .energieverrijktMctVetverrijkt
         = dieetbedrag2025 .energieverrijktMctVetverrijkt + 1550 := by
-  refine ⟨fun d => ?_, fun d => ?_, ?_, ?_⟩
-  · cases d <;> norm_num [dieetbedrag2025, dieetbedrag2026]
-  · cases d <;> norm_num [dieetbedrag2025, dieetbedrag2026]
-  · norm_num [dieetbedrag2025, dieetbedrag2026]
-  · norm_num [dieetbedrag2025, dieetbedrag2026]
+  refine ⟨fun d => ?_, fun d => ?_, ?_, ?_⟩ <;> (try cases d) <;>
+    norm_num [dieetbedrag2025, dieetbedrag2026]
 
 end NlTax.Theorems.PersoonsgebondenAftrek

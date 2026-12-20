@@ -4,67 +4,36 @@ import NlTax.Inkomstenbelasting
 # Hoofdstuk 10: the printed 2025 and 2026 figures obey the indexation rules
 
 Hoofdstuk 10 of the Wet IB 2001 says how most amounts and percentages are replaced each year. The
-model takes the printed figures as data (`Box1.tarief2026`, `EigenWoning.p2026`,
-`Heffingskortingen.p2026`, `Box3.p2026Wettekst`, `Box3.vrijstellingen2026` and their 2025
-counterparts); the theorems here check them against the rules that produced them. A typo of one
-unit in the last printed digit of any figure breaks at least one theorem, except for the box 3
-percentages (from CBS and DNB series, only their two decimals are checked) and the premium
-percentages and first-bracket rate that `Heffingskortingen` repeats (checked by
-`jaar2026_consistent` and `jaar2025_consistent`).
+model takes the printed figures as data; the theorems here check them against the rules that
+produced them. A typo of one unit in the last printed digit breaks at least one theorem, except in
+the box 3 percentages (only their two decimals are checked) and in the rates that
+`Heffingskortingen` repeats (checked by `jaar2026_consistent` and `jaar2025_consistent`).
 
 In this file
-* The statutory rounding rules (art. 10.5 lid 1, 10.6b lid 2, 10.7 lid 8, 10.6ter lid 8) and the
-  2026 factors.
-* Relations within one year: the correction percentage of art. 2.10 lid 2 (art. 10.2a), kolom III
-  (Belastingplan 2026 art. XLVI), the algemene heffingskorting phase-out (art. 10.6b lid 2), the
-  arbeidskorting percentages (art. 10.7 lid 2, 3, 5 and 8), the minimum-wage amounts (art. 10.6b
-  lid 3, 10.7 lid 4, 6 and 7), the eigenwoningforfait (art. 10.3 lid 6 to 8 with art. 10.5 lid 1)
-  and the decimals of the box 3 percentages (art. 10.6ter lid 8).
-* The step from 2025 to 2026: amounts times the 2026 factor and rounded (art. 10.1, 10.3 lid 2 to
-  5, 10.5, 10.6, 10.6bis), the rate changes of Belastingplan 2026 art. I onderdeel A, and the
-  figures hoofdstuk 10 leaves alone.
+* The statutory rounding rules and the 2026 factors.
+* Relations within one year: the correction percentage of art. 2.10 lid 2, kolom III, the credit
+  percentages and minimum-wage amounts, the eigenwoningforfait, the box 3 percentages.
+* The step from 2025 to 2026: amounts times the 2026 factor and rounded, the rate changes of
+  Belastingplan 2026, and the figures hoofdstuk 10 leaves alone.
 
 Left out
-* The yearly computation itself. Art. 10.5 lid 1, third sentence, starts art. 10.3 from the
-  unrounded figure of the year before, and art. 10.1 lid 1 allows it («kan»); those figures are not
-  published. Starting from the printed 2025 figure is a consistency check. For the forfait
-  threshold and percentages, where the gap matters, the theorems quantify over the unrounded 2025
-  figure.
+* The yearly computation itself. The law starts from the unrounded figure of the year before (art.
+  10.5 lid 1, third sentence), which is not published, so starting from the printed 2025 figure is a
+  consistency check. For the forfait threshold and percentages, where the gap matters, the theorems
+  quantify over the unrounded 2025 figure.
 * How the box 3 percentages follow from the CBS and DNB series (art. 10.6ter).
 
 Open legal questions
-* Art. 10.1 orders «de nodig geachte afronding» without saying which. The printed 2026 amounts are
-  the printed 2025 amounts times the factor, rounded to whole euros in the taxpayer's favour (up
-  for credits, exemptions and bracket ends, down for the IACK threshold); the theorems state that
-  as an observation about the figures, not as a rule of law.
+* Art. 10.1 orders «de nodig geachte afronding» without saying which. The printed amounts are
+  rounded to whole euros in the taxpayer's favour; the theorems state that as an observation.
 * Art. 10.3 lid 6 and 7 do not say whether they start from the rounded or the unrounded fourth
-  percentage. The printed figures fit only the rounded one (second finding).
+  percentage. The printed figures fit only the rounded one (`forfait_lid6_7`,
+  `forfait_lid7_2025_niet_onafgerond`).
 
-Findings
-* Most 2026 amounts are multiplied by 1,015312, not by the tabelcorrectiefactor 1,029:
-  Belastingplan 2026 art. XLI and the btw law art. II (Stb. 2025, 339) each cut the factor, and
-  Belastingplan 2026 art. XLIX lets the regulation combine the cuts
-  (`indexatiefactor2026_samenloop`). The heffingvrij vermogen of art. 5.5 keeps 1,029. The
-  toelichting of Stcrt. 2025, 40487 names 1,01148 for the art. 2.10a table, but its printed figure
-  fits 1,015312 (`grensEersteSchijfVoor1946_2026`).
-* Art. 10.3 lid 3 from the printed 2025 fourth forfait percentage (0,35%) gives 0,30%, not the
-  printed 0,35% (`forfait_pct4_from_printed_2025`); it takes an unrounded 2025 percentage of at
-  least ≈ 0,3691% (`forfait_pct4_2026_iff`). From such a percentage lid 7 would not give the
-  printed 0,55% for 2025 (`forfait_lid7_2025_niet_onafgerond`); below 0,39% it would give 0,60%
-  (`forfait_lid7_unrounded_fails`). So the printed figures fit lid 6 and 7 only when these start
-  from the rounded 0,35% (`forfait_lid6_7`).
-* Art. 10.6bis: the printed Hillen percentage 71,867% is 76 2/3% minus 4,8 points rounded half up
-  to three decimals, a rounding the article does not order (`hillen_2026_not_exact`,
-  `hillen_2026_rounded`).
-* Art. 10.7 lid 3 gives the printed percentage of arbeidskorting b only from the thresholds
-  rounded to whole euros, not from the unrounded minimum-wage amounts
-  (`arbeidskorting_percentageB_ongerond`).
-
-Sources: statute files in `(working notes, not published)` (wetib2001-2025-01-01, wetib2001-2026-01-01,
-bp2026-2026-01-01), Stb. 2025, 339 and its consolidation BWBR0051729 (2026-01-01_0), the
-toelichting of Stcrt. 2025, 40487 (`(working notes, not published)`),
-Wet minimumloon en minimumvakantiebijslag (BWBR0002638, versions 2025-01-01_0 and 2026-01-01_0,
-from the official BWB repository).
+Sources: Wet IB 2001 (texts of 1 January 2025 and 2026); Belastingplan 2026, Stb. 2025, 444; Wet
+behoud verlaagd btw-tarief op cultuur, media en sport, Stb. 2025, 339; Bijstellingsregeling directe
+belastingen 2026 with its toelichting, Stcrt. 2025, 40487; Wet minimumloon en minimumvakantiebijslag
+(texts of 1 January 2025 and 2026).
 -/
 
 namespace NlTax.Theorems.Indexatie

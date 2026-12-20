@@ -4,51 +4,51 @@ import NlTax.Box1.Verliezen
 /-!
 # Business profit in box 1: from winst to belastbare winst (afdeling 3.2 and 3.4 Wet IB 2001)
 
-In this file
-* `Parameters` with `p2026` and `p2025` (all law), and the KIA tables of 2022 to 2026.
-* `Ondernemer`: the facts of one person and one year. `winst` is the profit of all his businesses
-  together (art. 3.75), after the investment deductions and before the ondernemersaftrek.
-* The urencriterium (art. 3.6) and the five parts of the ondernemersaftrek (art. 3.74):
-  zelfstandigenaftrek with the unused part of earlier years (art. 3.76), S&O-aftrek (3.77),
-  meewerkaftrek (3.78), startersaftrek bij arbeidsongeschiktheid (3.78a), stakingsaftrek (3.79).
-* The MKB-winstvrijstelling (art. 3.79a) and the belastbare winst (art. 3.2, 3.3).
-* Making assets available to an own company or a relative: the terbeschikkingstellingsvrijstelling
-  (art. 3.99b) and the belastbaar resultaat (art. 3.90).
-* What these deductions mean for the rate correction of art. 2.10 lid 3
-  (`grondslagverminderendePosten`).
-* The investment deductions KIA, EIA and MIA (art. 3.41 to 3.45), what is taken back at a sale
-  (art. 3.47), and the compulsory release of an old oudedagsreserve (art. 10a.29).
-
-Order for one person and one year
-1. `winst` = profit - KIA - EIA - MIA + desinvesteringsbijtelling + release of the oudedagsreserve;
-2. minus the `ondernemersaftrek`, a plain sum: no part depends on another part;
-3. minus the `mkbWinstvrijstelling` over what is left, with its sign;
+Someone with a business of his own does not pay tax on the whole profit. The steps for one year:
+1. `winst` = profit, minus the investment deductions, plus what is taken back of them at a sale,
+   plus the release of an old oudedagsreserve;
+2. minus the `ondernemersaftrek`, a sum of five deductions that do not depend on each other;
+3. minus the `mkbWinstvrijstelling`, 12,7% of what is left (it makes a loss smaller);
 4. plus the winst as medegerechtigde, which gets neither of the two.
-The arbeidsinkomen for the credits uses `winst` itself, before steps 2 and 3 (art. 8.1 lid 1 e).
+The result is the `belastbareWinst`. The arbeidskorting looks at `winst` itself, before steps 2 and
+3 (art. 8.1 lid 1 e).
 
-Left out (the caller passes values that already reflect them)
-* The profit itself: goed koopmansgebruik (art. 3.25), the limits on costs (3.14 to 3.18),
-  private use of a home or car (3.19 to 3.20a), depreciation (3.30 to 3.39), reserves (3.53 to
-  3.54a), exempt profit (3.11 to 3.13), tonnage tax (3.22).
-* Facts: who is an ondernemer (art. 3.4, 3.5), which hours and assets count, declarations and
-  deadlines of the RVO, the share of a partner in a joint business.
-* Passing a business on without tax (art. 3.59 to 3.65), non-residents, double-tax relief.
-* Rooms let to lodgers (art. 3.97) and lucratief belang (art. 3.92b, 3.95b).
+In this file
+* the figures of 2025 and 2026 and the tables of the kleinschaligheidsinvesteringsaftrek (KIA) of
+  2022 to 2026;
+* the hours test (art. 3.6);
+* the ondernemersaftrek (art. 3.74): zelfstandigenaftrek, with the unused part of earlier years
+  (art. 3.76), S&O-aftrek (3.77), meewerkaftrek (3.78), startersaftrek bij arbeidsongeschiktheid
+  (3.78a) and stakingsaftrek (3.79);
+* the MKB-winstvrijstelling (art. 3.79a) and the belastbare winst (art. 3.2, 3.3);
+* letting assets to an own company or a relative (art. 3.90, 3.99b);
+* which of these deductions count for the rate correction of art. 2.10 lid 3;
+* the investment deductions KIA, EIA (energy) and MIA (environment) (art. 3.41 to 3.45), what is
+  taken back at a sale (art. 3.47), and the old oudedagsreserve (art. 10a.29).
 
-Open legal questions (the docstring named gives the choice made)
+Left out
+* The profit itself: goed koopmansgebruik (art. 3.25), limits on costs (3.14 to 3.18), private use
+  of a home or car (3.19 to 3.20a), depreciation (3.30 to 3.39), reserves (3.53 to 3.54a), exempt
+  profit (3.11 to 3.13), tonnage tax (3.22).
+* Facts the caller gives: who is an ondernemer (art. 3.4, 3.5), which hours and assets count,
+  declarations of the RVO, the share in a joint business.
+* Passing a business on without tax (art. 3.59 to 3.65), non-residents, double-tax relief, rooms let
+  to lodgers (art. 3.97), lucratief belang (art. 3.92b, 3.95b).
+* The income-related Zvw contribution, which is also levied on the belastbare winst (Zvw art. 43).
+
+Open questions (the definition named explains the choice)
 * Meewerkaftrek over a negative profit (`meewerkaftrek`).
 * Whether a year of set-off may be skipped (`verhogingUitTegoed`).
-* The threshold of art. 3.47: of which year, and over which goods (`desinvesteringsbijtelling`).
+* The € 2.900 threshold of art. 3.47: of which year, and over which goods
+  (`desinvesteringsbijtelling`).
 * A negative ondernemingsvermogen (`verplichteAfnemingOudedagsreserve`).
-* Hours that art. 3.6 lid 2 excludes, in the test of more than half (`haaltUren`).
 * Whether a medegerechtigde gets the KIA (art. 3.41 says «de belastingplichtige»): not modelled.
 
-Notes
-* Adopted on 15 December 2026, not seen in the Staatsblad on 19 December 2026: startersaftrek € 10
-  in 2027 and none from 2028 (Kamerstuk 37 022), and a lower meewerkaftrek and stakingsaftrek from a
-  date still to be set (Kamerstuk 37 024). The zelfstandigenaftrek of 2027, € 900, is published law
-  (Stb. 2022, 532, art. V).
-* The law has no rounding rule here; every amount is exact.
+Later years: the zelfstandigenaftrek of 2027, € 900, is law (Stb. 2022, 532, art. V). A lower
+startersaftrek, meewerkaftrek and stakingsaftrek were adopted on 15 December 2026 (Kamerstukken
+37 022 and 37 024) and not yet in the Staatsblad on 19 December 2026.
+
+The law has no rounding rule here, so every amount is exact.
 -/
 
 namespace NlTax.Winst
@@ -83,8 +83,7 @@ attribute [artikel "Wet IB 2001" "3.41 lid 2"] KiaTabel.ondergrens KiaTabel.eind
   KiaTabel.beginAfbouw KiaTabel.bovengrens KiaTabel.percentage KiaTabel.vastBedrag
   KiaTabel.afbouwpercentage
 
-/-- «€ 20.072 verminderd met 7,56% van het gedeelte van het investeringsbedrag dat de € 132.746 te
-boven gaat», between € 132.746 and € 398.236. -/
+/-- The table of 2026. -/
 @[artikel "Wet IB 2001" "3.41 lid 2 (tekst per 2026-01-01)"]
 def kia2026 : KiaTabel where
   ondergrens := 2900
@@ -95,8 +94,8 @@ def kia2026 : KiaTabel where
   vastBedrag := 20072
   afbouwpercentage := pct 7.56
 
-/-- The table of 2025. This one and the older ones are still needed: a good sold in 2026 is taken
-back at the percentage of the year in which it was bought (art. 3.47, 3.51). -/
+/-- The table of 2025. The older tables are still needed: a good sold in 2026 is taken back at the
+percentage of the year in which it was bought (art. 3.47). -/
 @[artikel "Wet IB 2001" "3.41 lid 2 (tekst per 2025-01-01)"]
 def kia2025 : KiaTabel where
   ondergrens := 2900
@@ -250,8 +249,8 @@ def p2026 : Parameters where
   miaMaximum := 25000000
   desinvesteringsdrempel := 2900
 
-/-- The figures in force on 1 January 2025 (Stcrt. 2024, 38492), where they differ from 2026. The
-EIA had no maximum per person yet, only the one per business. -/
+/-- The figures in force on 1 January 2025 (Stcrt. 2024, 38492): those of 2026, except the ones
+listed. The EIA had no maximum per person yet, only one per business. -/
 @[artikel "Wet IB 2001" "3.41 tot en met 3.47, 3.76 tot en met 3.79a, 3.99b (per 2025-01-01)"]
 def p2025 : Parameters :=
   { p2026 with
@@ -269,19 +268,24 @@ def p2025 : Parameters :=
 
 Art. 3.75: «Voor de toepassing van deze paragraaf en de daarop rustende bepalingen wordt onder een
 onderneming mede verstaan: de gezamenlijke ondernemingen.»
-Fields with a default can be left out when they do not apply. -/
+A field with a default can be left out when it does not apply. -/
 @[artikel "Wet IB 2001" "3.6, 3.75 tot en met 3.79"]
 structure Ondernemer where
+  -- Profit and hours
   /-- The winst as ondernemer from all businesses (art. 3.76 lid 10), before the ondernemersaftrek.
   A loss is negative. It includes profit from ending a business. -/
   winst : Euro
-  /-- Hours spent in the year on the own businesses, without the hours that art. 3.6 lid 2 excludes
-  (such as mainly supporting work in an unusual partnership with relatives) and with the hours
-  missed in the weeks of pregnancy leave (lid 5). -/
+  /-- Hours spent in the year on the own businesses, without the `uitgeslotenUren` and with the
+  hours missed in the weeks of pregnancy leave (art. 3.6 lid 5). -/
   uren : ℚ
+  /-- Hours spent on the own businesses that do not count towards the 1225 (art. 3.6 lid 2): mainly
+  supporting work in an unusual partnership with relatives, for example. -/
+  uitgeslotenUren : ℚ := 0
   /-- Hours spent on a job or on other work (afdeling 3.3 and 3.4). -/
   overigeUren : ℚ := 0
-  /-- «in een of meer van de vijf voorafgaande kalenderjaren geen ondernemer» -/
+  -- Zelfstandigenaftrek and startersaftrek
+  /-- He started recently: «in een of meer van de vijf voorafgaande kalenderjaren geen
+  ondernemer» -/
   onlangsBegonnen : Bool := false
   /-- The AOW age is reached at the start of the year. -/
   aowBijBegin : Bool := false
@@ -293,31 +297,37 @@ structure Ondernemer where
   geruislozeTerugkeer : Bool := false
   /-- The zelfstandigenaftrek of earlier years that is not used yet, oldest year first. -/
   tegoed : List Jaarbedrag := []
+  -- S&O-aftrek
   /-- Own hours on research named in an S&O-verklaring. -/
   soUren : ℚ := 0
   /-- For how many of the five years before he got an S&O-verklaring. -/
   jarenSoVerklaring : ℕ := 0
+  -- Meewerkaftrek
   /-- Hours the partner worked in the businesses without any payment. -/
   urenPartner : ℚ := 0
   /-- The profit that counts for the meewerkaftrek; see `meewerkwinst`. -/
   winstMetPartner : Euro := 0
+  -- Startersaftrek bij arbeidsongeschiktheid
   /-- He is entitled to a disability benefit (art. 3.78a lid 2) or to Wajong support. -/
   arbeidsongeschikt : Bool := false
   /-- In how many of the five years before the startersaftrek bij arbeidsongeschiktheid was
   applied. -/
   keerArbeidsongeschikt : ℕ := 0
+  -- Ending the business
   /-- The part of `winst` made with or by ending one or more whole businesses. Art. 10a.29 lid 7
   adds the release of an old oudedagsreserve after a roll-over that would otherwise have been the
   end of a whole business. -/
   stakingswinst : Euro := 0
   /-- The stakingsaftrek enjoyed in all earlier years together. -/
   eerdereStakingsaftrek : Euro := 0
+  -- Profit of someone who is not the ondernemer
   /-- Winst that is not enjoyed as ondernemer: as medegerechtigde, such as a limited partner, or as
   lender (art. 3.3 lid 1). It is not part of `winst`. -/
   winstMedegerechtigde : Euro := 0
 
 attribute [artikel "Wet IB 2001" "3.8, 3.76 lid 10"] Ondernemer.winst
-attribute [artikel "Wet IB 2001" "3.6 lid 1, 2 en 5"] Ondernemer.uren
+attribute [artikel "Wet IB 2001" "3.6 lid 1 en 5"] Ondernemer.uren
+attribute [artikel "Wet IB 2001" "3.6 lid 2"] Ondernemer.uitgeslotenUren
 attribute [artikel "Wet IB 2001" "3.6 lid 1 a"] Ondernemer.overigeUren
 attribute [artikel "Wet IB 2001" "3.6 lid 1 b, 3.76 lid 3, 3.77 lid 2, 3.78a lid 1"]
   Ondernemer.onlangsBegonnen
@@ -338,8 +348,8 @@ attribute [artikel "Wet IB 2001" "3.3 lid 1"] Ondernemer.winstMedegerechtigde
 
 /-! ## Urencriterium (art. 3.6) -/
 
-/-- He spends at least `minimum` hours on his businesses, and more than half of his working time;
-the second test does not apply to someone who started in the last five years.
+/-- He spends at least `minimum` hours on his businesses, and more than half of his working time.
+The second test does not apply to someone who started in the last five years.
 
 Art. 3.6 lid 1: «het gedurende het kalenderjaar besteden van ten minste 1225 uren aan werkzaamheden
 voor een of meer ondernemingen waaruit de belastingplichtige als ondernemer winst geniet, indien:»
@@ -347,18 +357,20 @@ a. «de tijd die in totaal wordt besteed aan die ondernemingen en het verrichten
 de zin van de afdelingen 3.3 en 3.4, grotendeels wordt besteed aan die ondernemingen of»
 b. «de ondernemer in een of meer van de vijf voorafgaande kalenderjaren geen ondernemer was.»
 
-«grotendeels» is more than half (Kamerstuk 26 727, nr. 3). Someone who starts during the year also
-needs all the hours. Model simplification: hours excluded by lid 2 are left out of both tests; the
-text excludes them from the first one only. -/
-@[artikel "Wet IB 2001" "3.6 lid 1"]
+«grotendeels» is more than half (Kamerstuk 26 727, nr. 3). Lid 2 takes the `uitgeslotenUren` out
+«voor de toepassing van het eerste lid, aanhef»: they do not count towards the 1225 hours, but they
+do count in the test of a. Someone who starts during the year also needs all the hours. -/
+@[artikel "Wet IB 2001" "3.6 lid 1 en 2"]
 abbrev haaltUren (minimum : ℚ) (o : Ondernemer) : Prop :=
-  minimum ≤ o.uren ∧ (o.overigeUren < o.uren ∨ o.onlangsBegonnen)
+  minimum ≤ o.uren ∧ (o.overigeUren < o.uren + o.uitgeslotenUren ∨ o.onlangsBegonnen)
 
-/-- The urencriterium: 1225 hours. -/
+/-- The urencriterium: at least 1225 hours. -/
 @[artikel "Wet IB 2001" "3.6 lid 1"]
 abbrev urencriterium (o : Ondernemer) : Prop := haaltUren 1225 o
 
-/-- Art. 3.78a lid 3: «Onder verlaagd-urencriterium wordt verstaan hetgeen op de voet van artikel
+/-- The lower hours test for a starter with a disability benefit: at least 800 hours.
+
+Art. 3.78a lid 3: «Onder verlaagd-urencriterium wordt verstaan hetgeen op de voet van artikel
 3.6 onder urencriterium zou worden verstaan bij vervanging in het eerste lid van dat artikel van
 1225 uren door 800 uren.» -/
 @[artikel "Wet IB 2001" "3.78a lid 3"]
@@ -366,17 +378,19 @@ abbrev verlaagdUrencriterium (o : Ondernemer) : Prop := haaltUren 800 o
 
 /-! ## Zelfstandigenaftrek (art. 3.76) -/
 
-/-- He gets the increase for starters.
+/-- He gets the startersaftrek: an increase of the zelfstandigenaftrek for someone who started in
+the last five years and had the zelfstandigenaftrek at most twice in them.
 
 Art. 3.76 lid 3: «Indien de ondernemer in een of meer van de vijf voorafgaande kalenderjaren geen
 ondernemer was en bij hem in die periode niet meer dan tweemaal zelfstandigenaftrek is toegepast,
-wordt de zelfstandigenaftrek verhoogd met € 2123.» Not after a geruisloze terugkeer (second
-sentence). -/
+wordt de zelfstandigenaftrek verhoogd met € 2123.» Someone who continues a former bv without tax
+does not get it (second sentence). -/
 @[artikel "Wet IB 2001" "3.76 lid 3"]
 abbrev rechtOpStartersaftrek (o : Ondernemer) : Prop :=
   o.onlangsBegonnen ∧ o.keerZelfstandigenaftrek ≤ 2 ∧ ¬ o.geruislozeTerugkeer
 
-/-- The zelfstandigenaftrek before the limit to the profit.
+/-- The zelfstandigenaftrek before it is limited to the profit: € 1.200 in 2026, € 3.323 for a
+starter, half of that from the AOW age on, and nil without the 1225 hours.
 
 Art. 3.76 lid 1: «De zelfstandigenaftrek geldt voor de ondernemer die aan het urencriterium
 voldoet.» Lid 2: «bedraagt de zelfstandigenaftrek € 1.200.» Lid 4, for someone of AOW age at the
@@ -389,7 +403,7 @@ def volledigeZelfstandigenaftrek (p : Parameters) (o : Ondernemer) : Euro :=
     if o.aowBijBegin then pct 50 * bedrag else bedrag
   else 0
 
-/-- The zelfstandigenaftrek of the year itself: at most the profit, except for a starter.
+/-- The zelfstandigenaftrek of the year itself: at most the profit, but a starter gets all of it.
 
 Art. 3.76 lid 5: «In afwijking in zoverre van het tweede en vierde lid bedraagt het bedrag van de
 zelfstandigenaftrek niet meer dan het bedrag van de winst. De eerste volzin is niet van toepassing
@@ -408,7 +422,7 @@ gerealiseerde zelfstandigenaftrek.» -/
 def nietGerealiseerd (p : Parameters) (o : Ondernemer) : Euro :=
   volledigeZelfstandigenaftrek p o - zelfstandigenaftrekVanHetJaar p o
 
-/-- The unused zelfstandigenaftrek of the nine years before this one.
+/-- The unused zelfstandigenaftrek that can still be used: that of the nine years before this one.
 
 Art. 3.76 lid 7: «De niet gerealiseerde zelfstandigenaftrek wordt in de volgende negen kalenderjaren
 verrekend door in die jaren een verhoging van de zelfstandigenaftrek in aanmerking te nemen.» -/
@@ -419,8 +433,8 @@ def bruikbaarTegoed (p : Parameters) (o : Ondernemer) : List Jaarbedrag :=
 /-- The unused zelfstandigenaftrek of earlier years that is used now.
 
 Art. 3.76 lid 7: «Deze verhoging bedraagt maximaal het bedrag waarmee de winst de
-zelfstandigenaftrek van dat jaar overtreft.» It needs a right to the zelfstandigenaftrek in this
-year too (Kamerstuk 32 128, nr. 3). Lid 7 has no exception for starters.
+zelfstandigenaftrek van dat jaar overtreft.» He must have a right to the zelfstandigenaftrek in this
+year too (Kamerstuk 32 128, nr. 3).
 Model choice: as much as fits is used; the text («wordt [...] verrekend») gives no choice to
 wait. -/
 @[artikel "Wet IB 2001" "3.76 lid 7",
@@ -431,7 +445,8 @@ def verhogingUitTegoed (p : Parameters) (o : Ondernemer) : Euro :=
       (voorZoverMeerDan o.winst (zelfstandigenaftrekVanHetJaar p o))
   else 0
 
-/-- The zelfstandigenaftrek in the sense of art. 3.74 a: this year's amount plus the increase. -/
+/-- The whole zelfstandigenaftrek of a year: this year's amount plus what is used of earlier
+years. -/
 @[artikel "Wet IB 2001" "3.74 a, 3.76 lid 5 en 7"]
 def zelfstandigenaftrek (p : Parameters) (o : Ondernemer) : Euro :=
   zelfstandigenaftrekVanHetJaar p o + verhogingUitTegoed p o
@@ -446,20 +461,22 @@ def tegoedNaJaar (p : Parameters) (o : Ondernemer) : List Jaarbedrag :=
   restantPerJaar (verhogingUitTegoed p o) (bruikbaarTegoed p o)
     ++ [⟨p.jaar, nietGerealiseerd p o⟩]
 
-/-- Policy, not statute: what can be set off when the ondernemer dies and therefore misses the
-urencriterium. It takes the place of `verhogingUitTegoed`.
+/-- When someone dies and misses the hours because of that, his heirs can still set the unused
+zelfstandigenaftrek of the last nine years off against the profit made by ending the business. This
+is policy, not statute. It takes the place of `verhogingUitTegoed`.
 
-«Ik keur goed dat als de ondernemer overlijdt, daardoor zijn onderneming(en) op dat tijdstip staakt
-en als gevolg daarvan in dat jaar niet voldoet aan het urencriterium, de niet gerealiseerde
-zelfstandigenaftrek alsnog in mindering komt op de winst behaald met of bij het staken van de gehele
-onderneming.» Profit turned into a lijfrente (art. 3.131) comes off first. -/
+Goedkeuring: «de niet gerealiseerde zelfstandigenaftrek alsnog in mindering komt op de winst behaald
+met of bij het staken van de gehele onderneming.» Profit turned into a `lijfrente` (art. 3.131)
+comes off first. «Voor het overige blijft de bepaling van artikel 3.76 van de Wet IB 2001 onverkort
+van toepassing», so the nine years hold here too. -/
 @[artikel "Besluit 14 januari 2016, BLKB2016/66, Stcrt. 2016, 2495" "onderdeel 2 en 4"]
-def verrekeningBijOverlijden (tegoed : List Jaarbedrag) (stakingswinst lijfrente : Euro) : Euro :=
-  min (som tegoed) (verminderdTotNihil stakingswinst lijfrente)
+def verrekeningBijOverlijden (p : Parameters) (o : Ondernemer) (lijfrente : Euro) : Euro :=
+  min (som (bruikbaarTegoed p o)) (verminderdTotNihil o.stakingswinst lijfrente)
 
 /-! ## The other parts of the ondernemersaftrek -/
 
-/-- Aftrek voor speur- en ontwikkelingswerk, a fixed amount that can turn a profit into a loss.
+/-- S&O-aftrek: a fixed deduction for someone who spends at least 500 hours on approved research and
+development. It can turn a profit into a loss.
 
 Art. 3.77 lid 1: for the ondernemer «die aan het urencriterium voldoet en in het kalenderjaar ten
 minste 500 uur besteedt aan werk dat bij een S&O-verklaring [...] is aangemerkt als speur- en
@@ -474,7 +491,8 @@ def soAftrek (p : Parameters) (o : Ondernemer) : Euro :=
         then p.soAftrekStarter else 0
   else 0
 
-/-- The profit that counts for the meewerkaftrek: the field `Ondernemer.winstMetPartner`.
+/-- The profit that counts for the meewerkaftrek, for the field `Ondernemer.winstMetPartner`:
+the profit of the businesses the partner works in, without one-off profits.
 
 Art. 3.78 lid 3: the profit «uit ondernemingen waarin de partner zonder enige vergoeding arbeid
 verricht, verminderd met:» a. profit in place of income lost by onteigening, b. «winst behaald met
@@ -484,7 +502,7 @@ assets abroad or from the eindafrekening. -/
 def meewerkwinst (winst onteigening staking overbrenging : Euro) : Euro :=
   winst - onteigening - staking - overbrenging
 
-/-- The percentage for the unpaid hours of the partner.
+/-- The percentage of the profit that can be deducted for the unpaid hours of the partner.
 
 Art. 3.78 lid 2: «525 | 875 | 1,25% van de winst», «875 | 1 225 | 2% van de winst», «1225 | 1 750 |
 3% van de winst», «1 750 | – | 4% van de winst», from «gelijk aan of meer dan» to «maar minder dan».
@@ -497,7 +515,8 @@ def meewerkpercentage (p : Parameters) (urenPartner : ℚ) : ℚ :=
   else if urenPartner < 1750 then p.meewerk1225
   else p.meewerk1750
 
-/-- Meewerkaftrek, for a partner who works in the business without pay.
+/-- Meewerkaftrek: a percentage of the profit, for an ondernemer whose partner works in the business
+for at least 525 hours without pay.
 
 Art. 3.78 lid 1: for the ondernemer «die aan het urencriterium voldoet en van wie de partner zonder
 enige vergoeding arbeid verricht in een onderneming waaruit de belastingplichtige als ondernemer
@@ -508,8 +527,8 @@ Model choice: nil for a negative profit. The law is silent; the return form has 
 def meewerkaftrek (p : Parameters) (o : Ondernemer) : Euro :=
   if urencriterium o then meewerkpercentage p o.urenPartner * max 0 o.winstMetPartner else 0
 
-/-- The maximum of the startersaftrek bij arbeidsongeschiktheid, by the number of the five years
-before in which it was applied.
+/-- The most someone can get as startersaftrek bij arbeidsongeschiktheid: € 12.000 the first time,
+then € 8.000 and € 4.000. `keer` is in how many of the five years before it was applied.
 
 Art. 3.78a lid 4: a. never: «€ 12 000»; b. «met betrekking tot één jaar»: «€ 8000»; c. «met
 betrekking tot twee jaren»: «€ 4000». After three years no line of the list fits: nil. -/
@@ -520,7 +539,8 @@ def maximumArbeidsongeschikt (p : Parameters) (keer : ℕ) : Euro :=
   else if keer = 2 then p.arbeidsongeschiktDerdeKeer
   else 0
 
-/-- Startersaftrek bij arbeidsongeschiktheid.
+/-- Startersaftrek bij arbeidsongeschiktheid: a deduction for a starter with a disability benefit
+who makes 800 hours but not 1225.
 
 Art. 3.78a lid 1: for a starter with a disability benefit who does «niet [...] aan het
 urencriterium maar wel aan het verlaagde-urencriterium» and is below the AOW age at the start of the
@@ -533,7 +553,8 @@ def startersaftrekArbeidsongeschiktheid (p : Parameters) (o : Ondernemer) : Euro
   then min (maximumArbeidsongeschikt p o.keerArbeidsongeschikt) (max 0 o.winst)
   else 0
 
-/-- Stakingsaftrek, for someone who ends a whole business. No hours are needed.
+/-- Stakingsaftrek: someone who ends a whole business can deduct the profit that gives, up to
+€ 3.630 over his whole life. No hours are needed.
 
 Art. 3.79 lid 2: «De stakingsaftrek is gelijk aan het bedrag van de in het eerste lid bedoelde
 winst, maar bedraagt niet meer dan € 3 630.» Lid 4: the maximum «wordt verminderd – maar niet
@@ -544,7 +565,9 @@ leaves its profit out of `stakingswinst`. -/
 def stakingsaftrek (p : Parameters) (o : Ondernemer) : Euro :=
   min (max 0 o.stakingswinst) (verminderdTotNihil p.stakingsaftrekMaximum o.eerdereStakingsaftrek)
 
-/-- Art. 3.74: «De ondernemersaftrek is het gezamenlijke bedrag van: a. de zelfstandigenaftrek;
+/-- The five deductions of an ondernemer together.
+
+Art. 3.74: «De ondernemersaftrek is het gezamenlijke bedrag van: a. de zelfstandigenaftrek;
 b. de aftrek voor speur- en ontwikkelingswerk; c. de meewerkaftrek; d. de startersaftrek bij
 arbeidsongeschiktheid, en e. de stakingsaftrek.» -/
 @[artikel "Wet IB 2001" "3.74"]
@@ -560,15 +583,17 @@ negative. -/
 def winstNaOndernemersaftrek (p : Parameters) (o : Ondernemer) : Euro :=
   o.winst - ondernemersaftrek p o
 
-/-- Art. 3.79a: «De MKB-winstvrijstelling bedraagt 12,7% van het gezamenlijke bedrag van de winst
+/-- MKB-winstvrijstelling: 12,7% of the profit after the ondernemersaftrek is not taxed.
+
+Art. 3.79a: «De MKB-winstvrijstelling bedraagt 12,7% van het gezamenlijke bedrag van de winst
 die de belastingplichtige als ondernemer geniet uit een of meer ondernemingen (paragraaf 3.2.2)
 nadat dit bedrag is verminderd met de ondernemersaftrek (paragraaf 3.2.4).»
-There is no floor: with a loss it is negative and makes the loss smaller. No hours are needed. -/
+With a loss it is negative and makes the loss smaller. No hours are needed. -/
 @[artikel "Wet IB 2001" "3.79a"]
 def mkbWinstvrijstelling (p : Parameters) (o : Ondernemer) : Euro :=
   p.mkbPercentage * winstNaOndernemersaftrek p o
 
-/-- The belastbare winst uit onderneming, part of the box 1 income (art. 3.1 lid 2 a).
+/-- The belastbare winst uit onderneming: the part of the profit that is taxed in box 1.
 
 Art. 3.2: the winst as ondernemer «verminderd met de ondernemersaftrek (paragraaf 3.2.4) en de
 MKB-winstvrijstelling (paragraaf 3.2.5).» Art. 3.3 lid 1 adds the winst as medegerechtigde or
@@ -577,9 +602,12 @@ lender; it gets neither deduction. -/
 def belastbareWinst (p : Parameters) (o : Ondernemer) : Euro :=
   o.winst - ondernemersaftrek p o - mkbWinstvrijstelling p o + o.winstMedegerechtigde
 
-/-! ## Making assets available (art. 3.90, 3.99b) -/
+/-! ## Letting assets to an own company or a relative (art. 3.90, 3.99b) -/
 
-/-- Art. 3.99b lid 2: «De terbeschikkingstellingsvrijstelling bedraagt 12% van het gezamenlijke
+/-- Terbeschikkingstellingsvrijstelling: 12% of the result of letting assets to an own company or a
+relative is not taxed.
+
+Art. 3.99b lid 2: «De terbeschikkingstellingsvrijstelling bedraagt 12% van het gezamenlijke
 bedrag van het resultaat uit werkzaamheden als bedoeld in de artikelen 3.91 en 3.92, met
 uitzondering van artikel 3.91, eerste lid, onderdeel c.»
 `resultaatTbs` is that joint result, for example rent from the own bv minus costs. With a loss the
@@ -588,19 +616,22 @@ exemption is negative. -/
 def terbeschikkingstellingsvrijstelling (p : Parameters) (resultaatTbs : Euro) : Euro :=
   p.tbsPercentage * resultaatTbs
 
-/-- Art. 3.90: the result of all other work «verminderd met de terbeschikkingstellingsvrijstelling».
-`overigResultaat` is the result outside art. 3.91 and 3.92, such as freelance work: no exemption, no
-ondernemersaftrek. -/
+/-- The taxed result of work that is neither a job nor a business.
+
+Art. 3.90: the result of all such work «verminderd met de terbeschikkingstellingsvrijstelling».
+`resultaatTbs` is the result of letting assets. `overigResultaat` is the rest, such as freelance
+work: no exemption and no ondernemersaftrek. -/
 @[artikel "Wet IB 2001" "3.90"]
 def belastbaarResultaat (p : Parameters) (resultaatTbs overigResultaat : Euro) : Euro :=
   resultaatTbs + overigResultaat - terbeschikkingstellingsvrijstelling p resultaatTbs
 
 /-! ## The rate correction (art. 2.10 lid 3) -/
 
-/-- The deductions of this file that count for the correction of art. 2.10 lid 2, in the form the
-tariff module takes. `Box1.somGrondslagverminderendePosten` applies the two «mits [...] positief is»
-conditions. The caller fills in the own home and the persoonsgebonden aftrek (lid 3 d and e). The
-investment deductions do not count: they lower the winst itself (art. 3.40). -/
+/-- The deductions of this file that save at most the rate of the second bracket (the correction of
+art. 2.10 lid 2), in the form the tariff module takes. `Box1.somGrondslagverminderendePosten`
+applies the two «mits [...] positief is» conditions. The caller fills in the own home and the
+persoonsgebonden aftrek (lid 3 d and e). The investment deductions do not count: they lower the
+winst itself (art. 3.40). -/
 @[artikel "Wet IB 2001" "2.10 lid 3 a tot en met c"]
 def grondslagverminderendePosten (p : Parameters) (o : Ondernemer) (resultaatTbs : Euro) :
     Box1.GrondslagverminderendePosten where
@@ -615,11 +646,12 @@ def grondslagverminderendePosten (p : Parameters) (o : Ondernemer) (resultaatTbs
 /-! ## Investment deductions (art. 3.40 to 3.45)
 
 They are a choice in the return and come off the winst. The rules of the year of the order apply,
-not those of the year of delivery (art. 3.43, 3.51). -/
+not those of the year of delivery (art. 3.43, 3.51). KIA, EIA and MIA stand for kleinschaligheids-,
+energie- and milieu-investeringsaftrek. -/
 
 /-- The total investment in assets that are large enough to count. `bedrijfsmiddelen` holds one
-amount per asset, without the kinds that art. 3.45 excludes, such as land (always), homes and most
-cars (not for the MIA, lid 3) and assets that are let (for the KIA, lid 2 a).
+amount per asset. The caller leaves out the kinds that art. 3.45 excludes: land always, homes and
+most cars except for the MIA (lid 3), and assets that are let for the KIA (lid 2 a).
 
 Art. 3.45 lid 2 b (KIA): not «bedrijfsmiddelen waarvan het investeringsbedrag minder bedraagt dan
 € 450.» Lid 4 b (EIA and MIA): not those «waarvan het investeringsbedrag minder bedraagt dan
@@ -628,7 +660,8 @@ Art. 3.45 lid 2 b (KIA): not «bedrijfsmiddelen waarvan het investeringsbedrag m
 def investeringsbedrag (minimumPerMiddel : Euro) (bedrijfsmiddelen : List Euro) : Euro :=
   (bedrijfsmiddelen.filter fun bedrag => minimumPerMiddel ≤ bedrag).sum
 
-/-- The KIA for a total investment of `totaal` in one business.
+/-- The KIA for a total investment of `totaal` in one business: nothing up to € 2.900, then 28%,
+then a fixed amount that shrinks again for large investments.
 
 Art. 3.41 lid 2, row by row («meer dan | maar niet meer dan | bedraagt»): «– | € 2.900 | € 0»,
 «€ 2.900 | € 71.683 | 28% van het investeringsbedrag», «€ 71.683 | € 132.746 | € 20.072»,
@@ -643,15 +676,15 @@ def kiaVolgensTabel (t : KiaTabel) (totaal : Euro) : Euro :=
     t.vastBedrag - t.afbouwpercentage * (totaal - t.beginAfbouw)
   else 0
 
-/-- Kleinschaligheidsinvesteringsaftrek for one business. `eigen` is the investment of the taxpayer.
-`totaal` is the same amount, or for a joint business the taxpayer's own investments outside it plus
-the investments for it of everyone who gets winst uit onderneming from it or pays
-vennootschapsbelasting.
+/-- The KIA of one person for one business: his share of the KIA for the whole investment.
 
 Art. 3.41 lid 3: the table amount for the total «vermenigvuldigd met het aan de belastingplichtige
 toe te rekenen investeringsbedrag en gedeeld door de som van het gezamenlijke investeringsbedrag
 voor het samenwerkingsverband en het bedrag van de door de belastingplichtige voor de betreffende
-onderneming gedane buitenvennootschappelijke investeringen.» -/
+onderneming gedane buitenvennootschappelijke investeringen.» `eigen` is what he invests himself.
+`totaal` is the same amount for someone with a business alone. In a joint business it is the
+investment of everyone in it who gets winst uit onderneming or pays vennootschapsbelasting, plus his
+own investments outside it. -/
 @[artikel "Wet IB 2001" "3.41 lid 1 tot en met 3"]
 def kleinschaligheidsinvesteringsaftrek (t : KiaTabel) (eigen totaal : Euro) : Euro :=
   kiaVolgensTabel t totaal * eigen / totaal
@@ -667,7 +700,8 @@ het samenwerkingsverband.» -/
 def energieInvesteringInAanmerking (p : Parameters) (eigen gezamenlijk : Euro) : Euro :=
   min eigen (p.eiaMaximum * eigen / gezamenlijk)
 
-/-- Energie-investeringsaftrek of one person, over the amounts per business that count.
+/-- Energie-investeringsaftrek of one person: 40% of the energy investments that count, given per
+business.
 
 Art. 3.42 lid 3: «De energie-investeringsaftrek bedraagt 40 percent.» Lid 4, since 2026: «met dien
 verstande dat het totale bedrag aan energie-investeringen dat per belastingplichtige per jaar in
@@ -678,9 +712,9 @@ def energieInvesteringsaftrek (p : Parameters) (perOnderneming : List Euro) : Eu
   | none => p.eiaPercentage * perOnderneming.sum
   | some maximum => p.eiaPercentage * min perOnderneming.sum maximum
 
-/-- The investment in one asset that counts for the MIA. `maximumLijst` is the maximum the
-Milieulijst gives for the asset (`p.miaMaximum` if none); `eerderGeclaimd` is what counted in
-earlier years.
+/-- The investment in one asset that counts for the MIA: at most € 25 million, or less if the
+official list of assets (the Milieulijst) says so in `maximumLijst` (`p.miaMaximum` if it does not).
+`eerderGeclaimd` is what counted in earlier years.
 
 Aanwijzingsregeling willekeurige afschrijving en investeringsaftrek milieu-investeringen 2009,
 art. 3 lid 1: «voor niet meer dan € 25 miljoen per belastingplichtige per jaar en per
@@ -691,7 +725,7 @@ def milieuInvesteringInAanmerking (p : Parameters) (bedrag maximumLijst eerderGe
     Euro :=
   min bedrag (verminderdTotNihil (min p.miaMaximum maximumLijst) eerderGeclaimd)
 
-/-- Milieu-investeringsaftrek over the amounts that count per category.
+/-- Milieu-investeringsaftrek: 45%, 36% or 27% of the amounts that count, by category.
 
 Art. 3.42a lid 3: «voor milieu-investeringen die behoren tot categorie I 45 percent, voor
 milieu-investeringen die behoren tot categorie II 36 percent en voor milieu-investeringen die
@@ -702,9 +736,10 @@ def milieuInvesteringsaftrek (p : Parameters) (categorieI categorieII categorieI
   p.miaPercentageI * categorieI + p.miaPercentageII * categorieII
     + p.miaPercentageIII * categorieIII
 
-/-- The part of the investeringsaftrek for one asset that counts this year. `aftrek` is the whole
-deduction, `alGenomen` what counted in earlier years, `betaald` the payments of this year, and
-`inGebruik` whether the asset is in use at the end of the year or the business has ended (lid 2).
+/-- The part of an investeringsaftrek that counts this year: all that is left once the asset is in
+use, before that no more than what was paid this year. `aftrek` is the whole deduction and
+`alGenomen` what counted in earlier years. `inGebruik` is also true when the business has ended
+(lid 2).
 
 Art. 3.44 lid 1: for an asset not in use yet «wordt [...] een bedrag gelijk aan de betaling in
 aanmerking genomen en wordt het meerdere in aanmerking genomen in de volgende kalenderjaren en wel
@@ -734,8 +769,8 @@ attribute [artikel "Wet IB 2001" "3.47 lid 1, 4 en 5"] Desinvestering.overdracht
 attribute [artikel "Wet IB 2001" "3.47 lid 2"] Desinvestering.investering
 attribute [artikel "Wet IB 2001" "3.47 lid 1"] Desinvestering.percentage
 
-/-- The KIA as a percentage of the total investment of that year. It is 28% only while the total is
-in the second row of the table.
+/-- The KIA of a year as a percentage of the total investment. It is 28% only while the total is in
+the second row of the table; for larger investments it is lower.
 
 Kamerstuk 32 128, nr. 3: «de genoten KIA in het kalenderjaar waarin de goederen zijn aangeschaft
 te delen door het totale bedrag aan investeringen van dat kalenderjaar waarover de KIA is
@@ -743,7 +778,8 @@ toegepast.» -/
 @[artikel "Wet IB 2001" "3.47 lid 1, 3.41 lid 2"]
 def kiaPercentage (t : KiaTabel) (totaal : Euro) : ℚ := kiaVolgensTabel t totaal / totaal
 
-/-- What one good adds to the winst of `jaar`.
+/-- What the sale of one good in `jaar` adds to the profit: the earlier percentage, over the price
+but at most over the investment, if the sale is within five years.
 
 Art. 3.47 lid 2: «alleen [...] voorzover de vervreemding plaatsvindt binnen vijf jaar na het begin
 van het kalenderjaar waarin de investering heeft plaatsgevonden en wordt over geen hoger bedrag
@@ -753,16 +789,23 @@ So the year of the investment and the four years after it. -/
 def Desinvestering.bijtelling (d : Desinvestering) (jaar : ℕ) : Euro :=
   if jaar < d.investeringsjaar + 5 then d.percentage * min d.overdrachtsprijs d.investering else 0
 
-/-- Desinvesteringsbijtelling: part of the earlier deduction is taken back.
+/-- Desinvesteringsbijtelling: when goods are sold for more than € 2.900 in one year, part of the
+earlier investment deduction is taken back. Above the threshold the whole price counts, not only the
+excess. `verkocht` holds the goods for which a deduction was taken before.
 
 Art. 3.47 lid 1: «Indien in een kalenderjaar tegen overdrachtsprijzen voor een bedrag van meer dan
 € 2.900 aan goederen wordt vervreemd, wordt van de overdrachtsprijzen een gelijk percentage als ter
 zake van de investering in die goederen als investeringsaftrek in aanmerking is genomen, ten bate
-van de winst over dat jaar gebracht». Above the threshold all of it counts, not only the excess.
-Model choice: the threshold of the year of sale, as the Belastingdienst does. Art. 3.51 points to
-the rules of the year of the investment, when the threshold could be lower (2022: € 2.400).
-Model choice: `verkocht` holds only goods with an earlier deduction, also those sold after the five
-years. The text says «goederen», which can also mean every good sold. -/
+van de winst over dat jaar gebracht».
+
+Model choices:
+* The threshold is that of the year of sale, as the Belastingdienst uses. Art. 3.51 read literally
+  gives that of the year of purchase («volgens de regels voor het tijdvak waarin de investering
+  heeft plaatsgevonden»): € 2.400 for 2022, € 2.600 for 2023 and € 2.800 for 2024. But it is one
+  threshold over goods that may come from different years.
+* Goods sold after their five years add nothing themselves but do count towards the threshold. The
+  text says «goederen», which could even mean every good sold. The page of the Belastingdienst
+  counts only goods still within the five years. -/
 @[artikel "Wet IB 2001" "3.47 lid 1",
   modelkeuze "drempel van het verkoopjaar, over goederen met eerdere investeringsaftrek"]
 def desinvesteringsbijtelling (p : Parameters) (verkocht : List Desinvestering) : Euro :=
@@ -772,10 +815,10 @@ def desinvesteringsbijtelling (p : Parameters) (verkocht : List Desinvestering) 
 
 /-! ## The old oudedagsreserve (art. 10a.29) -/
 
-/-- The compulsory release of an oudedagsreserve from before 2023, for one business. It is added to
-the winst. `reserve` is what is left after the voluntary release for a lijfrente
-(`NlTax.Inkomensvoorzieningen.afnemingOudedagsreserve`). `grond` says that one of the three reasons
-of the article applies.
+/-- The part of an oudedagsreserve from before 2023 that must be added to the profit, for one
+business: the part above the ondernemingsvermogen, when one of three reasons applies (`grond`).
+`reserve` is what is left after the voluntary release for a lijfrente
+(`NlTax.Inkomensvoorzieningen.afnemingOudedagsreserve`).
 
 Art. 3.70 lid 1 b as it read on 31 December 2022: «het bedrag waarmee de oudedagsreserve het
 ondernemingsvermogen bij het einde van het kalenderjaar overtreft indien:» 1. (part of) the business
@@ -790,7 +833,8 @@ def verplichteAfnemingOudedagsreserve (reserve ondernemingsvermogen : Euro) (gro
 
 /-! ## Helpers -/
 
-/-- No negative amounts in the unused zelfstandigenaftrek of earlier years. -/
+/-- The unused zelfstandigenaftrek of earlier years holds no negative amounts. The theorems below
+ask for this where they need it. -/
 @[modelkeuze "voorwaarde op de invoer: geen negatieve bedragen in het tegoed"]
 def Ondernemer.tegoedGeldig (o : Ondernemer) : Prop := ∀ t ∈ o.tegoed, 0 ≤ t.bedrag
 
@@ -802,21 +846,22 @@ lemma som_bruikbaarTegoed_nonneg (p : Parameters) {o : Ondernemer} (h : o.tegoed
     0 ≤ som (bruikbaarTegoed p o) :=
   Box1.Verliezen.som_nonneg (bruikbaarTegoed_nonneg p h)
 
-lemma verhoging_nonneg (p : Parameters) {o : Ondernemer} (h : o.tegoedGeldig) :
+lemma verhogingUitTegoed_nonneg (p : Parameters) {o : Ondernemer} (h : o.tegoedGeldig) :
     0 ≤ verhogingUitTegoed p o := by
   unfold verhogingUitTegoed
   split_ifs
   · exact le_min (som_bruikbaarTegoed_nonneg p h) (le_max_left _ _)
   · exact le_rfl
 
-lemma volledige_nonneg (o : Ondernemer) : 0 ≤ volledigeZelfstandigenaftrek p2026 o := by
+lemma volledigeZelfstandigenaftrek_nonneg (o : Ondernemer) :
+    0 ≤ volledigeZelfstandigenaftrek p2026 o := by
   unfold volledigeZelfstandigenaftrek
   split_ifs <;> norm_num [p2026, pct]
 
 lemma zelfstandigenaftrek_nonneg {o : Ondernemer} (h : o.tegoedGeldig) :
     0 ≤ zelfstandigenaftrek p2026 o := by
-  have h1 := verhoging_nonneg p2026 h
-  have h2 := volledige_nonneg o
+  have h1 := verhogingUitTegoed_nonneg p2026 h
+  have h2 := volledigeZelfstandigenaftrek_nonneg o
   have h3 : 0 ≤ zelfstandigenaftrekVanHetJaar p2026 o := by
     unfold zelfstandigenaftrekVanHetJaar
     split_ifs
@@ -871,17 +916,9 @@ together with the unused amounts of earlier years: it never takes more than the 
 lid 5 and 7). -/
 theorem zelfstandigenaftrek_hoogstens_de_winst (p : Parameters) (o : Ondernemer)
     (h : ¬ rechtOpStartersaftrek o) : zelfstandigenaftrek p o ≤ max 0 o.winst := by
-  have hz : zelfstandigenaftrekVanHetJaar p o ≤ max 0 o.winst := by
-    rw [zelfstandigenaftrekVanHetJaar, ite_eq_right h]
-    exact min_le_right _ _
-  have hv : verhogingUitTegoed p o ≤ max 0 (o.winst - zelfstandigenaftrekVanHetJaar p o) := by
-    unfold verhogingUitTegoed
-    split_ifs
-    · exact min_le_right _ _
-    · exact le_max_left _ _
-  unfold zelfstandigenaftrek
-  rcases max_cases 0 (o.winst - zelfstandigenaftrekVanHetJaar p o) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
-    linarith [le_max_right 0 o.winst]
+  simp only [zelfstandigenaftrek, verhogingUitTegoed, zelfstandigenaftrekVanHetJaar, ite_eq_right h,
+    voorZoverMeerDan]
+  grind
 
 /-- A starter can: with no profit at all he still gets € 3.323, and after the MKB-winstvrijstelling
 a loss of € 2.900,979 to set off against other income. Someone with the same hours who is not a
@@ -896,7 +933,7 @@ the nine-year term makes an amount expire (art. 3.76 lid 5 and 7). -/
 theorem gebruikt_of_bewaard (p : Parameters) (o : Ondernemer) (h : o.tegoedGeldig) :
     zelfstandigenaftrek p o + som (tegoedNaJaar p o)
       = volledigeZelfstandigenaftrek p o + som (bruikbaarTegoed p o) := by
-  have hv := verhoging_nonneg p h
+  have hv := verhogingUitTegoed_nonneg p h
   have hle : verhogingUitTegoed p o ≤ som (bruikbaarTegoed p o) := by
     unfold verhogingUitTegoed
     split_ifs
@@ -913,20 +950,10 @@ theorem gebruikt_of_bewaard (p : Parameters) (o : Ondernemer) (h : o.tegoedGeldi
 zelfstandigenaftrek unused has no room for older amounts (art. 3.76 lid 5 and 7). -/
 theorem nieuw_tegoed_dan_geen_verrekening (p : Parameters) (o : Ondernemer) (h : o.tegoedGeldig)
     (hn : 0 < nietGerealiseerd p o) : verhogingUitTegoed p o = 0 := by
-  refine le_antisymm ?_ (verhoging_nonneg p h)
-  have hz : max 0 o.winst ≤ zelfstandigenaftrekVanHetJaar p o := by
-    unfold nietGerealiseerd at hn
-    unfold zelfstandigenaftrekVanHetJaar at hn ⊢
-    split_ifs at hn ⊢
-    · linarith
-    · rcases min_cases (volledigeZelfstandigenaftrek p o) (max 0 o.winst) with ⟨h1, _⟩ | ⟨h1, _⟩
-      · linarith
-      · exact h1.ge
-  unfold verhogingUitTegoed
-  split_ifs
-  · refine (min_le_right _ _).trans (max_le le_rfl ?_)
-    linarith [le_max_right 0 o.winst]
-  · exact le_rfl
+  have hs := som_bruikbaarTegoed_nonneg p h
+  simp only [nietGerealiseerd, verhogingUitTegoed, zelfstandigenaftrekVanHetJaar,
+    voorZoverMeerDan] at hn ⊢
+  grind
 
 /-! ## Results: ondernemersaftrek and MKB-winstvrijstelling -/
 
@@ -944,10 +971,8 @@ never exceeds it, however many businesses someone ends (art. 3.79 lid 4). -/
 theorem stakingsaftrek_levenslang_maximum (p : Parameters) (o : Ondernemer)
     (h : o.eerdereStakingsaftrek ≤ p.stakingsaftrekMaximum) :
     o.eerdereStakingsaftrek + stakingsaftrek p o ≤ p.stakingsaftrekMaximum := by
-  have h1 : stakingsaftrek p o ≤ max 0 (p.stakingsaftrekMaximum - o.eerdereStakingsaftrek) :=
-    min_le_right _ _
-  rw [max_eq_right (by linarith)] at h1
-  linarith
+  unfold stakingsaftrek verminderdTotNihil
+  grind
 
 /-- In 2026 the belastbare winst is 87,3% of the profit after the ondernemersaftrek, also when that
 is a loss: the MKB-winstvrijstelling leaves 12,7% of a loss out of account (art. 3.79a). -/
@@ -968,7 +993,7 @@ theorem belastbareWinst_gewone_ondernemer (winst uren : ℚ) (tegoed : List Jaar
       = pct 87.3 * voorZoverMeerDan winst (1200 + som (bruikbaarTegoed p2026 o)) := by
   intro o
   have hs : 0 ≤ som (bruikbaarTegoed p2026 o) := som_bruikbaarTegoed_nonneg p2026 ht
-  have hU : urencriterium o := ⟨hu, Or.inl (show (0 : ℚ) < uren by linarith)⟩
+  have hU : urencriterium o := ⟨hu, Or.inl (show (0 : ℚ) < uren + 0 by linarith)⟩
   have hst : ¬ rechtOpStartersaftrek o := fun h => Bool.false_ne_true h.1
   have hB : volledigeZelfstandigenaftrek p2026 o = 1200 := by
     simp only [volledigeZelfstandigenaftrek, ite_eq_left hU, ite_eq_right hst]
@@ -999,7 +1024,7 @@ theorem meer_winst_nooit_minder_belastbaar (o : Ondernemer) (meer : Euro) (h : o
     belastbareWinst p2026 o ≤ belastbareWinst p2026 { o with winst := meer } := by
   set o' : Ondernemer := { o with winst := meer } with ho'
   have hs : 0 ≤ som (bruikbaarTegoed p2026 o) := som_bruikbaarTegoed_nonneg p2026 ht
-  have hB := volledige_nonneg o
+  have hB := volledigeZelfstandigenaftrek_nonneg o
   have hB' : volledigeZelfstandigenaftrek p2026 o' = volledigeZelfstandigenaftrek p2026 o := rfl
   have hs' : bruikbaarTegoed p2026 o' = bruikbaarTegoed p2026 o := rfl
   have hM := maximumArbeidsongeschikt_nonneg o.keerArbeidsongeschikt
@@ -1010,20 +1035,12 @@ theorem meer_winst_nooit_minder_belastbaar (o : Ondernemer) (meer : Euro) (h : o
         + (meer - o.winst) := by
     by_cases hu : urencriterium o
     · have hu' : urencriterium o' := hu
+      have hst : rechtOpStartersaftrek o' ↔ rechtOpStartersaftrek o := Iff.rfl
       rw [arbeidsongeschiktheid_met_uren p2026 hu, arbeidsongeschiktheid_met_uren p2026 hu']
-      by_cases hst : rechtOpStartersaftrek o
-      · have hst' : rechtOpStartersaftrek o' := hst
-        simp only [zelfstandigenaftrek, verhogingUitTegoed, zelfstandigenaftrekVanHetJaar,
-          ite_eq_left hu, ite_eq_left hu', ite_eq_left hst, ite_eq_left hst', hB', hs',
-          voorZoverMeerDan]
-        simp only [ho', min_def, max_def]
-        split_ifs <;> linarith
-      · have hst' : ¬ rechtOpStartersaftrek o' := hst
-        simp only [zelfstandigenaftrek, verhogingUitTegoed, zelfstandigenaftrekVanHetJaar,
-          ite_eq_left hu, ite_eq_left hu', ite_eq_right hst, ite_eq_right hst', hB', hs',
-          voorZoverMeerDan]
-        simp only [ho', min_def, max_def]
-        split_ifs <;> linarith
+      simp only [zelfstandigenaftrek, verhogingUitTegoed, zelfstandigenaftrekVanHetJaar,
+        ite_eq_left hu, ite_eq_left hu', hst, hB', hs', voorZoverMeerDan]
+      simp only [ho', min_def, max_def]
+      split_ifs <;> linarith
     · have hu' : ¬ urencriterium o' := hu
       rw [zelfstandigenaftrek_zonder_uren p2026 hu, zelfstandigenaftrek_zonder_uren p2026 hu']
       unfold startersaftrekArbeidsongeschiktheid

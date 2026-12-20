@@ -28,7 +28,6 @@ import NlTax.Tests.Inkomensvoorzieningen
 import NlTax.Tests.Verliezen
 import NlTax.Tests.PersoonsgebondenAftrek
 import NlTax.Tests.Toeslagen
-import NlTax.Tests.Toeslagen2
 import NlTax.Theorems.Tarief
 import NlTax.Theorems.Heffingskortingen
 import NlTax.Theorems.MarginaleDruk

@@ -377,7 +377,7 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
   <div class="facts">
     <p><strong>{n_thms}</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
     <p><strong>{n_defs}</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
-    <p><strong>{n_tests}</strong>test facts from official worked examples, published tables and the research notes</p>
+    <p><strong>{n_tests}</strong>tests against official worked examples, court cases, published tables and our own arithmetic from the statute</p>
   </div>
 
   <section class="how">

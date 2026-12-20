@@ -3,52 +3,48 @@ import NlTax.Theorems.MarginaleDruk
 import NlTax.Theorems.Tarief
 
 /-!
-# Theorems: box 1 losses (afdeling 3.13 Wet IB 2001)
+# Theorems: box 1 losses in 2026
 
-Results about `NlTax.Box1.Verliezen` with the 2026 terms (`p2026`: three years back, nine years
-forward). Where tax is computed, the taxpayer is an employee under the AOW age with only a wage
+Results about `NlTax.Box1.Verliezen` with the 2026 terms, three years back and nine years forward
+(`p2026`). Where tax is computed, the taxpayer is an employee under the AOW age with only a wage
 (`werknemerMetVerlies`), in the whole assessment `NlTax.Inkomstenbelasting.verschuldigd`.
 
 In this file
-1. When a loss can be used: gone after the ninth year, the earliest year first, carry-back before
-   carry-forward even into a year without tax, the persoonsgebonden aftrek before a loss in its
-   last year, and every euro of loss used once.
-2. What a loss saves: nothing through the credits. So one euro of loss saves less than one euro less
-   wage at middle incomes and more at low wages, never over 49,50 cents, and nothing once the levy
-   is below the credits.
-3. Set-off can cost money, because kolom III is rounded down: less than € 0,523, for everyone born
-   in 1946 or later.
-4. The loss year itself: the loss lowers the verzamelinkomen, so the credits rise; and what the
-   open question on its belastbaar inkomen (negative or nil) changes.
+1. When a loss can be used: it is gone after the ninth year, the earliest year goes first, going
+  back comes before going forward even into a year without tax, the personal deductions go before a
+  loss in its last year, and every euro of loss is used once.
+2. What a loss saves: the credits do not rise. So one euro of loss saves less than one euro less
+  wage at middle incomes and more at low wages, never over 49,50 cents, and nothing once the levy is
+   below the credits.
+3. Set-off can cost money, because the table of art. 2.10 is printed with rounded amounts: less than
+   € 0,523, for everyone born in 1946 or later.
+4. The loss year itself: the loss lowers the verzamelinkomen, so the credits rise.
+
+Claims that turn out to be false
+* "Setting off a loss never raises what is due." One euro of old loss against a wage of € 38.884
+  raises it by € 0,1474, and set-off is compulsory (`verrekening_kan_geld_kosten`).
+* "One euro of old loss saves as much as one euro less wage." It can be less or more
+  (`verlies_minder_waard_dan_loonsverlaging`, `verlies_meer_waard_dan_loonsverlaging`).
+* "A box 1 loss leaves the verzamelinkomen alone." True for the set-off in other years, false for
+  the loss year itself (`verlies_verhoogt_korting_in_verliesjaar`).
 
 Left out
-* Partners: a loss is personal and the module has no partner rules, so there are no partner results.
-* The tax effect of carrying a 2026 loss back to 2023 and 2024 or forward to 2027: those tables are
-  not in the project. The carry-back example uses 2025 only.
-* What `NlTax.Box1.Verliezen` leaves out: te conserveren inkomen, eight years back, death, losses
-  of a former bv, non-residents, procedure.
+* Partners: a loss is personal, and the module has no partner rules.
+* The tax that a 2026 loss saves in 2023, 2024 or 2027: the model has no tables for those years. The
+  example of going back uses 2025.
+* What `NlTax.Box1.Verliezen` leaves out, such as death, a former bv and non-residents.
 * The minimum arbeidskorting from the wage tax (art. 8.11 lid 2, second sentence), which can change
   the results for wages up to € 45.592.
-* Section 3 for people born before 1946: their table drops by up to € 0,963 (`Tarief`).
-* Rounding. The law orders none. Rounding the table tax down to whole euros, as the
-  Belastingdienst's forms allow, hides the rises of section 3
-  (`Tarief.whole_euro_tax_2026_monotone`).
+* Section 3 for people born before 1946: their table drops by up to € 0,963
+  (`NlTax.Theorems.Tarief`).
+* Rounding, because the law orders none. Rounding the table tax down to whole euros, as the
+  Belastingdienst's forms allow, hides the rises of section 3.
 
-Open legal questions
-* The belastbaar inkomen of a loss year, negative or nil (`belastbaarInkomen`):
-  `open_vraag_negatief_of_nihil` shows it changes only the correction of art. 2.10 lid 2, and only
-  when the grondslagverminderende posten are more than € 78.426. That rests on the model's nil tax
-  and premium for an income of nil or less.
-
-Findings (claims that are false, each proved false below)
-* "Setting off a loss never raises what is due": false. Set-off is compulsory, and one euro of old
-  loss against a wage of € 38.884 raises what is due by € 0,1474 (`verrekening_kan_geld_kosten`).
-  `belastingvoordeel_grenzen` in the module holds only when the levy falls.
-* "One euro of old loss saves as much as one euro less wage": false in both directions
-  (`verlies_minder_waard_dan_loonsverlaging`, `verlies_meer_waard_dan_loonsverlaging`).
-* "A box 1 loss leaves the verzamelinkomen alone": true for the set-off, false for the loss year
-  itself (`verlies_verhoogt_korting_in_verliesjaar`).
--/
+Open legal question
+* Whether the belastbaar inkomen of a loss year is negative or nil. `open_vraag_negatief_of_nihil`
+  shows it changes only the correction of art. 2.10 lid 2, and only when the deductions it covers
+  are more than € 78.426. That rests on the model's nil tax and premium for an income of nil or
+  less. -/
 
 namespace NlTax.Theorems.Verliezen
 
@@ -58,7 +54,7 @@ local notation "T" => Box1.belastingWerkEnWoning Box1.tarief2026
 local notation "AHK" => Heffingskortingen.algemeneHeffingskorting Heffingskortingen.p2026
 local notation "AK" => Heffingskortingen.arbeidskorting Heffingskortingen.p2026
 
-/-! ## The taxpayer -/
+/-! ## The example taxpayer -/
 
 /-- An employee under the AOW age with only a wage `x`, and losses of other years set off against it
 for an amount `v` (art. 3.1 lid 1). The law sets off no more than the wage
@@ -92,12 +88,8 @@ lemma verschuldigd_werknemerMetVerlies (x v : Euro) :
   rfl
 
 /-- The credits are nil or more. -/
-lemma kortingen_nonneg (x : Euro) : 0 ≤ AHK x + AK x := by
-  have h1 : 0 ≤ AHK x := by
-    unfold Heffingskortingen.algemeneHeffingskorting verminderdTotNihil; exact le_max_left _ _
-  have h2 : 0 ≤ AK x := by
-    unfold Heffingskortingen.arbeidskorting verminderdTotNihil; exact le_max_left _ _
-  linarith
+lemma kortingen_nonneg (x : Euro) : 0 ≤ AHK x + AK x :=
+  add_nonneg (le_max_left _ _) (le_max_left _ _)
 
 /-- The credits are at most € 3.115 plus € 5.685. -/
 lemma kortingen_le (x : Euro) : AHK x + AK x ≤ 8800 := by
@@ -125,30 +117,17 @@ lemma heffing_eerste_schijf {y : Euro} (h0 : 0 ≤ y) (h1 : y ≤ 38883) :
 lemma rest_na_jaar {x g h : Euro} (hh : 0 ≤ h) :
     voorZoverMeerDan x g - min (voorZoverMeerDan x g) h = voorZoverMeerDan x (g + h) := by
   unfold voorZoverMeerDan
-  simp only [max_def, min_def]
-  split_ifs <;> linarith
+  grind
 
 /-- Flooring two amounts at nil does not make their difference larger than `d ≥ 0`. -/
 lemma max_nul_verschil_le {A B K d : ℚ} (h : A - B ≤ d) (hd : 0 ≤ d) :
     max 0 (A - K) - max 0 (B - K) ≤ d := by
-  simp only [max_def]
-  split_ifs <;> linarith
-
-/-- A list splits into the part a test keeps and the part it drops. -/
-lemma som_filter_split (f : Jaarbedrag → Bool) (l : List Jaarbedrag) :
-    som l = som (l.filter f) + som (l.filter fun v => !f v) := by
-  induction l with
-  | nil => simp [som]
-  | cons v l ih =>
-    rw [som_cons, ih]
-    by_cases h : f v
-    · rw [List.filter_cons_of_pos h, List.filter_cons_of_neg (by simp [h]), som_cons]; ring
-    · rw [List.filter_cons_of_neg h, List.filter_cons_of_pos (by simp [h]), som_cons]; ring
+  grind
 
 /-! ## 1. When a loss can be used -/
 
-/-- An unused loss can still be set off in full against income of the ninth year after it, and not
-at all against income of the tenth: postponing income by one year can cost the whole loss
+/-- An unused box 1 loss can still be set off in full against income of the ninth year after it, and
+not at all against income of the tenth: postponing income by one year can cost the whole loss
 (art. 3.150 lid 1). -/
 theorem verlies_verdampt_na_negen_jaar (L : ℕ) {v x : Euro} (hx : 0 ≤ x) :
     (verrekenJaar p2026 ⟨L + 8, [], [⟨L, v⟩]⟩ x).verrekend = min x v ∧
@@ -160,9 +139,9 @@ theorem verlies_verdampt_na_negen_jaar (L : ℕ) {v x : Euro} (hx : 0 ≤ x) :
     decide_eq_false h2, Bool.false_eq_true, verrekendPerJaar, som]
   simp
 
-/-- A 2026 loss goes to 2023 first, then to 2024, then to 2025, whatever the rate of each year, and
-never to 2022. So 2025 gets only what 2023 and 2024 could not take, and only what is left after 2025
-is carried forward (art. 3.150 lid 1 and 5; GHARL:2017:3301, r.o. 4.4). -/
+/-- A box 1 loss of 2026 goes to 2023 first, then to 2024, then to 2025, whatever the rate of each
+year, and never to 2022. So 2025 gets only what 2023 and 2024 could not take, and only what is left
+after 2025 is carried forward (art. 3.150 lid 1 and 5; GHARL:2017:3301, r.o. 4.4). -/
 theorem vroegste_jaar_eerst {z a b c verlies : Euro} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hl : 0 < verlies) :
     let r := verrekenJaar p2026
@@ -189,9 +168,10 @@ theorem vroegste_jaar_eerst {z a b c verlies : Euro} (ha : 0 ≤ a) (hb : 0 ≤ 
   congr 2
   linarith
 
-/-- A 2026 loss of € 10.000 goes back to a 2025 wage of € 10.000, on which no tax was due after the
-credits: it saves nothing, and nothing of it is left for later years. Without that wage the whole
-loss would be carried forward (art. 3.150 lid 1 and 5, 8.8; 2025 figures). -/
+/-- A loss can be used up for nothing: € 10.000 of loss in 2026 goes back to a 2025 wage of
+€ 10.000, on which no tax was due after the credits. It saves nothing, and nothing of it is left for
+later years. Without that wage the whole loss would be carried forward (art. 3.150 lid 1 and 5, 8.8;
+2025 figures). -/
 theorem terug_naar_jaar_zonder_belasting :
     let met := verrekenJaar p2026 ⟨2025, [⟨2025, 10000⟩], []⟩ (-10000)
     let zonder := verrekenJaar p2026 ⟨2025, [⟨2025, 0⟩], []⟩ (-10000)
@@ -201,11 +181,11 @@ theorem terug_naar_jaar_zonder_belasting :
       som zonder.stand.verliezen = 10000 := by
   decide +kernel
 
-/-- The persoonsgebonden aftrek goes before an old loss, even in the last year of that loss: of a
-2017 loss `v`, only what fits in the 2026 income after the aftrek is used, and the rest is gone in
-2027 (art. 3.1, 3.150 lid 1, 6.2 lid 1). The aftrek itself has no such term: what box 1 cannot
-take goes to box 3, box 2 and later years (art. 6.1 lid 1 b, 6.2 lid 2 and 3; not part of the
-claim). -/
+/-- Personal deductions go before an old loss, even in the last year of that loss: of a 2017 loss
+`v`, only what fits in the 2026 income after the persoonsgebonden aftrek is used, and the rest is
+gone in 2027 (art. 3.1, 3.150 lid 1, 6.2 lid 1). The aftrek itself would not have been lost: what
+box 1 cannot take goes to box 3, box 2 and later years (art. 6.1 lid 1 b, 6.2 lid 2 and 3; not part
+of the claim). -/
 theorem aftrek_voor_verlies_in_laatste_jaar {x a v : Euro} (hx : 0 ≤ x) (y : Euro) :
     let inkomen := inkomenWerkEnWoning jaar2026
       { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, persoonsgebondenAftrek := a }
@@ -215,10 +195,8 @@ theorem aftrek_voor_verlies_in_laatste_jaar {x a v : Euro} (hx : 0 ≤ x) (y : E
   have hi : inkomenWerkEnWoning jaar2026
       { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, persoonsgebondenAftrek := a }
       = voorZoverMeerDan x a := by
-    simp only [inkomenWerkEnWoning, saldoEigenWoning, persoonsgebondenAftrekBox1, add_zero,
-      max_eq_right hx, voorZoverMeerDan]
-    simp only [min_def, max_def]
-    split_ifs <;> linarith
+    simp only [inkomenWerkEnWoning, saldoEigenWoning, persoonsgebondenAftrekBox1, voorZoverMeerDan]
+    grind
   have h0 : 0 ≤ voorZoverMeerDan x a := le_max_left _ _
   have h1 : binnenTermijn p2026 2017 2026 := by decide
   have h2 : ¬ binnenTermijn p2026 2017 (2025 + 1 + 1) := by decide
@@ -232,9 +210,9 @@ theorem aftrek_voor_verlies_in_laatste_jaar {x a v : Euro} (hx : 0 ≤ x) (y : E
   refine ⟨by simp [som], ?_⟩
   split_ifs <;> simp [som]
 
-/-- The losses balance in every year: what was open plus this year's loss equals what is set off
-against this year, carried back, still open after the year, and expired this year. With amounts of
-nil or more, no loss is used twice or lost in any other way (art. 3.148, 3.150). -/
+/-- No euro of a box 1 loss is used twice, and none is lost except by its term. In every year, what
+was open plus this year's loss equals what is set off against this year, carried back, still open
+after the year, and expired this year (art. 3.148, 3.150; for amounts of nil or more). -/
 theorem verlies_eenmaal_gebruikt (p : Parameters) (s : Verliesstand) (inkomen : Euro) :
     som s.verliezen + verliesUitWerkEnWoning inkomen =
       (verrekenJaar p s inkomen).verrekend + som (verrekenJaar p s inkomen).achterwaarts
@@ -293,9 +271,9 @@ theorem verlies_minder_waard_dan_loonsverlaging {x v : Euro} (hv : 0 ≤ v) (h0 
   · ring
   · rw [kx, ky]; ring
 
-/-- Between about € 11.965 and € 25.845 of wage it is the other way round: as long as tax stays due,
-one euro of old loss saves 35,75 cents, while one euro less wage saves only 4,741 cents, because
-the arbeidskorting falls with the wage but not with the loss. With a wage of € 20.000, a loss of
+/-- For an employee with a wage between about € 11.965 and € 25.845, one euro of old loss saves
+35,75 cents as long as tax stays due, while one euro less wage saves only 4,741 cents: the
+arbeidskorting falls with the wage but not with the loss. With a wage of € 20.000, a loss of
 € 1.000 saves € 357,50 and a pay cut of € 1.000 € 47,41 (art. 2.10 lid 1, 8.11 lid 2).
 Model: without the minimum arbeidskorting from the wage tax (art. 8.11 lid 2, second sentence). -/
 theorem verlies_meer_waard_dan_loonsverlaging {x v : Euro} (hv : 0 ≤ v)
@@ -366,9 +344,9 @@ theorem verlies_hoogstens_49_50 {x v : Euro} (hv : 0 ≤ v) :
       max_eq_right (by linarith), max_eq_right (by linarith)]
     ring
 
-/-- Once the losses bring the levy of 35,75% on the remaining income below the credits, nothing is
-due, so more loss saves nothing (art. 8.8). The loss is still used up: set-off takes the smaller of
-the income and the losses (`verrekend_is_minimum`; GHARL:2017:3301, r.o. 4.6). -/
+/-- An employee owes nothing once old losses bring the levy of 35,75% on what is left of the wage
+down to the credits, so more loss saves nothing (art. 8.8). The loss is still used up: set-off takes
+the smaller of the income and the losses (`verrekend_is_minimum`; GHARL:2017:3301, r.o. 4.6). -/
 theorem verlies_zonder_voordeel_onder_kortingen {x v : Euro}
     (h : pct 35.75 * (x - v) ≤ AHK x + AK x) :
     verschuldigd jaar2026 (werknemerMetVerlies x v) = 0 := by
@@ -385,9 +363,9 @@ theorem verlies_zonder_voordeel_onder_kortingen {x v : Euro}
     rw [heffing_eerste_schijf h0.le h1]
     linarith
 
-/-- An employee with a wage of € 40.000 owes nothing once the old losses are 313.283.411/17.875
-(≈ € 17.526,34) or more. Larger losses are still used, up to € 40.000, so about € 22.473,66 can be
-used up for nothing (art. 3.150, 8.8; 2026 figures). Model: without the minimum arbeidskorting
+/-- An employee with a wage of € 40.000 owes nothing once the old losses are about € 17.526,34
+(313.283.411/17.875) or more. Larger losses are still used, up to € 40.000, so about € 22.473,66 can
+be used up for nothing (art. 3.150, 8.8; 2026 figures). Model: without the minimum arbeidskorting
 from the wage tax (art. 8.11 lid 2, second sentence); a higher one would lower the threshold. -/
 theorem verlies_bruikbaar_deel_40000 {v : Euro} (hv : 0 ≤ v) :
     verschuldigd jaar2026 (werknemerMetVerlies 40000 v) = 0 ↔ 313283411 / 17875 ≤ v := by
@@ -469,12 +447,12 @@ theorem verrekening_kost_minder_dan_0_523 (a : Aangifte) (hb : a.geborenVoor1946
     linarith
   rw [verschuldigd, verschuldigd, Heffingskortingen.verschuldigd_eq,
     Heffingskortingen.verschuldigd_eq, hp]
-  simp only [max_def]
-  split_ifs <;> linarith
+  grind
 
-/-- The bound of `verrekening_kost_minder_dan_0_523` cannot be lower: for every amount below 52,3
-cents, some employee with a loss no larger than the wage, which must then be set off in full,
-pays more than that extra (art. 2.10 lid 1, kolom III, 3.150). -/
+/-- Setting off a loss can cost an employee almost 52,3 cents: for every amount below that, there is
+a wage and a loss no larger than the wage, which must then be set off in full, that cost more extra
+(art. 2.10 lid 1, kolom III, 3.150). So the bound of `verrekening_kost_minder_dan_0_523` cannot be
+lower. -/
 theorem kosten_verrekening_grens_scherp {c : Euro} (hc : c < 0.523) :
     ∃ x v : Euro, 0 < v ∧ v ≤ x ∧ c < verschuldigd jaar2026 (werknemerMetVerlies x v)
       - verschuldigd jaar2026 (werknemerMetVerlies x 0) := by
@@ -498,9 +476,9 @@ theorem kosten_verrekening_grens_scherp {c : Euro} (hc : c < 0.523) :
 /-- A box 1 loss lowers the verzamelinkomen of its own year, so it can raise the credits that year,
 and the whole loss is still there to set off in other years. With € 1.000.000 of investments in
 box 3, a loss of € 20.000 saves € 1.279,60 at once (6,398% of it, through the algemene
-heffingskorting), and the whole € 20.000 is still a loss to set off (art. 2.18 a, 3.148 lid 1,
-8.10). The Belastingdienst's «Een box 1-verlies heeft daardoor bijvoorbeeld geen invloed op uw
-toeslagen» ("Box 1: uitleg en tarieven") follows a sentence on the set-off, not on the loss year. -/
+heffingskorting) (art. 2.18 a, 3.148 lid 1, 8.10). The sentence «Een box 1-verlies heeft daardoor
+bijvoorbeeld geen invloed op uw toeslagen» on the Belastingdienst page «Box 1: uitleg en tarieven»
+is about the set-off in other years, not about the loss year. -/
 theorem verlies_verhoogt_korting_in_verliesjaar :
     let zonder : Aangifte :=
       { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, vermogen := ⟨0, 1000000, 0⟩ }
@@ -546,10 +524,8 @@ theorem open_vraag_negatief_of_nihil (a : Box1.AowPositie) (b : Bool) {x g : Eur
     ring
   refine ⟨hv, ?_, fun h => ?_⟩
   · rw [hv]
-    refine mul_le_mul_of_nonneg_left ?_ (by norm_num [pct])
-    unfold voorZoverMeerDan
-    simp only [max_def]
-    split_ifs <;> linarith
+    unfold voorZoverMeerDan pct
+    grind
   · rw [hv, show voorZoverMeerDan g 78426 = 0 from max_eq_left (by linarith),
       show voorZoverMeerDan (x + g) 78426 = 0 from max_eq_left (by linarith), sub_zero, mul_zero]
 
