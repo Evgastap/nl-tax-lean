@@ -1,9 +1,6 @@
 """Build docs/index.html, the web walkthrough of the theorems, from the Lean sources.
 
-Usage: python3 scripts/walkthrough.py [--standalone]   (needs `lake` on PATH)
-
---standalone writes walkthrough-standalone.html without links to the source files,
-for hosting the page on its own.
+Usage: python3 scripts/walkthrough.py   (needs `lake` on PATH)
 
 Everything on the page comes from the repo: theorem statements and docstrings are parsed from
 NlTax/Theorems/*.lean, the marginal-rate chart is computed by the Lean model itself
@@ -213,9 +210,6 @@ def chart_svg(rows: list[dict]) -> str:
     return "".join(parts)
 
 
-STANDALONE = "--standalone" in sys.argv
-
-
 def main() -> None:
     rows = list(csv.DictReader(io.StringIO(run_lean("scripts/MarginalRates.lean"))))
     audit = run_lean("scripts/AuditReport.lean")
@@ -237,7 +231,7 @@ def main() -> None:
         entries = []
         for t in thms:
             loc = f"NlTax/Theorems/{esc(files[key].name)}, line {t['line']}"
-            src = loc if STANDALONE else f'<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t["line"]}">{loc}</a>'
+            src = f'<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t["line"]}">{loc}</a>'
             arts = ", ".join(f"art. {esc(a)}" for a in t["articles"])
             rests = f"Rests on {arts}. " if arts else ""
             entries.append(f"""
@@ -266,10 +260,9 @@ def main() -> None:
         sections="".join(sections_html), toc="".join(toc),
         n_defs=n_defs, n_thms=n_thms, n_tests=n_tests, n_listed=n_listed,
     )
-    out = ROOT / "scratchpad" / "walkthrough-standalone.html" if STANDALONE else OUT
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(page, encoding="utf-8")
-    print(f"wrote {out.relative_to(ROOT)}: {n_listed} theorems, {len(rows)} chart points")
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_text(page, encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)}: {n_listed} theorems, {len(rows)} chart points")
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -278,7 +271,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nl-tax-lean: Dutch income tax and toeslagen in Lean 4</title>
-<meta name="description" content="A walkthrough of machine-checked theorems about Dutch income tax boxes 1, 2 and 3 and the toeslagen for 2026, written in the Lean 4 proof assistant. It opens with a step chart of the marginal tax rate by income for an employee and a pensioner, then lists each theorem in plain English with its exact Lean statement and the articles of the Wet inkomstenbelasting 2001 it rests on. Also called a proof walkthrough or a formal model of the Dutch tax code.">
+<meta name="description" content="Machine-checked theorems about Dutch income tax (boxes 1, 2 and 3) and the toeslagen for 2026, each in plain English next to its Lean 4 statement and the articles of law it rests on.">
 <style>
 :root {{
   color-scheme: light;
