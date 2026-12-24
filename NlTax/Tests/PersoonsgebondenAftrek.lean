@@ -194,10 +194,8 @@ example :
 example : naarTijdsgelang 3 (kledingEnBeddengoed p2026 660) = 82.5 ∧
     naarTijdsgelang 3 (kledingEnBeddengoed p2026 661) = 206.25 := by decide +kernel
 
--- Own example, transport: 100 km by car and 12,50 parking, with the statute's € 0,23 and the
--- approved € 0,25.
-example : vervoerskosten p2026 100 12.5 0 = 35.5 ∧
-    vervoerskosten p2026Goedgekeurd 100 12.5 0 = 37.5 ∧
+-- Own example, transport: 100 km by car and 12,50 parking, at € 0,23 in 2025 and € 0,25 in 2026.
+example : vervoerskosten p2025 100 12.5 0 = 35.5 ∧ vervoerskosten p2026 100 12.5 0 = 37.5 ∧
     reiskostenZiekenbezoek 10 35.5 = 0 ∧ reiskostenZiekenbezoek 10.1 35.5 = 35.5 ∧
     vervoerBijLoopbeperking p2026 225 = 700 := by decide +kernel
 
@@ -235,17 +233,17 @@ example :
 
 /-! ## Weekenduitgaven voor gehandicapten -/
 
--- Own example: four days and 200 km: 52 + 46 = 98 with the regulation's € 0,23, 102 with the
--- approved € 0,25.
-example : weekenduitgaven p2026 4 200 = 98 ∧ weekenduitgaven p2026Goedgekeurd 4 200 = 102 := by
-  decide +kernel
+-- Own example: four days and 200 km: 52 + 46 = 98 in 2025, 52 + 50 = 102 in 2026 (€ 0,25 per
+-- kilometre) and 56 + 50 = 106 in 2027 (€ 14 per day).
+example : weekenduitgaven p2025 4 200 = 98 ∧ weekenduitgaven p2026 4 200 = 102 ∧
+    weekenduitgaven p2027 4 200 = 106 := by decide +kernel
 
 -- Own example: two halves, each rounded up, can exceed the whole: one day is 13, each partner
--- deducts 7. With kilometres the excess can be almost 2: two days and 87 km are 46,01, each partner
+-- deducts 7. With kilometres the excess can be 1,75: two days and 81 km are 46,25, each partner
 -- deducts 24.
 example : weekenduitgavenHelft (weekenduitgaven p2026 1 0) = 7 ∧
-    weekenduitgaven p2026 2 87 = 46.01 ∧
-    weekenduitgavenHelft (weekenduitgaven p2026 2 87) = 24 := by decide +kernel
+    weekenduitgaven p2026 2 81 = 46.25 ∧
+    weekenduitgavenHelft (weekenduitgaven p2026 2 81) = 24 := by decide +kernel
 
 /-! ## Onderhoudsverplichtingen -/
 

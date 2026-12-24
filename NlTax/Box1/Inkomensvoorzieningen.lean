@@ -8,7 +8,8 @@ the payments are taxed later, and breaking the conditions costs tax and a penalt
 revisierente.
 
 In this file
-1. The figures of the year (`p2026`, `p2025`) and of older years (`ruimte2016` to `ruimte2026`).
+1. The figures of the year (`p2027`, `p2026`, `p2025`) and the jaarruimte of older years
+   (`ruimte2016` to `ruimte2027`).
 2. The jaarruimte: 30% of last year's income above the franchise, minus the pension build-up
    (art. 3.127 lid 1, 3 and 4, 10a.25).
 3. The reserveringsruimte: unused jaarruimte of the ten years before (art. 3.127 lid 2).
@@ -106,6 +107,17 @@ def ruimte2025 : Ruimteparameters where
   franchise := 18475
   factorPensioenaangroei := 6.27
   nettofactor := 1 - Box1.tarief2025.percentageDerdeSchijf
+
+/-- 2027. The franchise: «In het derde lid wordt ‘€ 19.172’ vervangen door ‘€ 19.892’» (Stcrt. 2026,
+43889, art. I onderdeel P). The maximum income stays € 137.800: art. 10.2b lid 1 does not apply
+«bij het begin van de kalenderjaren 2027 tot en met 2032» (Stb. 2026, 484, art. LVII). -/
+@[artikel "Wet IB 2001" "3.127 lid 1 en 3, 10a.25 lid 1, 5.16 lid 4 (tekst per 2027-01-01)"]
+def ruimte2027 : Ruimteparameters where
+  percentage := pct 30
+  maximumInkomen := 137800
+  franchise := 19892
+  factorPensioenaangroei := 6.27
+  nettofactor := 1 - Box1.tarief2027.percentageDerdeSchijf
 
 /-! The years 2016 to 2024, from the text of art. 3.127 in force in each year. Unused ruimte of an
 old year keeps the figures of that year. The columns are those of `Ruimteparameters`: percentage,
@@ -213,6 +225,23 @@ def p2025 : Parameters where
   maximumStakingC := 141564
   grensKleineAfkoop := 5429
   grensArbeidsongeschikt := 50664
+
+/-- The 2027 figures, in force on 1 January 2027 (Stcrt. 2026, 43889, art. I onderdelen P, Q en R).
+
+Art. 3.127 lid 2: «wordt ‘€ 42.753’ vervangen door ‘€ 43.418’». Art. 3.129 lid 2: «‘€ 583.806’»,
+«‘€ 291.915’» and «‘€ 145.967’». Art. 3.133 lid 2 d: «wordt ‘€ 5.513’ vervangen door ‘€ 5.599’»; lid
+9 c: «wordt ‘€ 51.440’ vervangen door ‘€ 52.240’». -/
+@[artikel "Wet IB 2001"
+  "3.127 lid 2, 3.129 lid 2, 3.133 lid 2 d en lid 9 c (tekst per 2027-01-01)"]
+def p2027 : Parameters where
+  ruimte := ruimte2027
+  ruimteVorigJaar := ruimte2026
+  maximumReserveringsruimte := 43418
+  maximumStakingA := 583806
+  maximumStakingB := 291915
+  maximumStakingC := 145967
+  grensKleineAfkoop := 5599
+  grensArbeidsongeschikt := 52240
 
 /-! ## 2. The jaarruimte (art. 3.127 lid 1, 3 and 4, 10a.25) -/
 

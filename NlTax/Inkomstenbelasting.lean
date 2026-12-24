@@ -19,7 +19,7 @@ a wage of € 45.000 and nothing else:
 `aanslag jaar2026 { overigInkomenWerkEnWoning := 45000, arbeidsinkomen := 45000 }`
 
 The steps
-1. The figures of the year (`jaar2026`) and the amounts of the return (`Aangifte`).
+1. The figures of the year (`jaar2026`, `jaar2027`) and the amounts of the return (`Aangifte`).
 2. Box 1, work and home: the income (art. 3.1) and its tax and premiums (art. 2.10).
 3. Box 3, savings and investments: the income (art. 5.1) and its tax (art. 2.13).
 4. Box 2, a substantial share in a company: the income (art. 4.1) and its tax (art. 2.12).
@@ -95,7 +95,7 @@ attribute [modelkeuze "box 3-parameters van het jaar"] Jaar.box3
 
 /-- 2026, with the box 3 percentages in the statute today: 1,37% on bank balances, 6% on other
 assets and 2,70% on debts. The final 2026 percentages for bank balances and debts were not set on
-19 December 2026; `jaar2026Voorlopig` has the Belastingdienst's provisional ones. -/
+24 December 2026; `jaar2026Voorlopig` has the ones for provisional assessments. -/
 @[modelkeuze "parameters 2026; box 3 volgens de geldende wettekst"]
 def jaar2026 : Jaar where
   box1 := Box1.jaar2026
@@ -108,9 +108,28 @@ def jaar2026 : Jaar where
   box2 := Box2.p2026
   box3 := Box3.p2026Wettekst
 
-/-- 2026 with the Belastingdienst's provisional box 3 percentages (1,28% / 6% / 2,70%). -/
+/-- 2026 with the box 3 percentages for provisional assessments (1,28% / 6% / 2,70%). -/
 @[modelkeuze "parameters 2026; box 3 met de voorlopige percentages van de Belastingdienst"]
 def jaar2026Voorlopig : Jaar := { jaar2026 with box3 := Box3.p2026Voorlopig }
+
+/-- 2027, as published up to 24 December 2026, with the box 3 percentages the statute text has on
+1 January 2027: 1,37% on bank balances, 6,38% on other assets and 2,70% on debts. The first and the
+last are still those of 2025; `jaar2027Voorlopig` has the ones for provisional assessments. -/
+@[modelkeuze "parameters 2027; box 3 volgens de wettekst op 1 januari 2027"]
+def jaar2027 : Jaar where
+  box1 := Box1.jaar2027
+  eigenWoning := EigenWoning.p2027
+  winst := Winst.p2027
+  inkomensvoorzieningen := Inkomensvoorzieningen.p2027
+  persoonsgebondenAftrek := PersoonsgebondenAftrek.p2027
+  verliezen := Box1.Verliezen.p2027
+  kortingen := Heffingskortingen.p2027
+  box2 := Box2.p2027
+  box3 := Box3.p2027Wettekst
+
+/-- 2027 with the box 3 percentages for provisional assessments (1,27% / 6,38% / 2,85%). -/
+@[modelkeuze "parameters 2027; box 3 met de voorlopige percentages van de Belastingdienst"]
+def jaar2027Voorlopig : Jaar := { jaar2027 with box3 := Box3.p2027Voorlopig }
 
 /-- 2025, for comparison. All figures are law. -/
 @[modelkeuze "parameters 2025 van alle modules; alle cijfers zijn wet"]

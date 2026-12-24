@@ -1,14 +1,13 @@
 import NlTax.Box1.Tarief
 
 /-!
-# Personal deductions in 2026: the persoonsgebonden aftrek (hoofdstuk 6 Wet IB 2001)
+# Personal deductions: the persoonsgebonden aftrek (hoofdstuk 6 Wet IB 2001)
 
 How much someone can deduct for alimony, care costs and gifts. `NlTax.Inkomstenbelasting` then
 subtracts it from the income of box 1, box 3 and box 2 (art. 6.2).
 
 In this file
-1. The figures of the year: `p2026`, `p2025`, and `p2026Goedgekeurd` with the € 0,25 per kilometre
-   that the Staatssecretaris approved.
+1. The figures of the year: `p2027`, `p2026` and `p2025`.
 2. Onderhoudsverplichtingen, such as partner alimony (art. 6.3).
 3. Specifieke zorgkosten: the amount per kind of cost (art. 6.17; UR IB 2001 art. 37 and 38), the
    increase of 40% or 113% (art. 6.19) and the threshold (art. 6.20).
@@ -33,10 +32,8 @@ Left out (the caller decides these facts)
   foreign taxpayers, and the tegemoetkoming specifieke zorgkosten.
 * Two ended items that survive only for old cases: scholingsuitgaven for study years up to
   2014/2015 (art. 10a.16) and losses on durfkapitaal loans from before 2011 (art. 10a.9 lid 2).
-* The figures of 2027 and later.
 
 Open legal questions (the docstring named gives the choice made)
-* € 0,23 or € 0,25 per kilometre in 2026 (`p2026Goedgekeurd`).
 * How the € 1.250 is divided between periodieke and andere giften (`verhogingAndereGiften`).
 * The 10% maximum with a negative verzamelinkomen (`aftrekAndereGiften`).
 * Whether «naar tijdsgelang» means days or months (`naarTijdsgelang`).
@@ -101,7 +98,7 @@ inductive Dieet where
 gezinshulp) stand in the functions. -/
 @[modelkeuze "bundel van de jaarafhankelijke bedragen van hoofdstuk 6 en de uitvoeringsregeling"]
 structure Parameters where
-  /-- Per kilometre by car (2026: 0,23 in the text; see `p2026Goedgekeurd`). -/
+  /-- Per kilometre by car (2026: 0,25). -/
   kilometerbedrag : Euro
   /-- The fixed transport amount for who cannot walk more than 100 metres (925 per year). -/
   vervoerLoopbeperking : Euro
@@ -231,11 +228,17 @@ def dieetbedrag2025 : Dieet → Euro
   | .eiwitverrijktSterkVetbeperktMctVetverrijkt => 1350
   | .sterkKoolhydraatbeperktEiwitbeperktVetverrijkt => 1050
 
-/-- The 2026 figures as the text in force prints them (Stcrt. 2025, 40487 and 42873). The limit of
-the increase is the first limit of the table of art. 2.10a (€ 41.123), for everyone. -/
+/-- The 2026 figures (Stcrt. 2025, 40487 and 42873). The limit of the increase is the first limit of
+the table of art. 2.10a (€ 41.123), for everyone.
+
+The € 0,25 per kilometre came later and works back to 1 January 2026. Until then the text said
+€ 0,23. Belastingplan 2027 (Stb. 2026, 484), art. I onderdeel H: «In artikel 6.17, zesde lid,
+onderdeel a, wordt «€ 0,23» vervangen door «€ 0,25».» Onderdeel I does the same in art. 6.36 lid 2.
+Art. LXIII lid 1 a lets both «terugwerken tot en met 1 januari 2026». For the weekenduitgaven:
+Stcrt. 2026, 43531, art. I onderdeel D 2 and art. XXIII lid 1 a. -/
 @[artikel "Wet IB 2001" "6.17, 6.19, 6.20, 6.38 (2026); UR IB 2001 37, 38, 40 (2026)"]
 def p2026 : Parameters where
-  kilometerbedrag := 0.23
+  kilometerbedrag := 0.25
   vervoerLoopbeperking := 925
   gezinshulpGrens1 := 39701
   gezinshulpGrens2 := 59549
@@ -254,16 +257,6 @@ def p2026 : Parameters where
   drempelpercentageHoog := pct 5.75
   weekendDagbedrag := 13
   maximumPeriodiekeGiften := 1500000
-
-/-- 2026 with € 0,25 per kilometre, the amount the Belastingdienst uses.
-
-Besluit of 17 May 2026: «structureel en met terugwerkende kracht tot en met 1 januari 2026 een
-forfait van € 0,25 per kilometer geldt in plaats van € 0,23 per kilometer.» It names art. 6.17
-lid 6 a, 6.26 (UR IB 2001 art. 40) and 6.36 lid 2. The Belastingplan 2027, adopted on 15 December
-2026, changes art. 6.17 and 6.36 in the same way, back to 1 January 2026; it was not yet in the
-Staatsblad on 19 December 2026. -/
-@[artikel "Besluit Stcrt. 2026, 18302" "par. 2.2"]
-def p2026Goedgekeurd : Parameters := { p2026 with kilometerbedrag := 0.25 }
 
 /-- The 2025 figures, all law (text in force on 1 January 2025). -/
 @[artikel "Wet IB 2001" "6.17, 6.19, 6.20, 6.38 (2025); UR IB 2001 37, 38, 40 (2025)"]
@@ -287,6 +280,26 @@ def p2025 : Parameters where
   drempelpercentageHoog := pct 5.75
   weekendDagbedrag := 13
   maximumPeriodiekeGiften := 1500000
+
+/-- The 2027 figures: those of 2026, except the ones listed.
+
+Art. 6.17 lid 3 and 6.20: Stcrt. 2026, 43889, art. I onderdelen Y en Z. The limit of the increase is
+the first limit of the 2027 table of art. 2.10a (€ 41.763). Weekend care, UR IB 2001 art. 40
+lid 1 a: «wordt ‘€ 13’ vervangen door ‘€ 14’» (Stcrt. 2026, 43531, art. I onderdeel D 1), from 2027
+only. The diets of UR IB 2001 art. 37 keep the amounts of 2026. -/
+@[artikel "Wet IB 2001" "6.17, 6.19, 6.20, 6.38 (2027); UR IB 2001 37, 38, 40 (2027)"]
+def p2027 : Parameters :=
+  { p2026 with
+    gezinshulpGrens1 := 40319
+    gezinshulpGrens2 := 60475
+    gezinshulpGrens3 := 80622
+    verhogingsgrens := Box1.tarief2027Voor1946.grensEersteSchijf
+    drempelgrens := 9831
+    drempelbedrag := 168
+    drempelgrensPartners := 19662
+    drempelbedragPartners := 336
+    drempelgrensHoog := 52211
+    weekendDagbedrag := 14 }
 
 /-- The taxpayer, or the taxpayer and the partner together. -/
 @[modelkeuze "invoer: de belastingplichtige alleen, of beide partners samen"]
@@ -350,7 +363,7 @@ def naarTijdsgelang (maanden : ℕ) (jaarbedrag : Euro) : Euro := jaarbedrag * m
 /-- Transport for treatment (onderdeel b) or for visiting the sick (onderdeel i).
 
 Art. 6.17 lid 6: «De uitgaven, bedoeld in het eerste lid, onderdelen b en i, worden in aanmerking
-genomen, indien wordt gereisd: a. per auto anders dan per taxi: voor € 0,23 per kilometer,
+genomen, indien wordt gereisd: a. per auto anders dan per taxi: voor € 0,25 per kilometer,
 vermeerderd met de parkeer-, veer- en tolgelden; b. op andere wijze: voor de werkelijke kosten.» -/
 @[artikel "Wet IB 2001" "6.17 lid 6"]
 def vervoerskosten (p : Parameters) (kilometersAuto parkeerVeerTol andersWerkelijk : Euro) :
@@ -519,7 +532,7 @@ def aftrekZorgkosten (p : Parameters) (h : Huishouden) (z : Zorgkosten) : Euro :
 lives in an institution. No threshold.
 
 UR IB 2001 art. 40 lid 1: «a. € 13 per dag van verzorging van de gehandicapte door de
-belastingplichtige, alsmede b. € 0,23 per kilometer voor het vervoer per auto van de gehandicapte
+belastingplichtige, alsmede b. € 0,25 per kilometer voor het vervoer per auto van de gehandicapte
 door de belastingplichtige over de reisafstand tussen de plaats waar de gehandicapte doorgaans
 verblijft en de plaats waar de belastingplichtige doorgaans verblijft.» The days of fetching and
 bringing back count too. The caller subtracts any reimbursement from the result, as the

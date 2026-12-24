@@ -1,17 +1,18 @@
 import NlTax.Basic
 
 /-!
-# Box 2 in 2026: income from a substantial interest (hoofdstuk 4 and art. 2.12 Wet IB 2001)
+# Box 2: income from a substantial interest (hoofdstuk 4 and art. 2.12 Wet IB 2001)
 
 Someone who holds at least 5% of a company has an aanmerkelijk belang in it. The dividend and the
-gain on those shares are taxed in box 2: 24,5% up to € 68.843 and 31% above it.
+gain on those shares are taxed in box 2: in 2026 24,5% up to € 68.843 and 31% above it, in 2027
+23,5% and 29%.
 
 In this file
-* the figures of 2025 and 2026 and the tax table (art. 2.12), and how partners split the income
+* the figures of 2025 to 2027 and the tax table (art. 2.12), and how partners split the income
   (art. 2.17);
 * who has an aanmerkelijk belang (art. 4.6 to 4.11);
 * dividends and other benefits minus costs (art. 4.12, 4.15), repaid capital (art. 4.13, 4.33) and
-  borrowing more than € 500.000 from the own company (art. 4.14a, 4.14b);
+  borrowing more than € 500.000 (2027: € 420.000) from the own company (art. 4.14a, 4.14b);
 * the gain on a sale, a gift, a death or a liquidation (art. 4.17a to 4.24, 4.34, 4.39a, 4.39c);
 * the belastbaar inkomen, losses over the years, and the belastingkorting for a loss that is left
   when the aanmerkelijk belang has ended (art. 4.1, 4.47 to 4.53).
@@ -92,6 +93,23 @@ def p2025 : Parameters where
   percentageEersteSchijf := pct 24.5
   percentageTweedeSchijf := pct 31
   maximumbedragSchulden := 500000
+
+/-- The 2027 figures, in force on 1 January 2027.
+
+The rates: «het als eerste vermelde percentage vervangen door «23,5%» en het als tweede vermelde
+percentage vervangen door «29%»» (Stb. 2026, 489, art. II onderdeel A). Kolom III: «wordt ‘€ 16.866’
+vervangen door ‘€ 16.178’» (Stcrt. 2026, 43889, art. I onderdeel B). The limit stays € 68.843: art.
+10.1 does not apply to art. 2.12 «bij het begin van de kalenderjaren 2027 tot en met 2031» (Stb.
+2026, 484, art. XLVIIIB). Art. 4.14a lid 2: «wordt «€ 500.000» vervangen door «€ 420.000»» (Stb.
+2026, 489, art. II onderdeel B), and € 80.000 less each year until it is € 100.000 in 2031 (art. III
+tot en met VI). -/
+@[artikel "Wet IB 2001" "2.12, 4.14a lid 2 (tekst per 2027-01-01)"]
+def p2027 : Parameters where
+  grensEersteSchijf := 68843
+  bedragTweedeSchijf := 16178
+  percentageEersteSchijf := pct 23.5
+  percentageTweedeSchijf := pct 29
+  maximumbedragSchulden := 420000
 
 /-- The box 2 tax on a belastbaar inkomen of `x`: 24,5% up to the bracket limit; above it the fixed
 amount of kolom III plus 31% of the rest.

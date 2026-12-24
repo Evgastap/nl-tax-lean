@@ -37,12 +37,9 @@ Sources (Belastingdienst unless another publisher is named, accessed 19 December
 * [MvT 36202] Memorie van toelichting Belastingplan 2023, Kamerstuk 36 202, nr. 3.
 * [MvT 36812] Memorie van toelichting Belastingplan 2026, Kamerstuk 36 812, nr. 3.
 * Stcrt. 2024, 38492: the amounts of 2025, which it puts in place of those of 2024.
-* The box 2 figures for 2027: gewijzigd voorstel van wet, Kamerstuk 37 053, adopted on
-  15 December 2026. Not found in the Staatsblad on 19 December 2026.
+* The box 2 figures of 2027 are in Stb. 2026, 484 and 489 and Stcrt. 2026, 43889.
 
 Official figures the law does not give
-* [Box 2] prints € 16.514 as the 2027 tax on € 70.000. It uses € 16.178 for the first bracket, but
-  the adopted text leaves kolom III at € 16.866, which gives € 17.201,53.
 * [FI 2026] lets a belastingkorting of 2026 be set off against 2024 first, and in hoofdstuk 25 until
   2032. Art. 4.53 lid 4 gives 2026 to 2033.
 * [MvT 36812] uses 24,5% of € 67.804 without rounding instead of kolom III, so it is up to € 1
@@ -82,14 +79,6 @@ def p2022 : Parameters where
   percentageTweedeSchijf := pct 26.9
   maximumbedragSchulden := 0
 
-/-- The figures for 2027 as adopted (Kamerstuk 37 053, art. II A and B): «het als eerste vermelde
-percentage vervangen door “23,5%” en het als tweede vermelde percentage vervangen door “29%”», and
-«wordt “€ 500.000” vervangen door “€ 420.000”». Kolom III and the limit stay as they are in 2026. -/
-@[modelkeuze "cijfers 2027 aangenomen, niet in Staatsblad gevonden; alleen voor tests"]
-def p2027Aangenomen : Parameters :=
-  { p2026 with percentageEersteSchijf := pct 23.5, percentageTweedeSchijf := pct 29,
-               maximumbedragSchulden := 420000 }
-
 /-! ## 1. The tax table (art. 2.12) -/
 
 /-- [Box 2], 2026: «U ontvangt € 70.000 aan dividend [...] In totaal betaalt u € 17.224 (€ 16.866 +
@@ -103,23 +92,21 @@ theorem dividend_70000_in_2026 :
 example : belastingAanmerkelijkBelang p2025 70000 = 17291.76 ∧
     heleEuroOmlaag (belastingAanmerkelijkBelang p2025 70000) = 17291 := by decide +kernel
 
--- Kolom III is 24,5% of the limit, rounded down to whole euros, in 2026 and in 2025.
-example : heleEuroOmlaag (pct 24.5 * 68843) = p2026.bedragTweedeSchijf ∧
-    heleEuroOmlaag (pct 24.5 * 67804) = p2025.bedragTweedeSchijf := by decide +kernel
+-- Kolom III is the tax at the limit, rounded down to whole euros, in 2025, 2026 and 2027.
+example : heleEuroOmlaag (pct 24.5 * 67804) = p2025.bedragTweedeSchijf ∧
+    heleEuroOmlaag (pct 24.5 * 68843) = p2026.bedragTweedeSchijf ∧
+    heleEuroOmlaag (pct 23.5 * 68843) = p2027.bedragTweedeSchijf := by decide +kernel
 
 -- So the exact tax falls from 16.866,535 at 68.843 to 16.866,31 at 68.844.
 example : belastingAanmerkelijkBelang p2026 68843 = 16866.535 ∧
     belastingAanmerkelijkBelang p2026 68844 = 16866.31 := by decide +kernel
 
--- [Box 2], 2027, which the adopted law does not give: the page prints 16.178 + 336 = 16.514. The
--- adopted text gives 17.201,53. With 16.178 in kolom III it would be 16.513,53, which is 16.514
--- only when rounded to the nearest euro.
-example : belastingAanmerkelijkBelang p2027Aangenomen 70000 = 17201.53 ∧
-    belastingAanmerkelijkBelang { p2027Aangenomen with bedragTweedeSchijf := 16178 } 70000
-      = 16513.53 ∧
-    heleEuroRekenkundig
-      (belastingAanmerkelijkBelang { p2027Aangenomen with bedragTweedeSchijf := 16178 } 70000)
-      = 16514 := by decide +kernel
+/-- [Box 2], 2027: a dividend of € 70.000 costs € 16.514 (16.178 + 336). Exact € 16.513,53. The page
+rounds to the nearest euro here, and down in its examples for 2025 and 2026. -/
+theorem dividend_70000_in_2027 :
+    belastingAanmerkelijkBelang p2027 70000 = 16513.53 ∧
+      heleEuroRekenkundig (belastingAanmerkelijkBelang p2027 70000) = 16514 := by
+  decide +kernel
 
 -- [MvT 36812] prints 31.592 for an income of 116.129 and 93.592 for 316.129 in 2025: «(€ 67.804 x
 -- 24,5%) + (€ 48.325 x 31%)». The table gives 31.591,75 and 93.591,75.
@@ -246,8 +233,8 @@ theorem lening_van_eigen_bv_drie_jaren :
     maximumbedrag 500000 (saldoFictiefRegulierVoordeel 500000 150000 525000) = 525000 := by
   decide +kernel
 
--- Ours: with the € 420.000 adopted for 2027, that last year gives 45.000 back.
-example : fictiefRegulierVoordeel p2027Aangenomen.maximumbedragSchulden 150000 525000 = -45000 := by
+-- Ours: with the € 420.000 of 2027, that last year gives 45.000 back.
+example : fictiefRegulierVoordeel p2027.maximumbedragSchulden 150000 525000 = -45000 := by
   decide +kernel
 
 -- [Excessief lenen], with € 700.000 in 2023 and € 500.000 after it: debts of 800.000, 850.000 and
@@ -357,9 +344,9 @@ theorem belastingkorting_voor_verlies_van_2024 :
   decide +kernel
 
 -- [Belastingkorting]: a loss of 2025, converted in 2027: «tot uiterlijk 2034 (2025 + 9 jaar)». The
--- page's € 4.700 uses the 23,5% adopted for 2027.
+-- page's € 4.700 uses the 23,5% of 2027.
 example : laatsteJaarBelastingkorting 2027 2025 = 2034 ∧
-    belastingkortingVerlies p2027Aangenomen 20000 = 4700 := by decide +kernel
+    belastingkortingVerlies p2027 20000 = 4700 := by decide +kernel
 
 -- KG:003:2025:2: a loss of 2011, converted for 2019: «In dit geval kan de belastingkorting derhalve
 -- in 2019 en 2020 worden gebruikt.»

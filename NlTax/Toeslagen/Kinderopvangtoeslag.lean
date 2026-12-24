@@ -8,8 +8,8 @@ from a table of 69 income bands: 96% for most incomes, falling to 36,5% for the 
 68,2% for each other child. The hours and the price per hour that count have a cap.
 
 In this file
-* The figures of 2026 (`p2026`): the highest price per hour (Besluit art. 4), the 230 hours
-  (art. 8a), and the table of Bijlage I as data (`tabel2026`).
+* The figures of 2026 and 2027 (`p2026`, `p2027`): the highest price per hour (Besluit art. 4), the
+  230 hours (art. 8a), and the table of Bijlage I as data (`tabel2026`, `tabel2027`).
 * The percentages for an income (art. 6 and 8).
 * Per child per month: the hours that count and their costs (art. 1 d, 4 and 8a).
 * Which child is the first child (art. 3), and the toeslag for one month (art. 2 and 8).
@@ -188,6 +188,102 @@ def p2026 : Parameters where
   tabel := tabel2026
   inkomenVasteVoet := 165658
   percentageVasteVoet := 36.5
+
+/-- The table of Bijlage I for 2027 (Stb. 2026, 391, art. I onderdeel C), all 69 rows: vanaf, tot en
+met, eerste kind, volgend kind. The rows are the same in the Staatsblad, on the page of the
+Rijksoverheid and in the calculator of Dienst Toeslagen. -/
+@[artikel "Besluit kinderopvangtoeslag" "bijlage I (tekst per 2027-01-01)"]
+def tabel2027 : List Rij := [
+    ⟨0, some 24987, 96.0, 96.0⟩,
+    ⟨24988, some 26650, 96.0, 96.0⟩,
+    ⟨26651, some 28312, 96.0, 96.0⟩,
+    ⟨28313, some 29978, 96.0, 96.0⟩,
+    ⟨29979, some 31640, 96.0, 96.0⟩,
+    ⟨31641, some 33306, 96.0, 96.0⟩,
+    ⟨33307, some 34968, 96.0, 96.0⟩,
+    ⟨34969, some 36628, 96.0, 96.0⟩,
+    ⟨36629, some 38417, 96.0, 96.0⟩,
+    ⟨38418, some 40203, 96.0, 96.0⟩,
+    ⟨40204, some 41994, 96.0, 96.0⟩,
+    ⟨41995, some 43781, 96.0, 96.0⟩,
+    ⟨43782, some 45574, 96.0, 96.0⟩,
+    ⟨45575, some 47364, 96.0, 96.0⟩,
+    ⟨47365, some 49196, 96.0, 96.0⟩,
+    ⟨49197, some 51029, 96.0, 96.0⟩,
+    ⟨51030, some 52865, 96.0, 96.0⟩,
+    ⟨52866, some 54698, 96.0, 96.0⟩,
+    ⟨54699, some 56537, 96.0, 96.0⟩,
+    ⟨56538, some 58369, 96.0, 96.0⟩,
+    ⟨58370, some 60203, 96.0, 96.0⟩,
+    ⟨60204, some 62038, 96.0, 96.0⟩,
+    ⟨62039, some 64043, 96.0, 96.0⟩,
+    ⟨64044, some 67975, 96.0, 96.0⟩,
+    ⟨67976, some 71903, 96.0, 96.0⟩,
+    ⟨71904, some 75835, 95.6, 96.0⟩,
+    ⟨75836, some 79769, 93.3, 95.7⟩,
+    ⟨79770, some 83698, 91.0, 95.4⟩,
+    ⟨83699, some 87632, 88.8, 94.7⟩,
+    ⟨87633, some 91562, 86.3, 94.2⟩,
+    ⟨91563, some 95493, 84.0, 93.7⟩,
+    ⟨95494, some 99425, 81.8, 93.0⟩,
+    ⟨99426, some 103355, 79.4, 92.4⟩,
+    ⟨103356, some 107292, 77.2, 92.0⟩,
+    ⟨107293, some 111222, 74.7, 91.7⟩,
+    ⟨111223, some 115152, 72.4, 91.0⟩,
+    ⟨115153, some 119084, 70.2, 90.6⟩,
+    ⟨119085, some 123091, 67.8, 90.1⟩,
+    ⟨123092, some 127120, 65.7, 89.4⟩,
+    ⟨127121, some 131145, 63.6, 88.9⟩,
+    ⟨131146, some 135171, 61.5, 88.5⟩,
+    ⟨135172, some 139195, 59.3, 88.2⟩,
+    ⟨139196, some 143223, 57.4, 87.5⟩,
+    ⟨143224, some 147250, 55.5, 86.9⟩,
+    ⟨147251, some 151278, 53.6, 86.5⟩,
+    ⟨151279, some 155300, 51.6, 85.9⟩,
+    ⟨155301, some 159325, 49.6, 85.5⟩,
+    ⟨159326, some 163355, 47.6, 84.8⟩,
+    ⟨163356, some 167379, 45.6, 84.2⟩,
+    ⟨167380, some 171405, 43.6, 83.2⟩,
+    ⟨171406, some 175430, 41.6, 82.9⟩,
+    ⟨175431, some 179458, 39.6, 82.1⟩,
+    ⟨179459, some 183489, 39.1, 81.2⟩,
+    ⟨183490, some 187511, 39.1, 80.6⟩,
+    ⟨187512, some 191537, 39.1, 79.7⟩,
+    ⟨191538, some 195560, 39.1, 79.2⟩,
+    ⟨195561, some 199589, 39.1, 78.4⟩,
+    ⟨199590, some 203618, 39.1, 77.7⟩,
+    ⟨203619, some 207645, 39.1, 77.0⟩,
+    ⟨207646, some 211670, 39.1, 76.0⟩,
+    ⟨211671, some 215691, 39.1, 75.5⟩,
+    ⟨215692, some 219722, 39.1, 74.8⟩,
+    ⟨219723, some 223746, 39.1, 74.0⟩,
+    ⟨223747, some 227773, 39.1, 73.3⟩,
+    ⟨227774, some 231800, 39.1, 72.7⟩,
+    ⟨231801, some 235824, 39.1, 71.9⟩,
+    ⟨235825, some 239851, 39.1, 71.1⟩,
+    ⟨239852, some 243876, 39.1, 70.6⟩,
+    ⟨243877, none, 39.1, 69.7⟩]
+
+/-- The 2027 figures.
+
+Art. 4 lid 1: «wordt «€ 11,23» vervangen door «€ 11,60»», «wordt «€ 9,98» vervangen door «€ 10,31»»,
+«wordt «€ 8,49» vervangen door «€ 8,77»» (Stb. 2026, 308, art. I onderdeel A). Art. 8 lid 3: «wordt
+«36,5 procent» vervangen door «39,1 procent»» (Stb. 2026, 391, art. I onderdeel A).
+
+Model choice: 39,1% starts at € 179.459, as in the table. Art. 8 lid 3 itself says € 171.406 (Stb.
+2026, 308, art. I onderdeel B), but the table gives 41,6% and 39,6% in the two rows from there to
+€ 179.458. The explanation of the later decree says that the limit was to become € 179.458, no
+article changes it, and Dienst Toeslagen follows the table. -/
+@[artikel "Besluit kinderopvangtoeslag" "4, 8, 8a, bijlage I (tekst per 2027-01-01)",
+  modelkeuze "39,1% vanaf 179.459 zoals de tabel; art. 8 lid 3 noemt nog 171.406"]
+def p2027 : Parameters where
+  maximumUurprijsDagopvang := 11.60
+  maximumUurprijsBuitenschoolseOpvang := 10.31
+  maximumUurprijsGastouderopvang := 8.77
+  urenPerMaand := 230
+  tabel := tabel2027
+  inkomenVasteVoet := 179459
+  percentageVasteVoet := 39.1
 
 /-! ## The percentages (art. 6 and 8) -/
 

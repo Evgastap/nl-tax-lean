@@ -8,8 +8,8 @@ himself (the basishuur). Above it the toeslag covers 100%, then 65%, then 40% of
 maximale huurgrens. From that amount it takes off a part that grows with income.
 
 In this file
-* The figures of 2026 (`p2026`), from the law, the Besluit op de huurtoeslag and the Wet verlaging
-  eigen bijdrage huurtoeslag (Wvebh).
+* The figures of 2026 and 2027 (`p2026`, `p2027`), from the law, the Besluit op de huurtoeslag and
+  the Wet verlaging eigen bijdrage huurtoeslag (Wvebh).
 * The amount for one month (art. 13 to 21): `huurtoeslagInMaand`.
 * The award for a household, month by month: `huurtoeslag`. The income of medebewoners counts too.
 * Results: the highest amount, the income from which nobody gets anything, 27 or 22 cents less per
@@ -81,7 +81,7 @@ attribute [artikel "Wet op de huurtoeslag" "17 lid 2 en 3"] Parameters.normhuur
 attribute [artikel "Wet verlaging eigen bijdrage huurtoeslag" "1"] Parameters.verlagingBasishuur
 attribute [artikel "Besluit op de huurtoeslag" "7"] Parameters.percentageTotAftoppingsgrens
   Parameters.percentageBovenAftoppingsgrens
-attribute [artikel "Regeling huurtoeslaggrenzen 2026" "3"] Parameters.ijkpuntEenpersoons
+attribute [artikel "Regeling huurtoeslaggrenzen" "3"] Parameters.ijkpuntEenpersoons
   Parameters.ijkpuntMeerpersoons
 attribute [artikel "Wet op de huurtoeslag" "21 lid 2"] Parameters.afbouwpercentageEenpersoons
   Parameters.afbouwpercentageMeerpersoons
@@ -112,6 +112,31 @@ def p2026 : Parameters where
   percentageBovenAftoppingsgrens := pct 40
   ijkpuntEenpersoons := 23425
   ijkpuntMeerpersoons := 31500
+  afbouwpercentageEenpersoons := pct 27
+  afbouwpercentageMeerpersoons := pct 22
+
+/-- The 2027 figures: Regeling huurtoeslaggrenzen 2027 (Stcrt. 2026, 39507), art. 1 and 3.
+
+Art. 13 lid 1: «‘€ 959,71’» and «‘€ 517,14’». Art. 17 lid 2: «wordt ‘€ 252,49’ vervangen door
+‘€ 262,09’». Art. 20: «‘€ 517,14’», «‘€ 740,12’» and «‘€ 793,18’». Ijkpunt: «voor een
+eenpersoonshuishouden: € 24.150;» «voor een meerpersoonshuishouden: € 32.475;» Wvebh art. 1: «d. in
+2027 verlaagd met € 47,57;». The reductions of art. 17 lid 3 and the percentages do not change. -/
+@[artikel "Wet op de huurtoeslag" "13, 16, 17, 20, 21 (tekst per 2027-01-01)"]
+def p2027 : Parameters where
+  awir := Awir.p2027
+  maximaleHuurgrens := 959.71
+  maximaleHuurgrensJongeren := 517.14
+  kwaliteitskortingsgrens := 517.14
+  aftoppingsgrensEenOfTwee := 740.12
+  aftoppingsgrensDrieOfMeer := 793.18
+  normhuur := 262.09
+  verlagingEenpersoons := 1.82
+  verlagingMeerpersoons := 3.63
+  verlagingBasishuur := 47.57
+  percentageTotAftoppingsgrens := pct 65
+  percentageBovenAftoppingsgrens := pct 40
+  ijkpuntEenpersoons := 24150
+  ijkpuntMeerpersoons := 32475
   afbouwpercentageEenpersoons := pct 27
   afbouwpercentageMeerpersoons := pct 22
 

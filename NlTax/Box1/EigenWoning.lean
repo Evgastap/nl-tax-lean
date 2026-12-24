@@ -7,7 +7,7 @@ What an own home adds to or takes from box 1 income, and which part of the mortg
 eigenwoningschuld (the home debt whose interest is deductible).
 
 In this file, in this order:
-* the yearly figures (`Parameters`, `p2026`, `p2025`);
+* the yearly figures (`Parameters`, `p2027`, `p2026`, `p2025`);
 * the benefit of the home (art. 3.112 to 3.115): `eigenwoningforfait` and its variants;
 * the taxable income from the home after costs (art. 3.110, 3.120, 3.121), often negative;
 * the deduction for no or a small home debt, "Hillen" (art. 3.123a), and the net result
@@ -148,6 +148,24 @@ def p2025 : Parameters :=
     kamerverhuurGrens := 6324
     hillenPct := pct (76 + 2 / 3) }
 
+/-- The 2027 figures: those of 2026, except the ones the Bijstellingsregeling (Stcrt. 2026, 43889,
+art. I onderdelen K tot en met M) replaces.
+
+Art. 3.112 lid 1, last row: «€ 4.795 vermeerderd met 2,35% van de eigenwoningwaarde voor zover deze
+uitgaat boven € 1.370.000». Lid 5: «wordt ‘€ 7.425’ vervangen door ‘€ 7.535’». Art. 3.114 lid 1:
+«wordt ‘€ 6.633’ vervangen door ‘€ 6.927’». Art. 3.123a lid 2: «wordt ‘71,867%’ vervangen door
+‘67,067%’». -/
+@[artikel "Wet IB 2001" "3.112 lid 1 en 5, 3.113, 3.114 lid 1, 3.120 lid 5, 3.123a lid 2 \
+  (tekst 1-1-2027)"]
+def p2027 : Parameters :=
+  { p2026 with
+    forfaitGrens5 := 1370000
+    forfaitVastBedrag := 4795
+    uitzendingGrens := 1370000
+    uitzendingVastBedrag := 7535
+    kamerverhuurGrens := 6927
+    hillenPct := pct 67.067 }
+
 /-- The Hillen percentage in calendar year `2026 + k` under current law: 4,8 points less each year,
 and nothing from 2041.
 
@@ -156,8 +174,7 @@ Art. 10.6bis: «Dit percentage wordt berekend door het te vervangen percentage t
 2041 «Afdeling 3.6a vervalt».
 
 So 71,867 − 4,8 × k for 2026 to 2040 (which ends at 4,667), then 0. Each year's figure is written
-into art. 3.123a by ministerial regulation; the one for 2027 was not yet published on 19 December
-2026. -/
+into art. 3.123a by ministerial regulation; the one for 2027 is the 67,067% of `p2027`. -/
 @[artikel "Wet IB 2001" "10.6bis; Stb. 2017, 523 art. III zoals gewijzigd bij Stb. 2025, 444"]
 def hillenpercentage (k : ℕ) : ℚ :=
   if k ≤ 14 then pct 71.867 - k * pct 4.8 else 0

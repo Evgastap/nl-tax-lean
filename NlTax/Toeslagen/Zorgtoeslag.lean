@@ -8,7 +8,7 @@ the standaardpremie, a fixed average premium, and the normpremie, the part of it
 this income is held to pay himself. The zorgtoeslag is the difference.
 
 In this file
-* The figures of 2026 (`p2026`).
+* The figures of 2026 and 2027 (`p2026`, `p2027`).
 * The normpremie and the yearly amount for one situation (art. 2): `zorgtoeslagJaarbedrag`.
 * The award for a household, month by month: `zorgtoeslag`. Partners have one zorgtoeslag together.
 * Results: the maximum, 13,73 cents less per euro of income, the incomes at which it ends, and that
@@ -72,6 +72,23 @@ def p2026 : Parameters where
   percentageBovenDrempel := pct 13.730
   vermogensgrens := 146011
   vermogensgrensPartners := 184633
+
+/-- The 2027 figures.
+
+Regeling standaardpremie 2027 (Stcrt. 2026, 41699), art. 1: «De standaardpremie, bedoeld in de Wet
+op de zorgtoeslag, bedraagt voor het berekeningsjaar 2027 € 2.286,–.» The percentages: 1,930% and
+4,307%, and 13,760% above the drempelinkomen (Stb. 2025, 412, the row for 2027). The wealth limits
+fell by € 29.908 before they were indexed (Stb. 2026, 326, art. IV): «‘€ 119.122’» and «‘€ 158.748’»
+(Stcrt. 2026, 40523, art. I). -/
+@[artikel "Wet op de zorgtoeslag" "2 lid 3, 3 lid 1, 4 (2027); Besluit percentages 1"]
+def p2027 : Parameters where
+  standaardpremie := 2286
+  drempelinkomen := drempelinkomen2027
+  percentageAlleenstaande := pct 1.930
+  percentagePartners := pct 4.307
+  percentageBovenDrempel := pct 13.760
+  vermogensgrens := 119122
+  vermogensgrensPartners := 158748
 
 /-! ## The amount for one situation (art. 2) -/
 

@@ -7,7 +7,7 @@ The kindgebonden budget is an amount per child for parents with a low or middle 
 the kinderbijslag, which every parent gets whatever the income.
 
 In this file
-* The figures of 2026 (`p2026`).
+* The figures of 2026 and 2027 (`p2026`, `p2027`).
 * The yearly amount for one situation (art. 2 lid 2 to 8): `kindgebondenBudgetJaarbedrag`.
 * Children as facts (`Kind`): for which months there is a right, and when the higher amounts for
   older children start (art. 2 lid 1 and 3 to 5).
@@ -94,6 +94,26 @@ def p2026 : Parameters where
   afbouwpercentage := pct 7.60
   vermogensgrens := 146011
   vermogensgrensPartners := 184633
+
+/-- The 2027 figures (Mededeling, Stcrt. 2026, 43045, onderdeel X).
+
+Art. 2 lid 2: «in onderdeel a: € 2.716 en» «in onderdeel b: € 2.716.» Lid 4: «bedraagt € 743.» Lid
+5: «bedraagt € 990.» Lid 6: «bedraagt € 3.505.» Lid 8: «bedragen € 9.650.» Art. 3 lid 5: «met ingang
+van 1 januari 2027 8,05%;». Art. 1 lid 4: «bedragen € 119.122, respectievelijk € 158.748», after the
+cut of € 29.908 in Stb. 2026, 326, art. VI. The kinderbijslag of 2027 was not published on
+24 December 2026, so this file has none. -/
+@[artikel "Wet op het kindgebonden budget" "1 lid 4, 2, 3 lid 5 (bedragen per 2027-01-01)"]
+def p2027 : Parameters where
+  berekeningsjaar := 2027
+  bedragPerKind := 2716
+  verhoging12Tot16 := 743
+  verhoging16En17 := 990
+  verhogingAlleenstaandeOuder := 3505
+  drempelinkomen := drempelinkomen2027
+  verhogingDrempelPartners := 9650
+  afbouwpercentage := pct 8.05
+  vermogensgrens := 119122
+  vermogensgrensPartners := 158748
 
 /-! ## The amount for one situation (art. 2 lid 2 to 8) -/
 

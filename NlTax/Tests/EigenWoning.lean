@@ -19,9 +19,6 @@ Official figures that do not follow from the 2026 text as modelled:
   (`NlTax.Theorems.EigenWoning.decree_2025_balance_305227_fails_repayment_test`);
 * the year by which a mistake must be repaired in [FI 2026] and [FI 2027] par. 10.5.3.
 
-Left out: the rate correction in the 2027 example of [Hillen], because its 2027 figures are not in
-the Staatsblad yet.
-
 Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
 * [FI 2026] Fiscale informatie 2026, hoofdstuk 10 Eigen woning en restschuld vroegere eigen woning
   and hoofdstuk 12 Eigen woning met overwaarde verkocht: de bijleenregeling. [FI 2025] and [FI
@@ -45,11 +42,6 @@ Sources (Belastingdienst unless another publisher is named, accessed 19 December
 namespace NlTax.EigenWoning.Tests
 
 open NlTax NlTax.EigenWoning
-
-/-- The 2026 figures with the Hillen percentage of 2027 (67,067%), for official 2027 examples of the
-Hillen deduction. No other figure enters those examples. -/
-@[modelkeuze "cijfers 2026 met het Hillenpercentage van 2027, voor officiële voorbeelden over 2027"]
-def p2027Hillen : Parameters := { p2026 with hillenPct := hillenpercentage 1 }
 
 /-- A debt against its curve on one 31 December, without any excuse. -/
 @[modelkeuze "invoer: schuld en curve op 31 december, zonder verontschuldiging"]
@@ -140,7 +132,7 @@ example : aftrekGeenOfGeringeEigenwoningschuld p2025 1500 1200 = 230 := by decid
 
 /-- The phase-out of art. 10.6bis: 71,867% in 2026, 67,067% in 2027 (also printed in [Hillen] and
 [FI 2027]), 4,667% in 2040, nothing from 2041. The years 2028, 2031 and 2035 are derived. -/
-example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = pct 67.067 ∧
+example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = p2027.hillenPct ∧
     hillenpercentage 2 = pct 62.267 ∧ hillenpercentage 5 = pct 47.867 ∧
     hillenpercentage 9 = pct 28.667 ∧ hillenpercentage 14 = pct 4.667 ∧ hillenpercentage 15 = 0 :=
     by decide +kernel
@@ -148,16 +140,16 @@ example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = pct 67.0
 /-- [Hillen], 2027: forfait 1.200, costs 1.000. «Uw aftrek voor geen of een kleine eigenwoningschuld
 is € 135 (= € 200 x 67,067%). Dat betekent dat we het verschil van € 65 bij uw 'inkomen uit werk en
 woning' optellen.» Exact 134,134, so this page rounds up. -/
-example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1200 1000 = 134.134 ∧
-    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1200 1000) = 135 := by
+example : aftrekGeenOfGeringeEigenwoningschuld p2027 1200 1000 = 134.134 ∧
+    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027 1200 1000) = 135 := by
   decide +kernel
 
 /-- [FI 2027] par. 10.4.5: forfait 1.500, costs 1.200. «U krijgt dan een aftrek vanwege geen of een
 kleine eigenwoningschuld van € 300 x 67,067% = € 201.» Exact 201,201. This page rounds to the
 nearest euro; rounding up would give 202. -/
-example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200 = 201.201 ∧
-    heleEuroRekenkundig (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200) = 201 ∧
-    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200) = 202 := by
+example : aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200 = 201.201 ∧
+    heleEuroRekenkundig (aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200) = 201 ∧
+    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200) = 202 := by
   decide +kernel
 
 /-- [Hillen], 2027, the own-home part of the example with a wage of 80.000, forfait 4.000 and costs
@@ -165,7 +157,7 @@ example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200 = 201.201 �
 en woning' optellen.» and «€ 80.000 + € 164 = € 80.164». Exact 335,335. The rate cap counts the
 gross costs of 3.500 (art. 2.10 lid 3 d). -/
 example :
-    let aftrek := aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 4000 3500
+    let aftrek := aftrekGeenOfGeringeEigenwoningschuld p2027 4000 3500
     aftrek = 335.335 ∧ heleEuroOmhoog aftrek = 336 ∧
       80000 + (belastbareInkomsten 4000 3500 - (heleEuroOmhoog aftrek : ℚ)) = 80164 ∧
       aftrekbareKostenVoorTariefsaanpassing 3500 = 3500 := by

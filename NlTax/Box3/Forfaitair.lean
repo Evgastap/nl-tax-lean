@@ -1,16 +1,16 @@
 import NlTax.Basic
 
 /-!
-# Box 3 in 2026: the deemed return (afdeling 5.1 Wet IB 2001)
+# Box 3: the deemed return (afdeling 5.1 Wet IB 2001)
 
 Box 3 taxes a deemed return, called the forfait: fixed percentages of the bank balances, the other
 assets and the debts on 1 January (the peildatum), scaled down to the share of wealth above the
 heffingvrij vermogen (art. 5.2). The tax is 36% of it (art. 2.13).
 
 In this file
-1. The year's figures (`Parameters`) in three sets: `p2026Wettekst` (the statute text that applies
-   to 2026 today), `p2026Voorlopig` (the Belastingdienst's provisional 2026 percentages, not law)
-   and `p2025` (final).
+1. The year's figures (`Parameters`). 2026 and 2027 each have two sets: the statute text of today
+   (`p2026Wettekst`, `p2027Wettekst`) and the percentages for provisional assessments
+   (`p2026Voorlopig`, `p2027Voorlopig`). `p2025` is final.
 2. The forfait, from wealth (`Vermogen`) to tax (`belastingBox3`), alone and with a partner.
 3. The exemptions with an amount: `naVrijstellingen` turns wealth before them into a `Vermogen`.
 4. Moves around 1 January (art. 5.24): `naPeildatumarbitrage`.
@@ -18,9 +18,9 @@ In this file
 6. The rounding steps the Belastingdienst uses in its examples. They are practice, not law: no law
    rounds a box 3 amount, and everything in parts 1 to 5 is exact.
 
-Of the three percentages only the 6% for overige bezittingen is settled for 2026. A 2026 result with
-bank balances therefore depends on the set used, and the 2,70% for debts is the same in both sets
-but not final.
+Of the three percentages only the one for overige bezittingen is settled for 2026 (6%) and for 2027
+(6,38%). A result with bank balances or debts therefore depends on the set used. The 2,70% for debts
+in 2026 is the same in both sets but not final.
 
 The steps of part 3 to 5 come first: value each item, then `naVrijstellingen`, then
 `naPeildatumarbitrage`, then the forfait, as in `voordeelUitSparenEnBeleggen p (naPeildatumarbitrage
@@ -34,8 +34,8 @@ Left out (the caller passes values that already reflect them)
 * non-residents (afdeling 7.4).
 
 Open legal questions (the docstring named gives the choice made)
-* The final 2026 bank and debt percentages (art. 10.6ter lid 2 and 4) were not set on 19 December
-  2026.
+* The final 2026 bank and debt percentages (art. 10.6ter lid 2 and 4) were not set on 24 December
+  2026. Those of 2027 follow early in 2028.
 * Art. 5.10 a, 2°: whether the sum covers all rights of the holder or only those that fail 1°
   (`uitvaartverzekeringInAanmerking`).
 * Art. 5.10 d: whether chip-card money and vouchers count with cash (`VermogenVoorVrijstellingen`).
@@ -92,7 +92,7 @@ vermogen bedraagt € 59.357.» Art. 2.13: «bedraagt 36%».
 
 The 1,37% and 2,70% are the final percentages for 2025 (Stcrt. 2026, 3708, in force since 21
 February 2026). They stay in the text until a regulation under art. 10.6ter lid 2 and 4 sets the
-final 2026 percentages, which had not happened on 19 December 2026. -/
+final 2026 percentages, which had not happened on 24 December 2026. -/
 @[artikel "Wet IB 2001" "5.2 lid 2 (Stcrt. 2026, 3708), 5.3 lid 3 f, 5.5, 2.13"]
 def p2026Wettekst : Parameters where
   rendementBanktegoeden := pct 1.37
@@ -103,13 +103,15 @@ def p2026Wettekst : Parameters where
   heffingvrijVermogen := 59357
   tarief := pct 36
 
-/-- The 2026 figures the Belastingdienst uses for provisional assessments and in its 2026 examples:
-1,28% for banktegoeden and 2,70% for schulden. Not law.
+/-- The 2026 figures for provisional assessments, which the Belastingdienst also uses in its 2026
+examples: 1,28% for banktegoeden and 2,70% for schulden. UR IB 2001 art. 45abis sets them under art.
+9.5a (Stcrt. 2025, 42873). They do not replace the percentages of art. 5.2.
 
 Belastingdienst: «Het percentage voor beleggingen en andere bezittingen staat al vast. De
 percentages voor banktegoeden en schulden zijn nog voorlopig. Begin 2027 stellen we die percentages
 vast.» The other figures are those of `p2026Wettekst`. -/
-@[modelkeuze "voorlopige percentages van de Belastingdienst voor 2026; geen wettekst"]
+@[artikel "UR IB 2001" "45abis (2026)",
+  modelkeuze "percentages voor de voorlopige aanslag, niet die van art. 5.2"]
 def p2026Voorlopig : Parameters :=
   { p2026Wettekst with
     rendementBanktegoeden := pct 1.28
@@ -129,6 +131,37 @@ def p2025 : Parameters where
   schuldendrempelPartners := 7600
   heffingvrijVermogen := 57684
   tarief := pct 36
+
+/-- The 2027 figures in the statute text on 1 January 2027 (Stcrt. 2026, 43889, art. I onderdelen U,
+V en W).
+
+Art. 5.2 lid 2: «wordt ‘6%’ vervangen door ‘6,38%’». Art. 5.3 lid 3 f: «wordt ‘€ 3.800’ vervangen
+door ‘€ 3.900’ en wordt ‘€ 7.600’ vervangen door ‘€ 7.800’». Art. 5.5: «wordt ‘€ 59.357’ vervangen
+door ‘€ 60.280’». Art. 2.13 stays 36%.
+
+The 1,37% and 2,70% are still the final percentages for 2025 (Stcrt. 2026, 3708). They stay in the
+text until a regulation sets newer ones; those of 2027 follow early in 2028. -/
+@[artikel "Wet IB 2001" "5.2 lid 2 (Stcrt. 2026, 43889 en 3708), 5.3 lid 3 f, 5.5, 2.13 (2027)"]
+def p2027Wettekst : Parameters where
+  rendementBanktegoeden := pct 1.37
+  rendementOverigeBezittingen := pct 6.38
+  rendementSchulden := pct 2.70
+  schuldendrempel := 3900
+  schuldendrempelPartners := 7800
+  heffingvrijVermogen := 60280
+  tarief := pct 36
+
+/-- The 2027 figures for provisional assessments: 1,27% for banktegoeden and 2,85% for schulden, the
+rest as in `p2027Wettekst`.
+
+UR IB 2001 art. 45abis, as changed by Stcrt. 2026, 43531, art. I onderdeel E: «In onderdeel a wordt
+‘1,28%’ vervangen door ‘1,27%’» and «In onderdeel b wordt ‘2,70%’ vervangen door ‘2,85%’». -/
+@[artikel "UR IB 2001" "45abis (2027)",
+  modelkeuze "percentages voor de voorlopige aanslag, niet die van art. 5.2"]
+def p2027Voorlopig : Parameters :=
+  { p2027Wettekst with
+    rendementBanktegoeden := pct 1.27
+    rendementSchulden := pct 2.85 }
 
 /-! ## 2. The forfait, from wealth to tax -/
 
@@ -368,6 +401,22 @@ def vrijstellingen2025 : Vrijstellingen where
   contantGeldPartners := 1322
   groeneBeleggingen := 26312
   groeneBeleggingenPartners := 52624
+  kapitaalverzekering := 123428
+  kapitaalverzekeringPartners := 246856
+
+/-- The exemption amounts for 2027.
+
+Art. 5.10 a: «wordt ‘€ 8.904’ telkens vervangen door ‘€ 9.043’»; 5.10 d: «wordt ‘€ 672’ vervangen
+door ‘€ 683’ en wordt ‘€ 1.344’ vervangen door ‘€ 1.366’» (Stcrt. 2026, 43889, art. I onderdeel X).
+Art. 5.13 lid 1 falls to «€ 200» and «€ 400» (Stb. 2025, 444, art. II onderdeel A), so almost no
+green investment is exempt any more. Art. 5.32a is not indexed. -/
+@[artikel "Wet IB 2001" "5.10 a en d, 5.13 lid 1, 5.32a (tekst per 2027-01-01)"]
+def vrijstellingen2027 : Vrijstellingen where
+  uitvaartverzekering := 9043
+  contantGeld := 683
+  contantGeldPartners := 1366
+  groeneBeleggingen := 200
+  groeneBeleggingenPartners := 400
   kapitaalverzekering := 123428
   kapitaalverzekeringPartners := 246856
 

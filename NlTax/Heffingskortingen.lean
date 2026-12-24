@@ -199,6 +199,51 @@ def p2025 : Parameters where
   premieAnw := pct 0.10
   premieWlz := pct 9.65
 
+/-- The 2027 figures (Bijstellingsregeling, Stcrt. 2026, 43889, art. I onderdelen AA tot en met AF).
+Algemene heffingskorting: «wordt ‘€ 3.115’ vervangen door ‘€ 3.164’», «‘6,340%’», «‘€ 30.910’»
+(8.10 lid 2). Arbeidskorting: «‘8,273%’», «‘€ 1.029’»; «‘30,297%’», «‘€ 12.438’», «‘€ 5.400’»;
+«‘1,869%’», «‘€ 26.865’», «‘€ 5.791’»; phase-out from «‘€ 47.784’» (8.11 lid 2). The three maxima
+hold the € 17 extra of Belastingplan 2027 (Stb. 2026, 484, art. I onderdeel J). IACK from
+«‘€ 6.336’» (8.14a); jonggehandicaptenkorting «€ 938»; ouderenkorting «€ 2.100» and «€ 46.718»;
+alleenstaande ouderenkorting «€ 549». First-bracket rate 8,19% (art. 2.10 lid 1); premiums: Stcrt.
+2026, 42053, and Stcrt. 2018, 70642.
+
+The maximum of the IACK is € 2.927, not the € 3.079 the regulation writes into art. 8.14a lid 2:
+Belastingplan 2024 (Stb. 2023, 499), art. IV onderdeel B, then lowers it, in 2027 by € 153 (Stcrt.
+2026, 43889, art. VIII onderdeel A).
+Model choice: 3.079 − 153 is 2.926. The regulation's own note says «Het maximumkortingsbedrag voor
+de IACK per 1 januari 2027 bedraagt daarmee (na afronding) € 2.927», and the Belastingdienst uses
+that. No consolidated text was online on 24 December 2026. -/
+@[artikel "Wet IB 2001" "8.10-8.19 en 2.10 lid 1 (tekst 1-1-2027); Wfsv 11 (regelingen 2027)",
+  modelkeuze "maximum IACK 2.927 volgens de toelichting; 3.079 - 153 geeft 2.926"]
+def p2027 : Parameters where
+  ahkBedrag := 3164
+  ahkAfbouwgrens := 30910
+  ahkAfbouwpercentage := pct 6.340
+  akPercentageA := pct 8.273
+  akMaximumA := 1029
+  akGrensB := 12438
+  akPercentageB := pct 30.297
+  akMaximumB := 5400
+  akGrensC := 26865
+  akPercentageC := pct 1.869
+  akMaximumC := 5791
+  akAfbouwgrens := 47784
+  akAfbouwpercentage := pct 6.51
+  iackGrens := 6336
+  iackPercentage := pct 11.45
+  iackMaximum := 2927
+  jgkBedrag := 938
+  oukBedrag := 2100
+  oukAfbouwgrens := 46718
+  oukAfbouwpercentage := pct 15
+  aokBedrag := 549
+  groenPercentage := pct 0.1
+  tariefEersteSchijf := pct 8.19
+  premieAow := pct 17.90
+  premieAnw := pct 0.10
+  premieWlz := pct 9.65
+
 /-! ## AOW age and premium liability -/
 
 /-- Where the taxpayer stands towards the AOW age (pensioengerechtigde leeftijd, AOW art. 7a

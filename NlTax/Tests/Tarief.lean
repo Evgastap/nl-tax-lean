@@ -36,8 +36,6 @@ Sources (Belastingdienst unless another publisher is named, accessed 19 December
   uitgave 2.
 * [Handboek] Handboek Loonheffingen 2026, versie oktober.
 * Kamerstuk 35 026, nr. 13, Tweede Kamer.
-* Belastingplan 2027 as adopted: Eerste Kamer, 37 022, A. Not found in the Staatsblad on
-  19 December 2026. The 2027 premium percentages are law (Stcrt. 2026, 42053).
 -/
 
 namespace NlTax.Box1.Tests
@@ -45,49 +43,6 @@ namespace NlTax.Box1.Tests
 open NlTax.Box1
 
 /-! ## Test-only parameters -/
-
-/-- The 2027 table of art. 2.10 lid 1 as adopted in Belastingplan 2027 (EK 37 022, A, art. I
-onderdeel A), with the lid 2 percentage that art. 10.2a gives (49,50 − 38,02 = 11,48). Adopted by
-the Eerste Kamer on 15 December 2026; no Staatsblad publication found on 19 December 2026, and the
-regulation that writes 11,48% into lid 2 was not found. Used only for the 2027 examples.
-
-«- | € 39.337 | - | 8,19%»
-«€ 39.337 | € 80.819 | € 3.221 | 38,02%»
-«€ 80.819 | - | € 18.992 | 49,50%» -/
-@[modelkeuze "Belastingplan 2027 aangenomen, niet in Staatsblad gevonden; alleen voor tests"]
-def tarief2027Aangenomen : Tariefparameters where
-  grensEersteSchijf := 39337
-  grensTweedeSchijf := 80819
-  bedragTweedeSchijf := 3221
-  bedragDerdeSchijf := 18992
-  percentageEersteSchijf := pct 8.19
-  percentageTweedeSchijf := pct 38.02
-  percentageDerdeSchijf := pct 49.50
-  percentageTariefsaanpassing := pct 11.48
-
-/-- The 2027 table of art. 2.10a lid 1 as adopted (EK 37 022, A, art. I onderdeel B); same status
-as `tarief2027Aangenomen`.
-
-«- | € 41.763 | - | 8,19%»
-«€ 41.763 | € 80.819 | € 3.420 | 38,02%»
-«€ 80.819 | - | € 18.269 | 49,50%» -/
-@[modelkeuze "Belastingplan 2027 aangenomen, niet in Staatsblad gevonden; alleen voor tests"]
-def tarief2027Voor1946Aangenomen : Tariefparameters where
-  grensEersteSchijf := 41763
-  grensTweedeSchijf := 80819
-  bedragTweedeSchijf := 3420
-  bedragDerdeSchijf := 18269
-  percentageEersteSchijf := pct 8.19
-  percentageTweedeSchijf := pct 38.02
-  percentageDerdeSchijf := pct 49.50
-  percentageTariefsaanpassing := pct 11.48
-
-/-- 2027 box 1 parameters: the adopted tables with the 2027 premium percentages (which are law). -/
-@[modelkeuze "Belastingplan 2027 aangenomen, niet in Staatsblad gevonden; alleen voor tests"]
-def jaar2027Aangenomen : Jaarparameters where
-  tarief := tarief2027Aangenomen
-  tariefVoor1946 := tarief2027Voor1946Aangenomen
-  premies := premies2027
 
 /-- Rounding half up to hundredths of a percent, as the page [Box 1] does for the 2026 and 2027
 AOW-year rates. Not law (Regeling Wfsv art. 2.6 says down); used only to show where that page's
@@ -124,15 +79,15 @@ example : heleEuroOmlaag (belastingWerkEnWoning tarief2025Voor1946 40502)
     = tarief2025Voor1946.bedragTweedeSchijf := by decide +kernel
 example : heleEuroOmlaag (belastingWerkEnWoning tarief2025Voor1946 76817)
     = tarief2025Voor1946.bedragDerdeSchijf := by decide +kernel
--- The same holds for the adopted 2027 tables.
-example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Aangenomen 39337)
-    = tarief2027Aangenomen.bedragTweedeSchijf := by decide +kernel
-example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Aangenomen 80819)
-    = tarief2027Aangenomen.bedragDerdeSchijf := by decide +kernel
-example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946Aangenomen 41763)
-    = tarief2027Voor1946Aangenomen.bedragTweedeSchijf := by decide +kernel
-example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946Aangenomen 80819)
-    = tarief2027Voor1946Aangenomen.bedragDerdeSchijf := by decide +kernel
+-- Art. 2.10 and 2.10a (2027): 3.221, 18.992, 3.420, 18.269.
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027 39337)
+    = tarief2027.bedragTweedeSchijf := by decide +kernel
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027 80819)
+    = tarief2027.bedragDerdeSchijf := by decide +kernel
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946 41763)
+    = tarief2027Voor1946.bedragTweedeSchijf := by decide +kernel
+example : heleEuroOmlaag (belastingWerkEnWoning tarief2027Voor1946 80819)
+    = tarief2027Voor1946.bedragDerdeSchijf := by decide +kernel
 -- So the table drops by 0,523 just above 38.883: T(38.884) < T(38.883) = 3.149,523
 -- (`NlTax.Theorems.Tarief.tax_table_2026_not_monotone`).
 example : belastingWerkEnWoning tarief2026 38884 = 3149.3756 := by decide +kernel
@@ -172,9 +127,8 @@ example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 .onde
 example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 .erboven
     = pct 17.92 := by decide +kernel
 -- 2027 [Box 1]: «Het percentage voor de inkomstenbelasting is 8,19%, het percentage voor de premie
--- volksverzekering 27,65%. Samen is dat 35,84%.» The 8,19% is from the adopted table, which is
--- not yet in the Staatsblad.
-example : tarief2027Aangenomen.percentageEersteSchijf + premiepercentage premies2027 .onder
+-- volksverzekering 27,65%. Samen is dat 35,84%.»
+example : tarief2027.percentageEersteSchijf + premiepercentage premies2027 .onder
     = pct 35.84 := by decide +kernel
 -- [FI 2026] prints 35,75% in bracket 1 for people born on or after 1 January 1946 who reached the
 -- AOW age before 2026: an error. Wfsv art. 10 lid 2 drops the AOW premium, so the law gives
@@ -214,7 +168,7 @@ example : [3, 4, 5, 9, 10, 11].map (fun k : ℚ => tarief2026.percentageEersteSc
       + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * k / 12))
     = [22.33, 23.82, 25.31, 31.28, 32.77, 34.26].map pct := by decide +kernel
 
-/-! 2027, with the adopted table (8,19%) and the 2027 premium percentages, which are law. [FI 2027]
+/-! 2027, with the 2027 table (8,19%) and premium percentages. [FI 2027]
 prints 17,94 19,43 20,92 22,41 23,90 25,78 26,89 28,77 29,87 31,36 32,85
 34,34. Ten of twelve follow from the law. Not reproduced: June 25,78 and August 28,77; the law gives
 25,39 and 28,38 (gap 0,39 points in both). Likely cause: typos on the [FI 2027] page; half-up
@@ -222,13 +176,13 @@ rounding would give 25,40 and 28,38, so no rounding rule explains them. The [Box
 half-up row for 2027 as well: 22,42 23,91 25,40 31,37 32,86 34,35 where the law gives 22,41 23,90
 25,39 31,36 32,85 34,34. Its June figure 25,40 is the rate that the June example in section 8 uses;
 half-up rounding gives it. -/
-example : (List.finRange 12).map (fun m => tarief2027Aangenomen.percentageEersteSchijf
+example : (List.finRange 12).map (fun m => tarief2027.percentageEersteSchijf
       + premiepercentage premies2027 (.bereiktInMaand m))
     = [17.94, 19.43, 20.92, 22.41, 23.90, 25.39,
        26.89, 28.38, 29.87, 31.36, 32.85, 34.34].map pct := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
+example : tarief2027.percentageEersteSchijf
     + premiepercentage premies2027 (.bereiktInMaand 5) ≠ pct 25.40 := by decide +kernel
-example : tarief2027Aangenomen.percentageEersteSchijf
+example : tarief2027.percentageEersteSchijf
     + afgerondOpHonderdstenHalfNaarBoven (pct 9.75 + pct 17.90 * 5 / 12) = pct 25.40 := by
   decide +kernel
 
@@ -247,9 +201,9 @@ example : heleEuroOmlaag (premieVolksverzekeringen jaar2026 .onder false 150000)
 example : premieVolksverzekeringen jaar2025 .onder false 38441 = 10628.9365 := by decide +kernel
 example : heleEuroOmlaag (premieVolksverzekeringen jaar2025 .onder false 38441) = 10628 := by
   decide +kernel
-example : premieVolksverzekeringen jaar2027Aangenomen .onder false 39337 = 10876.6805 := by
+example : premieVolksverzekeringen jaar2027 .onder false 39337 = 10876.6805 := by
   decide +kernel
-example : heleEuroOmlaag (premieVolksverzekeringen jaar2027Aangenomen .onder false 39337)
+example : heleEuroOmlaag (premieVolksverzekeringen jaar2027 .onder false 39337)
     = 10876 := by decide +kernel
 -- [C-biljet 2025], rekenvoorbeeld box 1: «Vul maximaal € 10.628 in (of
 -- € 3.747 als u vóór 2025 de AOW-leeftijd hebt bereikt)» and «Bent u geboren vóór 1 januari
@@ -299,14 +253,14 @@ example : gecombineerdeHeffingBox1 jaar2026 .onder false 14000 0
 example : heleEuroOmhoog (gecombineerdeHeffingBox1 jaar2026 .onder false 14000 0
     - gecombineerdeHeffingBox1 jaar2026 .onder false 9000 5000) = 1788 := by decide +kernel
 
-/-! [Hillen] (2027, adopted table): income from work and home 80.164 after 3.500 of own-home
+/-! [Hillen] (2027): income from work and home 80.164 after 3.500 of own-home
 interest and costs. «Omdat de afgetrokken rente en kosten eigen woning (€ 3.500) hoger zijn dan het
 toetsingsbedrag (€ 2.845), wordt de tariefsaanpassing berekend over € 2.845. [...] De
 tariefsaanpassing is € 326.» Exact 326,606, published rounded down. -/
-example : voorZoverMeerDan (80164 + 3500) tarief2027Aangenomen.grensTweedeSchijf = 2845 := by
+example : voorZoverMeerDan (80164 + 3500) tarief2027.grensTweedeSchijf = 2845 := by
   decide +kernel
-example : tariefsaanpassing tarief2027Aangenomen 80164 3500 = 326.606 := by decide +kernel
-example : heleEuroOmlaag (tariefsaanpassing tarief2027Aangenomen 80164 3500) = 326 := by
+example : tariefsaanpassing tarief2027 80164 3500 = 326.606 := by decide +kernel
+example : heleEuroOmlaag (tariefsaanpassing tarief2027 80164 3500) = 326 := by
   decide +kernel
 
 /-! The same example with 2026 figures, not official: income 80.140, costs 3.500:
@@ -341,23 +295,23 @@ example : premieInkomenDeeljaar jaar2026 false 40000 0 210 = 22681.75 := by deci
 example : premieInkomenDeeljaar jaar2026 false 40000 0 360
     = premieInkomen jaar2026 false 40000 := by decide +kernel
 
-/-! ## 8. 2027 worked examples (adopted table, premium percentages of Stcrt. 2026, 42053) -/
+/-! ## 8. 2027 worked examples -/
 
 /-! [Box 1] «Rekenvoorbeeld (zonder heffingskortingen)», salary 85.000, below the AOW age:
 «€ 39.337 × 35,84% = € 14.098», «€ 41.482 × 38,02% = € 15.771», «€ 4.181 × 49,50% = € 2.069»,
 «In totaal betaalt u € 31.938». The statute gives 31.938,2755; rounded down it is the published
 total. Each published part is also a rounded-down statutory amount: the tax plus premium at the end
 of bracket 1, the step between the two kolom III amounts, and the top-rate part. -/
-example : gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 85000 0 = 31938.2755 := by
+example : gecombineerdeHeffingBox1 jaar2027 .onder false 85000 0 = 31938.2755 := by
   decide +kernel
-example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 85000 0)
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027 .onder false 85000 0)
     = 31938 := by decide +kernel
-example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .onder false 39337 0)
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027 .onder false 39337 0)
     = 14098 := by decide +kernel
-example : tarief2027Aangenomen.bedragDerdeSchijf - tarief2027Aangenomen.bedragTweedeSchijf
+example : tarief2027.bedragDerdeSchijf - tarief2027.bedragTweedeSchijf
     = 15771 := by decide +kernel
 example : heleEuroOmlaag
-    (belastingWerkEnWoning tarief2027Aangenomen 85000 - tarief2027Aangenomen.bedragDerdeSchijf)
+    (belastingWerkEnWoning tarief2027 85000 - tarief2027.bedragDerdeSchijf)
     = 2069 := by decide +kernel
 
 /-! [AOW-leeftijd], not reproduced. AOW age reached in June 2027, income 45.000: «Over de eerste
@@ -368,10 +322,10 @@ the page's own arithmetic, 12.144,6706: 4,634). Two departures on the page:
 (1) it uses 25,40%, the half-up rounding; Regeling Wfsv art. 2.6 rounds down, so 25,39%
 (0,01% × 39.337 = 3,9337); (2) it sums brackets (8,19% × 39.337 = 3.221,7003) instead of using the
 printed kolom III amount 3.221 (0,7003). The page is a simplified illustration, not the statute. -/
-example : gecombineerdeHeffingBox1 jaar2027Aangenomen (.bereiktInMaand 5) false 45000 0
+example : gecombineerdeHeffingBox1 jaar2027 (.bereiktInMaand 5) false 45000 0
     = 12140.0366 := by decide +kernel
 example : heleEuroOmlaag
-    (gecombineerdeHeffingBox1 jaar2027Aangenomen (.bereiktInMaand 5) false 45000 0) = 12140 := by
+    (gecombineerdeHeffingBox1 jaar2027 (.bereiktInMaand 5) false 45000 0) = 12140 := by
   decide +kernel
 example : 39337 * pct 25.40 + 5663 * pct 38.02 = (12144.6706 : ℚ) := by decide +kernel
 
@@ -382,9 +336,9 @@ The statute gives 9.209,4301, so 9.209 after rounding down: 1 euro below the pag
 arithmetic is 9.210,1304. The page sums brackets (8,19% × 39.337 = 3.221,7003 of tax at
 the end of bracket 1) where the statute adds the printed kolom III amount 3.221; the difference
 0,7003 moves the total across a whole euro. -/
-example : gecombineerdeHeffingBox1 jaar2027Aangenomen .erboven false 45000 0 = 9209.4301 := by
+example : gecombineerdeHeffingBox1 jaar2027 .erboven false 45000 0 = 9209.4301 := by
   decide +kernel
-example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027Aangenomen .erboven false 45000 0)
+example : heleEuroOmlaag (gecombineerdeHeffingBox1 jaar2027 .erboven false 45000 0)
     = 9209 := by decide +kernel
 example : 39337 * pct 17.94 + 5663 * pct 38.02 = (9210.1304 : ℚ) := by decide +kernel
 

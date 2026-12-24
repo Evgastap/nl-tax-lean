@@ -14,8 +14,8 @@ The result is the `belastbareWinst`. The arbeidskorting looks at `winst` itself,
 3 (art. 8.1 lid 1 e).
 
 In this file
-* the figures of 2025 and 2026 and the tables of the kleinschaligheidsinvesteringsaftrek (KIA) of
-  2022 to 2026;
+* the figures of 2025, 2026 and 2027 and the tables of the kleinschaligheidsinvesteringsaftrek
+  (KIA) of 2022 to 2027;
 * the hours test (art. 3.6);
 * the ondernemersaftrek (art. 3.74): zelfstandigenaftrek, with the unused part of earlier years
   (art. 3.76), S&O-aftrek (3.77), meewerkaftrek (3.78), startersaftrek bij arbeidsongeschiktheid
@@ -44,9 +44,9 @@ Open questions (the definition named explains the choice)
 * A negative ondernemingsvermogen (`verplichteAfnemingOudedagsreserve`).
 * Whether a medegerechtigde gets the KIA (art. 3.41 says «de belastingplichtige»): not modelled.
 
-Later years: the zelfstandigenaftrek of 2027, € 900, is law (Stb. 2022, 532, art. V). A lower
-startersaftrek, meewerkaftrek and stakingsaftrek were adopted on 15 December 2026 (Kamerstukken
-37 022 and 37 024) and not yet in the Staatsblad on 19 December 2026.
+Later years: the startersaftrek ends in 2028 (Stb. 2026, 484, art. II), the startersaftrek bij
+arbeidsongeschiktheid in 2029 (art. III), the meewerkaftrek and the stakingsaftrek in 2030 (Stb.
+2026, 486, art. II and XI lid 2).
 
 The law has no rounding rule here, so every amount is exact.
 -/
@@ -92,6 +92,19 @@ def kia2026 : KiaTabel where
   bovengrens := 398236
   percentage := pct 28
   vastBedrag := 20072
+  afbouwpercentage := pct 7.56
+
+/-- The table of 2027 (Stcrt. 2026, 43889, art. I onderdeel E): «28% van het investeringsbedrag»
+up to € 72.797, «€ 20.384» up to € 134.810, and up to € 404.428 «€ 20.384 verminderd met 7,56% van
+het gedeelte van het investeringsbedrag dat de € 134.810 te boven gaat». -/
+@[artikel "Wet IB 2001" "3.41 lid 2 (tekst per 2027-01-01)"]
+def kia2027 : KiaTabel where
+  ondergrens := 3000
+  eindePercentage := 72797
+  beginAfbouw := 134810
+  bovengrens := 404428
+  percentage := pct 28
+  vastBedrag := 20384
   afbouwpercentage := pct 7.56
 
 /-- The table of 2025. The older tables are still needed: a good sold in 2026 is taken back at the
@@ -261,6 +274,36 @@ def p2025 : Parameters :=
     kia := kia2025
     eiaMaximum := 151000000
     eiaTotaalMaximum := none }
+
+/-- The figures in force on 1 January 2027: those of 2026, except the ones listed.
+
+Zelfstandigenaftrek: «in artikel 3.76, tweede lid, «€ 1.200» vervangen door «€ 900»» (Stb. 2022,
+532, art. V). Startersaftrek: «In artikel 3.76, derde lid, wordt «€ 2123» vervangen door «€ 10»»,
+and EIA: «wordt «40 percent» vervangen door «45,5 percent»» (Stb. 2026, 484, art. I onderdelen G en
+F). Meewerkaftrek: «1,25%» becomes «0,32%», «2%» «0,5%», «3%» «0,75%» and «4%» «1%»; stakingsaftrek:
+«wordt «€ 3 630» vervangen door «€ 908»» (Stb. 2026, 486, art. I onderdelen B en C, in force by Stb.
+2026, 491). The rest: Stcrt. 2026, 43889, art. I onderdelen E tot en met H.
+Model choice: the maximum of the MIA is still that of 2026. The Milieulijst 2027 was not published
+on 24 December 2026. -/
+@[artikel "Wet IB 2001" "3.41 tot en met 3.47, 3.76 tot en met 3.79a, 3.99b (per 2027-01-01)",
+  modelkeuze "maximum van de MIA als in 2026; de Milieulijst 2027 was er nog niet"]
+def p2027 : Parameters :=
+  { p2026 with
+    jaar := 2027
+    zelfstandigenaftrek := 900
+    startersaftrek := 10
+    soAftrek := 16228
+    soAftrekStarter := 8121
+    meewerk525 := pct 0.32
+    meewerk875 := pct 0.5
+    meewerk1225 := pct 0.75
+    meewerk1750 := pct 1
+    stakingsaftrekMaximum := 908
+    kia := kia2027
+    eiaPercentage := pct 45.5
+    eiaMaximum := 155000000
+    eiaTotaalMaximum := some 155000000
+    desinvesteringsdrempel := 3000 }
 
 /-! ## The facts of one person and one year -/
 
