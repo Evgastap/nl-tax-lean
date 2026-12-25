@@ -26,6 +26,8 @@ The steps of part 3 to 5 come first: value each item, then `naVrijstellingen`, t
 `naPeildatumarbitrage`, then the forfait, as in `voordeelUitSparenEnBeleggen p (naPeildatumarbitrage
 (naVrijstellingen q s w) a)`.
 
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
+
 Left out (the caller passes values that already reflect them)
 * exemptions by kind (art. 5.7 to 5.9, 5.10 b, c and e, 5.16 to 5.17f), art. 5.4 and 5.4a;
 * valuation (afdeling 5.4) other than art. 5.20 and UB IB 2001 art. 17a and 17b;
@@ -209,7 +211,8 @@ def Vermogen.tezamen (v w : Vermogen) : Vermogen where
   overigeBezittingen := v.overigeBezittingen + w.overigeBezittingen
   schulden := v.schulden + w.schulden
 
-/-- The debt threshold that applies: € 3.800 alone, € 7.600 for full-year partners together.
+/-- The debt threshold that applies: in 2026 € 3.800 alone and € 7.600 for full-year partners
+together.
 
 Art. 5.3 lid 3 f: «... wordt het in de eerste volzin, onderdeel f, genoemde bedrag voor de
 belastingplichtige en zijn partner gezamenlijk op € 7.600 gesteld.» -/
@@ -420,7 +423,8 @@ def vrijstellingen2027 : Vrijstellingen where
   kapitaalverzekering := 123428
   kapitaalverzekeringPartners := 246856
 
-/-- The cash exemption that applies: € 672 alone, € 1.344 for full-year partners together.
+/-- The cash exemption that applies: in 2026 € 672 alone and € 1.344 for full-year partners
+together.
 
 Art. 5.10 d: «... het genoemde bedrag voor de belastingplichtige en zijn partner gezamenlijk op
 € 1.344 wordt gesteld». -/
@@ -429,8 +433,8 @@ def contantGeldVrijstellingVan (q : Vrijstellingen) : Situatie → Euro
   | .zonderPartner => q.contantGeld
   | .metPartner => q.contantGeldPartners
 
-/-- The exemption for green investments that applies: € 26.715 alone, € 53.430 for full-year
-partners together.
+/-- The exemption for green investments that applies: € 26.715 alone and € 53.430 for full-year
+partners together in 2026, € 200 and € 400 in 2027.
 
 Art. 5.13 lid 1: «... wordt het in de eerste volzin genoemde bedrag voor de belastingplichtige en
 zijn partner gezamenlijk op € 53.430 gesteld.» -/

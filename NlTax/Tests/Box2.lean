@@ -19,12 +19,14 @@ In this file
 7. The 5% test (art. 4.6 to 4.10)
 8. Whole cases and rules without an official example
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [Box 2] Box 2: uitleg en tarieven. The live page shows 2027; the texts for 2025 and 2026 come from
   the Internet Archive (copies of 24 April 2025 and 12 February 2026).
 * [Inkomsten] Inkomsten uit aanmerkelijk belang.
 * [FI 2026] Fiscale informatie 2026, hoofdstuk 14 Aanmerkelijk belang and 25 Te verrekenen
-  verliezen; [FI 2024] Fiscale informatie 2024, the chapter Aanmerkelijk belang.
+  verliezen; [FI 2027] the same chapters of Fiscale informatie 2027; [FI 2024] Fiscale informatie
+  2024, the chapter Aanmerkelijk belang.
 * [Excessief lenen] Excessief lenen van bv beperkt vanaf 2023.
 * [Belastingkorting] Verlies omzetten in belastingkorting.
 * [C-biljet 2025] Toelichting C-biljet 2025 (IB 316 - 1T51FD).
@@ -42,6 +44,11 @@ Sources (Belastingdienst unless another publisher is named, accessed 19 December
 Official figures the law does not give
 * [FI 2026] lets a belastingkorting of 2026 be set off against 2024 first, and in hoofdstuk 25 until
   2032. Art. 4.53 lid 4 gives 2026 to 2033.
+* [FI 2027] hoofdstuk 14 still opens the rule on borrowing with € 500.000 for 31 December 2027; the
+  law says € 420.000, as the rest of the page does. The last step of its example is wrong too (see
+  `lening_van_eigen_bv_2026_en_2027`).
+* [FI 2027] hoofdstuk 25 lets the belastingkorting for a loss of 2025 run until 2033. Art. 4.53
+  lid 4 gives 2034, as hoofdstuk 14 and [Belastingkorting] do.
 * [MvT 36812] uses 24,5% of € 67.804 without rounding instead of kolom III, so it is up to € 1
   higher.
 
@@ -123,10 +130,11 @@ example : belastingAanmerkelijkBelang p2025 116129 = 31591.75 ∧
 example : (⟨10000, 0, 0⟩ : Voordelen).inkomenVoorPersoonsgebondenAftrek = 10000 ∧
     belastingAanmerkelijkBelang p2026 10000 = 2450 := by decide +kernel
 
--- [FI 2026] par. 14.4.2: gross dividend 5.000, bank costs 250, dividend tax 750: income 4.750. The
--- tax (not printed) is 1.163,75.
+-- [FI 2026] and [FI 2027] par. 14.4.2: gross dividend 5.000, bank costs 250, dividend tax 750:
+-- income 4.750. The tax (not printed) is 1.163,75 in 2026 and 1.116,25 in 2027.
 example : (⟨5000, 250, 0⟩ : Voordelen).inkomenVoorPersoonsgebondenAftrek = 4750 ∧
-    belastingAanmerkelijkBelang p2026 4750 = 1163.75 := by decide +kernel
+    belastingAanmerkelijkBelang p2026 4750 = 1163.75 ∧
+    belastingAanmerkelijkBelang p2027 4750 = 1116.25 := by decide +kernel
 
 -- KG:003:2025:1, year 2022: «een regulier voordeel aangegeven van € 17.647 (verschuldigde belasting
 -- 26,9% is € 4.747)». Exact 4.747,043.
@@ -135,7 +143,7 @@ example : belastingAanmerkelijkBelang p2022 17647 = 4747.043 ∧
 
 /-! ## 3. Sales, gifts and death (afdeling 4.6) -/
 
--- [FI 2026] par. 14.5.2: sale to a son-in-law for 20.000, market value 35.000: «Als
+-- [FI 2026] and [FI 2027] hoofdstuk 14: sale to a son-in-law for 20.000, market value 35.000: «Als
 -- overdrachtsprijs voor u en als aankoopprijs voor uw schoonzoon geldt in dat geval de waarde in
 -- het economisch verkeer: € 35.000.»
 example : (⟨20000, 0, 35000, false⟩ : Transactie).overdrachtsprijs = 35000 ∧
@@ -235,6 +243,19 @@ theorem lening_van_eigen_bv_drie_jaren :
 
 -- Ours: with the € 420.000 of 2027, that last year gives 45.000 back.
 example : fictiefRegulierVoordeel p2027.maximumbedragSchulden 150000 525000 = -45000 := by
+  decide +kernel
+
+/-- [FI 2027] hoofdstuk 14, debts of € 600.000 and € 650.000 at the end of 2026 and 2027: «In 2027
+is uw drempel (€ 420.000 + € 100.000 =) € 520.000. Op 31 december 2027 is uw lening € 650.000. [...]
+U geeft in uw aangifte inkomstenbelasting 2027 € 130.000 aan als inkomsten uit aanmerkelijk belang.»
+
+Not reproduced: the next step, a repayment of € 130.000 that would give − € 130.000. The page calls
+that year 2027 again, keeps the € 420.000 and leaves the € 100.000 of 2026 out of the threshold.
+With the € 340.000 of 2028 (Stb. 2026, 489, art. III) it gives − € 50.000. -/
+theorem lening_van_eigen_bv_2026_en_2027 :
+    fictiefRegulierVoordeel p2026.maximumbedragSchulden 0 600000 = 100000 ∧
+    fictiefRegulierVoordeel p2027.maximumbedragSchulden 100000 650000 = 130000 ∧
+    fictiefRegulierVoordeel 340000 (100000 + 130000) (650000 - 130000) = -50000 := by
   decide +kernel
 
 -- [Excessief lenen], with € 700.000 in 2023 and € 500.000 after it: debts of 800.000, 850.000 and
@@ -343,8 +364,8 @@ theorem belastingkorting_voor_verlies_van_2024 :
     belastingkortingVerlies p2026 20000 = 4900 ∧ laatsteJaarBelastingkorting 2026 2024 = 2033 := by
   decide +kernel
 
--- [Belastingkorting]: a loss of 2025, converted in 2027: «tot uiterlijk 2034 (2025 + 9 jaar)». The
--- page's € 4.700 uses the 23,5% of 2027.
+-- [Belastingkorting] and [FI 2027] par. 14.6.1: a loss of € 20.000 of 2025, converted in 2027: «een
+-- belastingkorting van € 4.700 (23,5% van € 20.000)», «tot uiterlijk 2034 (2025 + 9 jaar)».
 example : laatsteJaarBelastingkorting 2027 2025 = 2034 ∧
     belastingkortingVerlies p2027 20000 = 4700 := by decide +kernel
 

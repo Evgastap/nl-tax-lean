@@ -1,7 +1,7 @@
 import NlTax.Basic
 
 /-!
-# The own home: Wet IB 2001 afdeling 3.6 and 3.6a (tax year 2026)
+# The own home: Wet IB 2001 afdeling 3.6 and 3.6a
 
 What an own home adds to or takes from box 1 income, and which part of the mortgage counts as
 eigenwoningschuld (the home debt whose interest is deductible).
@@ -42,9 +42,10 @@ Open legal questions (the model's choice in brackets):
 * whether the 2,35% row of art. 3.112 breaches the ECHR (the statute is followed). Cases were before
   the Hoge Raad in December 2026 (conclusions ECLI:NL:PHR:2026:1157 and 1158).
 
-The text in force from 21 February 2026 is the same for every article used here, so one set of
-figures covers all of 2026. Theorems are in `NlTax.Theorems.EigenWoning` and
-`NlTax.Theorems.Eigenwoningschuld`.
+Quotes and amounts in the docstrings are those of 2026, unless another year is named. The text in
+force from 21 February 2026 is the same for every article used here, so one set of figures covers
+all of 2026. For 2027 only the amounts of `p2027` change. Theorems are in
+`NlTax.Theorems.EigenWoning` and `NlTax.Theorems.Eigenwoningschuld`.
 -/
 
 namespace NlTax.EigenWoning
@@ -63,7 +64,8 @@ structure Parameters where
   forfaitGrens3 : Euro
   /-- Art. 3.112 lid 1: last home value of the 0,25% row (€ 75.000). -/
   forfaitGrens4 : Euro
-  /-- Art. 3.112 lid 1: last home value of the 0,35% row, start of the top row (€ 1.350.000). -/
+  /-- Art. 3.112 lid 1: last home value of the 0,35% row, start of the top row (2026: € 1.350.000).
+  -/
   forfaitGrens5 : Euro
   /-- Art. 3.112 lid 1: percentage of the second row (0,10%). -/
   forfaitPct1 : ℚ
@@ -73,28 +75,28 @@ structure Parameters where
   forfaitPct3 : ℚ
   /-- Art. 3.112 lid 1: percentage of the fifth row (0,35%). -/
   forfaitPct4 : ℚ
-  /-- Art. 3.112 lid 1, top row: the fixed amount (€ 4.725). -/
+  /-- Art. 3.112 lid 1, top row: the fixed amount (2026: € 4.725). -/
   forfaitVastBedrag : Euro
   /-- Art. 3.112 lid 1, top row: percentage of the value above `forfaitGrens5` (2,35%). -/
   forfaitPctBoven : ℚ
   /-- Art. 3.112 lid 5: percentage during temporary absence (0,55%). -/
   uitzendingPct : ℚ
-  /-- Art. 3.112 lid 5, second sentence: threshold (€ 1.350.000, printed again in lid 5). -/
+  /-- Art. 3.112 lid 5, second sentence: threshold (2026: € 1.350.000, printed again in lid 5). -/
   uitzendingGrens : Euro
-  /-- Art. 3.112 lid 5, second sentence: fixed amount (€ 7.425). -/
+  /-- Art. 3.112 lid 5, second sentence: fixed amount (2026: € 7.425). -/
   uitzendingVastBedrag : Euro
   /-- Art. 3.112 lid 5, second sentence: percentage of the value above the threshold (2,35%). -/
   uitzendingPctBoven : ℚ
   /-- Art. 3.113: share of the letting income that is taxed (70 percent). -/
   tijdelijkeVerhuurPct : ℚ
-  /-- Art. 3.114 lid 1: room rent up to this amount a year is exempt (€ 6.633). -/
+  /-- Art. 3.114 lid 1: room rent up to this amount a year is exempt (2026: € 6.633). -/
   kamerverhuurGrens : Euro
   /-- Art. 3.120 lid 5: the closing commission is deductible at once up to this share of the debts
   (1,5%). -/
   afsluitprovisiePct : ℚ
   /-- Art. 3.120 lid 5: and up to this amount in total (€ 3630). -/
   afsluitprovisieMax : Euro
-  /-- Art. 3.123a lid 2: the Hillen percentage (71,867%). -/
+  /-- Art. 3.123a lid 2: the Hillen percentage (2026: 71,867%). -/
   hillenPct : ℚ
 
 attribute [artikel "Wet IB 2001" "3.112 lid 1"] Parameters.forfaitGrens1 Parameters.forfaitGrens2
@@ -279,8 +281,8 @@ ingevolge artikel 3.112 als voordelen uit eigen woning in aanmerking te nemen be
 def tijdelijkeVerhuur (p : Parameters) (verhuurvoordelen : Euro) : Euro :=
   p.tijdelijkeVerhuurPct * verhuurvoordelen
 
-/-- The amount test for renting out a room in your own home: rent up to € 6.633 a year can be exempt
-(art. 3.114 lid 1).
+/-- The amount test for renting out a room in your own home: rent up to € 6.633 a year (2027: €
+6.927) can be exempt (art. 3.114 lid 1).
 
 «Indien de opbrengsten uit het […] ter beschikking stellen van […] woonruimte […] niet meer bedragen
 dan € 6.633 per jaar, wordt die woonruimte aangemerkt als onderdeel van de eigen woning en worden de
@@ -404,7 +406,7 @@ def aftrekbareKostenMedeEigenaar
 /-! ## The deduction for no or a small home debt ("Hillen"): art. 3.123a -/
 
 /-- The Hillen deduction: when the benefit of the home is more than its costs, 71,867% of the
-difference is not taxed in 2026 (art. 3.123a lid 1 and 2).
+difference is not taxed in 2026, and 67,067% in 2027 (art. 3.123a lid 1 and 2).
 
 Lid 1: «Indien de voordelen uit eigen woning, bedoeld in artikel 3.112, meer bedragen dan de op
 deze voordelen drukkende aftrekbare kosten, komt de belastingplichtige in aanmerking voor de aftrek

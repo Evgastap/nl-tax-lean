@@ -6,7 +6,8 @@ import NlTax.Box3.WerkelijkRendement
 The law is not in force (see `NlTax.Box3.WerkelijkRendement`). Every test is checked by the kernel.
 
 The examples in the explanation of the bill use its flat 36%, so they run with `pMvT`. The adopted
-rate came later (Belastingplan 2027); figures with `pAangenomen` next to them are own computations.
+rate came later (Stb. 2026, 484, art. LXIA); figures with `pAangenomen` next to them are own
+computations.
 
 In this file
 1. Examples 1 to 4 of the explanation: shares, a let property, a bank account, a sale below value
@@ -20,7 +21,7 @@ In this file
 Sources (accessed 19 December 2026)
 * [MvT] Memorie van toelichting Wet werkelijk rendement box 3, Kamerstuk 36 748, nr. 3.
 * [Nota 6] Nota naar aanleiding van het verslag, Kamerstuk 36 748, nr. 6.
-* [Wetsvoorstel] Gewijzigd voorstel van wet, Kamerstuk 36 748, A (12 February 2026).
+* [Wet] Wet werkelijk rendement box 3, Stb. 2026, 488.
 * [Novelle] Memorie van toelichting Novelle uitbreiding vermogenswinstbelasting box 3, Kamerstuk
   37 053, nr. 3.
 * [Nota 37 053 D] Nota naar aanleiding van het verslag, Kamerstuk 37 053, D.
@@ -375,15 +376,15 @@ theorem tabel_letterlijk_negatief :
 Only the cash exemption has an official example with figures, on the same words in the law in force.
 The other tests check the rules as the explanation states them, for all inputs. -/
 
-/-- [Wetsvoorstel] prints «€ 661» and, for partners, «€ 1.322» in art. 5.56 onderdeel d. [Nota 6]
+/-- [Wet] prints «€ 661» and, for partners, «€ 1.322» in art. 5.56 onderdeel d. [Nota 6]
 calls this the amount for 2025: «De vrijstelling geldt tot een bedrag van € 661 (bedrag 2025).» -/
 theorem contantGeld_wetsvoorstel :
     contantGeldBedragenWetsvoorstel.bedrag = 661 ∧
       contantGeldBedragenWetsvoorstel.bedragPartners = 1322 := by decide +kernel
 
 /-- The cash amounts of the law in force on 1 January 2026 (Wet IB 2001 art. 5.10 d): «€ 672» and,
-for partners, «€ 1.344». Art. VI lid 2 a puts the amounts of that article in place of those of the
-bill at the start. -/
+for partners, «€ 1.344». Art. VI lid 2 a puts the amounts of that article in place of the printed
+ones at the start. -/
 theorem contantGeld_artVI_2026 :
     contantGeldBedragenArtVI2026.bedrag = 672 ∧ contantGeldBedragenArtVI2026.bedragPartners = 1344 ∧
       contantGeldDrempel contantGeldBedragenArtVI2026 false = 672 ∧
@@ -399,9 +400,9 @@ theorem fisin2026_contantGeld :
       contantGeldBezitting contantGeldBedragenArtVI2026 false 300 = 0 ∧
       (156 : Euro) + 328 + 0 = 484 := by decide +kernel
 
-/-- [FI 2027] 13.3.8.1, the same family with the amounts it prints for 2027: «In totaal telt dus
-€ 451 mee bij uw bezittingen in box 3 (€ 1.500 - € 1.366 = € 134 voor u en uw fiscale partner en
-€ 1000 - € 683 = € 317 voor uw kind).» -/
+/-- [FI 2027] 13.3.8.1, the same family with the amounts of 2027 (Stcrt. 2026, 43889, art. I
+onderdeel X): «In totaal telt dus € 451 mee bij uw bezittingen in box 3 (€ 1.500 - € 1.366 = € 134
+voor u en uw fiscale partner en € 1000 - € 683 = € 317 voor uw kind).» -/
 theorem fisin2027_contantGeld :
     contantGeldBezitting ⟨683, 1366⟩ true 1500 = 134 ∧
       contantGeldBezitting ⟨683, 1366⟩ false 1000 = 317 ∧

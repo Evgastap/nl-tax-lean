@@ -9,7 +9,7 @@ import Mathlib.Topology.Instances.Rat
 
 Results about `NlTax.Box3` (Wet IB 2001 art. 2.13, 2.17, 5.1 to 5.5, 5.20, 5.25 to 5.28; UB IB 2001
 art. 17a). The 2026 results are stated for both sets of figures: `p2026Wettekst` (1,37% on bank
-balances, the statute text) and `p2026Voorlopig` (1,28%, the Belastingdienst's provisional figure).
+balances, the statute text) and `p2026Voorlopig` (1,28%, the figure for provisional assessments).
 General results take any `Parameters` with the sign conditions they need, which both sets meet.
 Wealth is written `⟨bank, other assets, debts⟩`, after exemptions and valuation.
 

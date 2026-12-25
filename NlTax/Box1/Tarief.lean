@@ -12,9 +12,10 @@ In this file
 
 Every amount is exact. The only rounding is the one the law orders: Regeling Wfsv art. 2.6
 rounds the blended premium percentage down to hundredths of a percent. Kolom III holds whole
-euros below the exact tax at each boundary, so the tax drops a little at 38.883 and 78.426 (and
-at 41.123 under art. 2.10a) in 2026: a sum of brackets is not the statute. Tests that reproduce
-rounded official figures use the practice helpers of `NlTax.Basic`.
+euros below the exact tax at each boundary, so the tax drops a little there: in 2026 at 38.883 and
+78.426 (and at 41.123 under art. 2.10a), in 2027 at 39.337 and 80.819 (and at 41.763). A sum of
+brackets is not the statute. Tests that reproduce rounded official figures use the practice helpers
+of `NlTax.Basic`.
 
 Model choices (each repeated in the docstring where it applies)
 1. A belastbaar inkomen of nil or less gives nil tax under the table.

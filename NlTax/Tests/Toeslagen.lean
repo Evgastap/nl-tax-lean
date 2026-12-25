@@ -1,14 +1,12 @@
-import NlTax.Toeslagen.Zorgtoeslag
-import NlTax.Toeslagen.KindgebondenBudget
-import NlTax.Toeslagen.Huurtoeslag
-import NlTax.Toeslagen.Kinderopvangtoeslag
+import NlTax.Toeslagen
 
 /-!
 # Tests: the four toeslagen against official examples
 
 Every test is checked by the Lean kernel (`decide +kernel`). Each test runs the whole household
 model (months, rounding, € 24 minimum, wealth test) unless it says otherwise. A test marked "own
-arithmetic" is our own example where we found no official one.
+arithmetic" is our own example where we found no official one. Each part has the examples of 2026
+first and then those of 2027.
 
 The law awards a toeslag per year and rounds it once (Awir art. 14 lid 4). The official sheets also
 print an amount per month, rounded down to whole euros; that is how the advance is paid, not law.
@@ -21,16 +19,21 @@ In this file
 3. Kindgebonden budget and kinderbijslag
 4. Huurtoeslag
 5. Kinderopvangtoeslag
+6. Whole households in 2027, against the calculator of Dienst Toeslagen
 
 Sources (Dienst Toeslagen unless another publisher is named; web pages read in December 2026)
 * [Z] Berekening zorgtoeslag 2026, TG 082 - 1Z61FD, January 2026,
   https://download.belastingdienst.nl/toeslagen/docs/berekening_zorgtoeslag_tg0821z61fd.pdf
-* [T] Hoeveel zorgtoeslag krijg ik?, table 2026,
+* [T] Hoeveel zorgtoeslag krijg ik?, tables 2026 and 2027,
   https://www.belastingdienst.nl/wps/wcm/connect/nl/zorgtoeslag/content/hoeveel-zorgtoeslag
+* [ZI] Hoeveel inkomen mag ik hebben voor zorgtoeslag? (2027),
+  www.belastingdienst.nl/wps/wcm/connect/nl/zorgtoeslag/content/maximaal-inkomen-voor-zorgtoeslag
 * [P] Vanaf welk moment zijn wij toeslagpartners? (web page)
 * [A] Als je 18 jaar wordt, kun je zorgtoeslag krijgen (web page)
 * [K] Berekening kindgebonden budget 2026, TG 081 - 1Z61FD, January 2026,
  https://download.belastingdienst.nl/toeslagen/docs/berekening_kindgebonden_budget_tg0811z61fd.pdf
+* [SZW] Rijksoverheid, SZW: wat verandert er op 1 januari 2027?, 16 December 2026,
+  https://www.rijksoverheid.nl/actueel/nieuws/2026/12/16/szw-wat-verandert-er-op-1-januari-2027
 * [H23] Handboek Toeslagen, hoofdstuk 23 Kindgebonden budget,
   https://handboek.toeslagen.nl/htsn/23-kindgebonden-budget-kindgebonden-budget/
 * [HB] Berekening huurtoeslag 2026, TG 083 - 1Z62FD,
@@ -39,13 +42,19 @@ Sources (Dienst Toeslagen unless another publisher is named; web pages read in D
   https://www.rijksoverheid.nl/onderwerpen/huurtoeslag/werking-en-berekening-huurtoeslag
 * [BV] Belastingdienst, Maximaal vermogen huurtoeslag,
  https://www.belastingdienst.nl/wps/wcm/connect/nl/huurtoeslag/content/maximaal-vermogen-huurtoeslag
+* [VHV] Volkshuisvesting Nederland, Werking en berekening huurtoeslag (2027),
+ https://www.volkshuisvestingnederland.nl/onderwerpen/huurtoeslag/werking-en-berekening-huurtoeslag
+* [KI] Belastingdienst, Mijn kind woont thuis en verdient geld. Heeft dat gevolgen voor mijn
+  huurtoeslag? (2027)
 * [BM] Belastingdienst, Wie telt als medebewoner?,
   https://www.belastingdienst.nl/wps/wcm/connect/nl/huurtoeslag/content/wie-telt-als-medebewoner
 * [KB] Berekening kinderopvangtoeslag 2026, TG 080 - 1Z61FD, January 2026,
   https://download.belastingdienst.nl/toeslagen/docs/berekening_kinderopvangtoeslag_tg0801z61fd.pdf
-* [NvT] Nota van toelichting, Staatsblad 2026, 391, table 3 (indicative amounts for 2026)
+* [NvT] Nota van toelichting, Staatsblad 2026, 391, table 3 (indicative amounts for 2026 and 2027)
 * [H22] Handboek Toeslagen, hoofdstuk 22 Kinderopvangtoeslag,
   https://handboek.toeslagen.nl/htsn/22-kinderopvangtoeslag-kinderopvangtoeslag/
+* [PB] Proefberekening toeslagen, the calculator of Dienst Toeslagen, fetched 24 December 2026,
+  www.belastingdienst.nl/wps/wcm/connect/nl/toeslagen/content/hulpmiddel-proefberekening-toeslagen
 
 Not reproduced, with the reason
 * [Z] voorbeeld 3 (Jan and Kathleen in Belgium, € 1.092,48): people insured abroad (Wzt art. 4a,
@@ -54,10 +63,8 @@ Not reproduced, with the reason
   are not in the model. The exact figure is 0,9 × 4.638,716 = 4.174,8444.
 * [H22] € 8.550 (90% of € 9.500 paid out of € 10.000 billed): 90% is not a rate of 2026, and the
   model takes only the costs paid (Wko art. 1.5 lid 1).
-* Belastingdienst, "Mijn kind woont thuis en verdient geld", voorbeeld 2, uses the exempt amount of
-  2027 (€ 6.380). The same rule with the amount of 2026 is checked as own arithmetic.
-* [BV] uses the wealth limits of 2027. The outcomes are the same with the limits of 2026, which are
-  checked.
+* The calculation sheets of 2027 ([Z], [K], [HB] and [KB] for 2027) were not out on 24 December
+  2026. Their situations of 2026 are run with the figures of 2027, most of them against [PB].
 * We found no official example with numbers for a partner during part of the year (zorgtoeslag),
   the 18th birthday, a partner under 18, the higher amount from 16 or the wealth limits; those are
   own arithmetic.
@@ -81,6 +88,26 @@ example : ingangsmaand 5 14 = 6 ∧ ingangsmaand 11 1 = 11 := by decide
 
 -- Own arithmetic: the € 24 minimum after rounding. 23,49 gives nothing, 23,50 gives 24.
 example : tegemoetkoming 23.49 = 0 ∧ tegemoetkoming 23.5 = 24 ∧ tegemoetkoming 1550.5 = 1551 := by
+  decide +kernel
+
+-- 2027: the law gives a drempelinkomen of € 30.909,60 (`Awir.drempelinkomen2027_verschil`), Dienst
+-- Toeslagen uses € 30.910. [SZW]: «Het kindgebonden budget gaat iets omhoog voor alleenstaande
+-- ouders met een inkomen tot € 30.910. Ook krijgen stellen met een inkomen tot € 40.560 iets meer.»
+-- With € 30.909,60 the official figures of the zorgtoeslag do not come out: the end income of a
+-- single person would be € 43.016 instead of € 43.017, and the month table would show 205, 119 and
+-- 33 for partners with € 36.500, € 44.000 and € 51.500 instead of 206, 120 and 34.
+example :
+    let volgensWet : Zorgtoeslag.Parameters := { Zorgtoeslag.p2027 with
+      drempelinkomen := drempelinkomenVolgensWet minimumloonPerMaandJanuari2027 }
+    Zorgtoeslag.p2027.drempelinkomen = 30910 ∧
+      KindgebondenBudget.p2027.drempelinkomen
+        + KindgebondenBudget.p2027.verhogingDrempelPartners = 40560 ∧
+      volgensWet.drempelinkomen = 30909.60 ∧
+      Zorgtoeslag.zorgtoeslagAlleenstaande volgensWet 43016 = 24 ∧
+      Zorgtoeslag.zorgtoeslagAlleenstaande volgensWet 43017 = 0 ∧
+      ([36500, 44000, 51500] : List Euro).map (fun x =>
+        heleEuroOmlaag ((Zorgtoeslag.zorgtoeslagPartners volgensWet x : ℚ) / 12))
+        = [205, 119, 33] := by
   decide +kernel
 
 end Awir
@@ -205,6 +232,60 @@ example :
                                  rendementsgrondslag := 146011, rendementsgrondslagPartner := 1 }
     zorgtoeslag p2026 h {} = 2845 := by decide +kernel
 
+/-! ### 2027 -/
+
+-- [ZI]: «U kunt in 2027 zorgtoeslag krijgen als uw jaarinkomen niet boven de grens van € 43.017
+-- uitkomt.» and «Dan mag het inkomen van u allebei samen niet meer dan € 54.290 zijn.» Exact
+-- amounts 23,5138 and 23,6183 at the limits, both awarded as 24. The maximum is € 1.689 single and
+-- € 3.241 with a partner, up to € 30.910. [PB] tests the zorgtoeslag against € 24 before rounding,
+-- so against [ZI] it pays nothing from € 43.014 to € 43.017 and from € 54.288 to € 54.290. For the
+-- other three toeslagen it rounds first, as the model does for all four.
+example : zorgtoeslag p2027 (alleenstaande 30910) {} = 1689 ∧
+    zorgtoeslag p2027 (partners 20000 10910) {} = 3241 ∧
+    zorgtoeslag p2027 (alleenstaande 43017) {} = 24 ∧
+    zorgtoeslag p2027 (alleenstaande 43018) {} = 0 ∧
+    zorgtoeslag p2027 (partners 40000 14290) {} = 24 ∧
+    zorgtoeslag p2027 (partners 40000 14291) {} = 0 := by decide +kernel
+
+/-- [T] «Tabel zorgtoeslag per maand 2027»: all 26 rows without a partner and all 48 with one
+(«Toetsingsinkomen tot», «Bedrag per maand»), and the last row of each («U krijgt geen
+zorgtoeslag»). Each month figure is the award of the year / 12, rounded down. The exact amount / 12
+rounded down, as [PB] shows it, is € 1 lower for partners with 36.500, 44.000 and 51.500. -/
+theorem maandtabel_zorgtoeslag_2027 :
+    (∀ r ∈ ([(30500, 140), (31000, 139), (31500, 134), (32000, 128), (32500, 122), (33000, 116),
+        (33500, 111), (34000, 105), (34500, 99), (35000, 93), (35500, 88), (36000, 82),
+        (36500, 76), (37000, 70), (37500, 65), (38000, 59), (38500, 53), (39000, 48), (39500, 42),
+        (40000, 36), (40500, 30), (41000, 25), (41500, 19), (42000, 13), (42500, 7), (43000, 2),
+        (43500, 0)] : List (ℚ × ℤ)),
+      heleEuroOmlaag ((zorgtoeslag p2027 (alleenstaande r.1) {} : ℚ) / 12) = r.2) ∧
+    ∀ r ∈ ([(30500, 270), (31000, 269), (31500, 263), (32000, 257), (32500, 251), (33000, 246),
+        (33500, 240), (34000, 234), (34500, 228), (35000, 223), (35500, 217), (36000, 211),
+        (36500, 206), (37000, 200), (37500, 194), (38000, 188), (38500, 183), (39000, 177),
+        (39500, 171), (40000, 165), (40500, 160), (41000, 154), (41500, 148), (42000, 142),
+        (42500, 137), (43000, 131), (43500, 125), (44000, 120), (44500, 114), (45000, 108),
+        (45500, 102), (46000, 97), (46500, 91), (47000, 85), (47500, 79), (48000, 74), (48500, 68),
+        (49000, 62), (49500, 56), (50000, 51), (50500, 45), (51000, 39), (51500, 34), (52000, 28),
+        (52500, 22), (53000, 16), (53500, 11), (54000, 5), (54500, 0)] : List (ℚ × ℤ)),
+      heleEuroOmlaag ((zorgtoeslag p2027 (partners r.1 0) {} : ℚ) / 12) = r.2 := by
+  decide +kernel
+
+-- The situations of [Z] with the figures of 2027, own arithmetic: single with 19.000, the maximum;
+-- Rik (7.000) and Marit (26.200), who is not verzekerde: half of 3.240,7063 − 13,76% × 2.290, so
+-- 1.462,80115 and an award of 1.463.
+example : zorgtoeslag p2027 (alleenstaande 19000) {} = 1689 ∧
+    Awir.jaarbedrag (bedragInMaand p2027 (partners 7000 26200) { partner := fun _ => false })
+      = 1462.80115 ∧
+    zorgtoeslag p2027 (partners 7000 26200) { partner := fun _ => false } = 1463 := by
+  decide +kernel
+
+-- Own arithmetic: the wealth limits of 2027 are lower than those of 2026. One euro over € 119.122
+-- (single) or € 158.748 (joint) costs the whole year.
+example : zorgtoeslag p2027 (alleenstaande 20000 119122) {} = 1689 ∧
+    zorgtoeslag p2027 (alleenstaande 20000 119123) {} = 0 ∧
+    zorgtoeslag p2026 (alleenstaande 20000 119123) {} = 1550 ∧
+    zorgtoeslag p2027 (partners 10000 10000 158748 0) {} = 3241 ∧
+    zorgtoeslag p2027 (partners 10000 10000 79375 79374) {} = 0 := by decide +kernel
+
 end Zorgtoeslag
 
 /-! ## 3. Kindgebonden budget and kinderbijslag -/
@@ -323,6 +404,54 @@ example : kinderbijslag2026 3 3 3 3 = 1186.94 ∧ kinderbijslag2026 8 8 8 8 = 14
     kinderbijslag2026 14 14 14 14 = 1695.64 ∧ kinderbijslag2026 5 6 6 6 = 1378.07 := by
   decide +kernel
 
+/-! ### 2027 -/
+
+-- [PB] holds the highest amount for one to eight children: 2.716, 5.432, 8.148 and so on, plus
+-- 3.505 without a partner. It is paid up to € 30.910 (single) and € 40.560 (partners, joint
+-- income), the thresholds of [SZW].
+example : ∀ r ∈ ([(1, 2716), (2, 5432), (3, 8148), (4, 10864), (5, 13580), (6, 16296), (7, 19012),
+      (8, 21728)] : List (ℕ × ℚ)),
+    kindgebondenBudgetJaarbedrag p2027 true r.1 0 0 40560 = r.2 ∧
+      kindgebondenBudgetJaarbedrag p2027 false r.1 0 0 30910 = r.2 + 3505 := by
+  decide +kernel
+
+-- The situations of [K] with the figures of 2027. [PB] gives the same awards.
+-- 1: joint 45.000, children of 4 and 8: 5.432 − 8,05% × 4.440 = 5.074,58.
+-- 2: joint 45.000, children of 16 and 13: 743 + 990 more, 6.807,58.
+-- 3: single parent, 31.500, one child of 8: 6.221 − 8,05% × 590 = 6.173,505.
+example :
+    let paar : Awir.Huishouden := { toetsingsinkomen := 20000, toetsingsinkomenPartner := 25000,
+                                    partnerInMaand := fun _ => true }
+    kindgebondenBudget p2027 paar [{ geboortejaar := 2022, geboortemaand := 6 },
+        { geboortejaar := 2018, geboortemaand := 6 }] = 5075 ∧
+      kindgebondenBudget p2027 paar [{ geboortejaar := 2010, geboortemaand := 6 },
+        { geboortejaar := 2013, geboortemaand := 6 }] = 6808 ∧
+      kindgebondenBudget p2027 { toetsingsinkomen := 31500 }
+        [{ geboortejaar := 2018, geboortemaand := 6 }] = 6174 := by
+  decide +kernel
+
+-- The last income with an award in 2027, as (partner, children, of whom 12 to 15, of whom 16 or 17,
+-- income). At that income the award is € 24 and one euro later nothing. [PB] gives 24 and 23, and
+-- does not pay the 23. The rows with one child under 12 are also `eindinkomen_..._2027`.
+example : ∀ r ∈ ([(false, 1, 0, 0, 107897), (false, 1, 1, 0, 117127), (false, 1, 0, 1, 120195),
+      (false, 2, 0, 0, 141636), (true, 1, 0, 0, 74007), (true, 1, 0, 1, 86305),
+      (true, 2, 0, 0, 107746), (true, 2, 1, 1, 129274), (true, 3, 0, 0, 141485)] :
+      List (Bool × ℕ × ℕ × ℕ × ℚ)),
+    Awir.tegemoetkoming
+        (kindgebondenBudgetJaarbedrag p2027 r.1 r.2.1 r.2.2.1 r.2.2.2.1 r.2.2.2.2) = 24 ∧
+      Awir.tegemoetkoming
+        (kindgebondenBudgetJaarbedrag p2027 r.1 r.2.1 r.2.2.1 r.2.2.2.1 (r.2.2.2.2 + 1)) = 0 := by
+  decide +kernel
+
+-- Own arithmetic ([PB] has no input for a partner during part of the year): the example of [H23]
+-- par. 1.10 in 2027. Parent with 20.000, single from January to April, from May a partner with
+-- 15.000, one child under 12: 4/12 × 6.221 + 8/12 × 2.716 = 3.884,3333, award 3.884.
+example :
+    let h : Awir.Huishouden := { toetsingsinkomen := 20000, toetsingsinkomenPartner := 15000,
+                                 partnerInMaand := vanafMaand 5 }
+    kindgebondenBudget p2027 h [{ geboortejaar := 2021, geboortemaand := 1 }] = 3884 := by
+  decide +kernel
+
 end KindgebondenBudget
 
 /-! ## 4. Huurtoeslag -/
@@ -409,6 +538,59 @@ example :
                         jongeren := fun m => !vanafMaand (Awir.ingangsmaand 7 1) m }
     (Awir.maanden.map (bedragInMaand p2026 (huurderAlleen 15000) w)).sum = 4335.18 ∧
       huurtoeslag p2026 (huurderAlleen 15000) w = 4335 := by
+  decide +kernel
+
+/-! ### 2027 -/
+
+-- [VHV]: «Deel tot de basishuur: €212,70 voor alleenstaanden of €210,89 voor
+-- meerpersoonshuishoudens.»
+example : basishuur p2027 1 = 212.70 ∧ basishuur p2027 2 = 210.89 ∧ basishuur p2027 4 = 210.89 := by
+  decide +kernel
+
+-- [KI] voorbeeld 2: «tellen wij € 12.000 - € 6.380 = € 5.620 aan inkomen van uw kind mee.»
+-- Voorbeeld 1: a child with € 4.000 does not count.
+example : Awir.inkomenMedebewoner Awir.p2027 true 12000 = 5620 ∧
+    Awir.inkomenMedebewoner Awir.p2027 true 4000 = 0 := by decide +kernel
+
+/-- [BV] all five examples for 2027, with a limit of € 39.480 for one person and € 78.960 for
+partners. € 35.000 and a partner with € 20.000: a right. € 10.000 and a mother living in with
+€ 45.000: none. € 30.000 and a child of 17 with € 10.000, which counts with the parent: none.
+€ 10.000 and a child of 27 with € 40.000: none. € 20.000 and someone with € 40.000 who moves in in
+March, so not a medebewoner all year: a right. The rent and the income are ours. -/
+theorem bv_vermogen_2027 :
+    let recht (h : Awir.Huishouden) (w : Woning) : Bool := decide (0 < huurtoeslag p2027 h w)
+    recht { toetsingsinkomen := 20000, partnerInMaand := fun _ => true,
+            rendementsgrondslag := 35000, rendementsgrondslagPartner := 20000 }
+          (woning 700) = true ∧
+      recht { toetsingsinkomen := 20000, rendementsgrondslag := 10000,
+              rendementsgrondslagMedebewoners := [45000] } (woning 700 1) = false ∧
+      recht (huurderAlleen 20000 (30000 + 10000)) (woning 700 1) = false ∧
+      recht { toetsingsinkomen := 20000, rendementsgrondslag := 10000,
+              rendementsgrondslagMedebewoners := [40000] } (woning 700 1) = false ∧
+      recht (huurderAlleen 20000 20000)
+        { rekenhuur := fun _ => 700,
+          aantalMedebewoners := fun m => if vanafMaand 3 m then 1 else 0 } = true := by
+  decide +kernel
+
+-- The highest awards of 2027, at a rent of € 959,71 or more and an income up to € 24.150 (alone) or
+-- € 32.475: 6.447 for one person, 6.468 for two and 6.627 for three or more. [PB] gives the same.
+-- For a young household (own arithmetic) 12 × 304,44 and 12 × 306,25.
+example : huurtoeslagHeleJaar p2027 1 false 959.71 24150 = 6447 ∧
+    huurtoeslagHeleJaar p2027 2 false 959.71 32475 = 6468 ∧
+    huurtoeslagHeleJaar p2027 3 false 959.71 32475 = 6627 ∧
+    huurtoeslagHeleJaar p2027 3 false 1200 32475 = 6627 ∧
+    huurtoeslagHeleJaar p2027 1 true 959.71 24150 = 3653 ∧
+    huurtoeslagHeleJaar p2027 2 true 959.71 32475 = 3675 := by decide +kernel
+
+-- The situations of [HB] with the figures of 2027: Sem 304,44 a month (own arithmetic), Demi and
+-- Sophie 552,288 − 27,9583 and Marina 429,799 − 109,125 ([PB] gives the same two awards).
+example :
+    let demiEnSophie : Awir.Huishouden :=
+      { toetsingsinkomen := 26000, toetsingsinkomenPartner := 8000,
+        partnerInMaand := fun _ => true }
+    huurtoeslag p2027 (huurderAlleen 22000) (woning 600 0 true) = 3653 ∧
+      huurtoeslag p2027 demiEnSophie (woning 1200 1) = 6292 ∧
+      huurtoeslag p2027 (huurderAlleen 29000) (woning 710) = 3848 := by
   decide +kernel
 
 end Huurtoeslag
@@ -534,6 +716,171 @@ example :
       percentageEersteKind p2026 1000000 = 36.5 ∧ percentageVolgendKind p2026 1000000 = 68.2 := by
   decide +kernel
 
+/-! ### 2027 -/
+
+/-- [NvT] table 3, column 2027: the same two children at an expected median price of € 11,91 (capped
+to 11,60). «KOT per jaar» € 25.479 (low and 1 × modal income), € 23.197 (2 × modal) and € 17.928
+(the higher income). The table prints neither the hours (1.144 a year per child, as in 2026) nor the
+incomes: only the rows from € 95.494 and from € 155.301 give the last two amounts, and € 97.000 and
+€ 157.000 lie in them. The «Eigen bijdrage» does not come out, because the printed cost of € 27.256
+is not 2.288 × 11,91 = 27.250,08. The toeslag does, because it stops at the capped price. -/
+theorem nvt_indicatieve_bedragen_2027 :
+    let g : Gezin := { kinderen := [kind .dagopvang (1144 / 12) 11.91,
+                                     kind .dagopvang (1144 / 12) 11.91] }
+    kinderopvangtoeslag p2027 { toetsingsinkomen := 40000 } g = 25479 ∧
+      kinderopvangtoeslag p2027 { toetsingsinkomen := 97000 } g = 23197 ∧
+      kinderopvangtoeslag p2027 { toetsingsinkomen := 157000 } g = 17928 := by
+  decide +kernel
+
+-- The situations of [KB] with the figures of 2027. [PB] gives the same awards (in 3 it got the 230
+-- hours that count, not 240). 1: 96% of € 1.281 a month. 2: 67,8% of 87 × 11,60 and 90,1% of
+-- 65 × 10,10. 3: 96% of 230 × 8,25. 4: 96% of 108 × 8,77.
+example :
+    kinderopvangtoeslag p2027 (ouders 40000 20000)
+        { kinderen := [kind .dagopvang 122 10.50] } = 14757 ∧
+      kinderopvangtoeslag p2027 (ouders 100000 20000)
+        { kinderen := [kind .dagopvang 87 12.45, kind .buitenschoolseOpvang 65 10.10] } = 15309 ∧
+      kinderopvangtoeslag p2027 { toetsingsinkomen := 40000 }
+        { kinderen := [kind .gastouderopvang 240 8.25] } = 21859 ∧
+      kinderopvangtoeslag p2027 (ouders 35000 15000)
+        { kinderen := [kind .gastouderopvang 108 9.52] } = 10911 := by
+  decide +kernel
+
+/-- For parents with an income from € 171.406 to € 179.458 the law of 2027 contradicts itself: the
+table (Besluit bijlage I) pays 41,6% or 39,6% for the first child, art. 8 lid 3 pays 39,1%. Stb.
+2026, 308 put the € 171.406 in lid 3 for its own table. Stb. 2026, 391 replaced the table and the
+percentage and left the amount, although its explanation says «De inkomensgrens wordt met ingang van
+2027 veranderd in € 179.458.» The model and [PB] follow the table. Read to the letter, lid 3 would
+cost a parent with one child up to € 800,40 a year in the first of the two rows and up to € 160,08
+in the second. -/
+theorem artikel_8_lid_3_tegen_de_tabel :
+    let letterlijk : Parameters := { p2027 with inkomenVasteVoet := 171406 }
+    let g : Gezin := { kinderen := [kind .dagopvang 230 11.60] }
+    percentageEersteKind p2027 171406 = 41.6 ∧ percentageEersteKind p2027 175431 = 39.6 ∧
+      percentageEersteKind letterlijk 171406 = 39.1 ∧
+      percentageEersteKind letterlijk 175431 = 39.1 ∧
+      somMaandbedragen p2027 { toetsingsinkomen := 171406 } g
+        - somMaandbedragen letterlijk { toetsingsinkomen := 171406 } g = 800.40 ∧
+      somMaandbedragen p2027 { toetsingsinkomen := 175431 } g
+        - somMaandbedragen letterlijk { toetsingsinkomen := 175431 } g = 160.08 := by
+  decide +kernel
+
 end Kinderopvangtoeslag
+
+/-! ## 6. Whole households in 2027
+
+Made-up households. The reference is [PB], the official calculator of Dienst Toeslagen, fetched on
+24 December 2026: its script was run on the same input. It shows the amounts per month, rounded down
+(`perMaand2027`), and computes the amounts of the year as well (`perJaar2027`). It takes the
+toetsingsinkomen as input and does not cover the income tax, so these tests say nothing about the
+tax in `besteedbaar`. The order is zorgtoeslag, kindgebonden budget, huurtoeslag,
+kinderopvangtoeslag. Adults are between 21 and the AOW age, every child is under 12, and nothing
+changes during the year. -/
+
+section Proefberekening
+
+/-- The four toeslagen of 2027 for the year, before rounding. -/
+@[modelkeuze "testhulp: de vier toeslagen van 2027"]
+def bedragen2027 (h : Werknemershuishouden) (x : Euro) : List Euro :=
+  [zorgtoeslagVoorAfronding h x regels2027, kindgebondenBudgetVoorAfronding h x regels2027,
+    huurtoeslagVoorAfronding h x regels2027, kinderopvangtoeslagVoorAfronding h x regels2027]
+
+/-- The amounts per month as the calculator shows them: rounded down to whole euros. -/
+@[modelkeuze "testhulp: bedrag per maand, naar beneden afgerond (weergave, geen wet)"]
+def perMaand2027 (h : Werknemershuishouden) (x : Euro) : List ℤ :=
+  (bedragen2027 h x).map fun a => heleEuroOmlaag (a / 12)
+
+/-- The awards for the year. -/
+@[modelkeuze "testhulp: de toekenning per toeslag"]
+def perJaar2027 (h : Werknemershuishouden) (x : Euro) : List ℤ :=
+  (bedragen2027 h x).map Awir.tegemoetkoming
+
+/-- [PB]: a single renter with a wage of € 28.000 and a rent of € 700 gets € 5.729 in 2027. -/
+theorem pb_huurder_alleen :
+    let h : Werknemershuishouden := { huur := 700 }
+    perMaand2027 h 28000 = [140, 0, 336, 0] ∧ perJaar2027 h 28000 = [1689, 0, 4040, 0] ∧
+      toeslagen h 28000 regels2027 = 5729 := by
+  decide +kernel
+
+/-- [PB]: a single parent of two with a wage of € 36.000 and a rent of € 850 gets € 14.841. -/
+theorem pb_alleenstaande_ouder :
+    let h : Werknemershuishouden := { kinderen := 2, huur := 850 }
+    perMaand2027 h 36000 = [82, 710, 443, 0] ∧ perJaar2027 h 36000 = [989, 8527, 5325, 0] ∧
+      toeslagen h 36000 regels2027 = 14841 := by
+  decide +kernel
+
+/-- [PB]: a single parent with a wage of € 45.000, a rent of € 900 and one child in
+buitenschoolse opvang (60 hours a month at € 10,50, capped to 10,31) gets € 15.639. No zorgtoeslag:
+the income is too high. -/
+theorem pb_alleenstaande_ouder_met_opvang :
+    let h : Werknemershuishouden :=
+      { kinderen := 1, huur := 900, opvang := [kind .buitenschoolseOpvang 60 10.50] }
+    perMaand2027 h 45000 = [0, 423, 285, 593] ∧ perJaar2027 h 45000 = [0, 5087, 3426, 7126] ∧
+      toeslagen h 45000 regels2027 = 15639 := by
+  decide +kernel
+
+/-- [PB]: a couple with one wage of € 38.000, one child and a rent of € 800 gets € 9.626. -/
+theorem pb_paar_met_een_loon :
+    let h : Werknemershuishouden := { partner := some 0, kinderen := 1, huur := 800 }
+    perMaand2027 h 38000 = [188, 226, 387, 0] ∧ perJaar2027 h 38000 = [2265, 2716, 4645, 0] ∧
+      toeslagen h 38000 regels2027 = 9626 := by
+  decide +kernel
+
+/-- [PB]: a couple without children, with wages of € 22.000 and € 15.000 and a rent of € 750, gets
+€ 6.869. -/
+theorem pb_paar_met_twee_lonen :
+    let h : Werknemershuishouden := { partner := some 15000, huur := 750 }
+    perMaand2027 h 22000 = [200, 0, 372, 0] ∧ perJaar2027 h 22000 = [2403, 0, 4466, 0] ∧
+      toeslagen h 22000 regels2027 = 6869 := by
+  decide +kernel
+
+/-- [PB]: a couple with wages of € 48.000 and € 40.000, one child in dagopvang (120 hours a month at
+€ 11) and one in buitenschoolse opvang (60 hours at € 10,50, capped to 10,31), no rent, gets
+€ 22.276. -/
+theorem pb_paar_met_opvang :
+    let h : Werknemershuishouden :=
+      { partner := some 40000, kinderen := 2,
+        opvang := [kind .dagopvang 120 11, kind .buitenschoolseOpvang 60 10.50] }
+    perMaand2027 h 48000 = [0, 134, 0, 1721] ∧ perJaar2027 h 48000 = [0, 1613, 0, 20663] ∧
+      toeslagen h 48000 regels2027 = 22276 := by
+  decide +kernel
+
+/-- [PB]: a couple with wages of € 30.000 and € 18.000, three children and a rent of € 1.000, above
+the highest rent that counts, gets € 11.650. -/
+theorem pb_paar_met_drie_kinderen :
+    let h : Werknemershuishouden := { partner := some 18000, kinderen := 3, huur := 1000 }
+    perMaand2027 h 30000 = [74, 629, 267, 0] ∧ perJaar2027 h 30000 = [889, 7549, 3212, 0] ∧
+      toeslagen h 30000 regels2027 = 11650 := by
+  decide +kernel
+
+/-- [PB], one euro too much wealth: a single renter with a wage of € 26.000, a rent of € 700 and
+savings of € 39.480 gets € 6.269. With € 39.481 the huurtoeslag of € 4.580 is gone and the
+zorgtoeslag stays. The calculator asks whether the wealth on 1 January is more than € 39.480 and
+gives no huurtoeslag after a yes. -/
+theorem pb_vermogen_huurder :
+    let h (spaargeld : Euro) : Werknemershuishouden := { huur := 700, spaargeld := spaargeld }
+    perMaand2027 (h 39480) 26000 = [140, 0, 381, 0] ∧
+      perJaar2027 (h 39480) 26000 = [1689, 0, 4580, 0] ∧
+      toeslagen (h 39480) 26000 regels2027 = 6269 ∧
+      perJaar2027 (h 39481) 26000 = [1689, 0, 0, 0] ∧
+      toeslagen (h 39481) 26000 regels2027 = 1689 := by
+  decide +kernel
+
+/-- [PB], one euro too much wealth at the lower limit of 2027: a single parent of one with a wage of
+€ 24.000 and savings of € 119.122 gets € 7.910, and nothing with € 119.123. Under the rules of 2026
+(own arithmetic) € 119.123 is no problem and gives € 7.546. The savings add € 806,14 of box 3
+income, so the calculator got € 24.806. It asks whether the wealth on 1 January is more than
+€ 119.122 and gives neither toeslag after a yes. -/
+theorem pb_vermogen_ouder :
+    let h (spaargeld : Euro) : Werknemershuishouden := { kinderen := 1, spaargeld := spaargeld }
+    toetsingsinkomen (h 119122) 24000 regels2027 = 24806.1354 ∧
+      perMaand2027 (h 119122) 24000 = [140, 518, 0, 0] ∧
+      perJaar2027 (h 119122) 24000 = [1689, 6221, 0, 0] ∧
+      toeslagen (h 119122) 24000 regels2027 = 7910 ∧
+      toeslagen (h 119123) 24000 regels2027 = 0 ∧
+      toeslagen (h 119123) 24000 regels2026 = 7546 := by
+  decide +kernel
+
+end Proefberekening
 
 end NlTax.Toeslagen.Tests

@@ -28,7 +28,9 @@ Left out
   inkomen of art. 2.12, and the tax is before credits.
 * Box 3 comes up only in section 3, as the deemed return on overige bezittingen, without savings and
   debts. Only `vijftigste_aandeel` also looks at the actual return.
-* Dividend tax, emigration, and the table of 2027 (not in the Staatsblad on 19 December 2026).
+* Dividend tax and emigration.
+* The table of 2027 (`NlTax.Box2.p2027`): 23,5% up to € 68.843, and above it € 16.178 plus 29% of
+  the rest. The tax still drops just above the limit, but by € 0,105.
 
 Open questions, answered as in `NlTax.Box2`
 * Nil tax on an income of nil or less (`belastingAanmerkelijkBelang`).

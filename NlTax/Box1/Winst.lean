@@ -26,6 +26,9 @@ In this file
 * the investment deductions KIA, EIA (energy) and MIA (environment) (art. 3.41 to 3.45), what is
   taken back at a sale (art. 3.47), and the old oudedagsreserve (art. 10a.29).
 
+`p2025`, `p2026` and `p2027` hold the figures. Quotes and amounts in the other docstrings are those
+of 2026, unless another year is named.
+
 Left out
 * The profit itself: goed koopmansgebruik (art. 3.25), limits on costs (3.14 to 3.18), private use
   of a home or car (3.19 to 3.20a), depreciation (3.30 to 3.39), reserves (3.53 to 3.54a), exempt
@@ -39,7 +42,7 @@ Left out
 Open questions (the definition named explains the choice)
 * Meewerkaftrek over a negative profit (`meewerkaftrek`).
 * Whether a year of set-off may be skipped (`verhogingUitTegoed`).
-* The € 2.900 threshold of art. 3.47: of which year, and over which goods
+* The threshold of art. 3.47 (2026: € 2.900): of which year, and over which goods
   (`desinvesteringsbijtelling`).
 * A negative ondernemingsvermogen (`verplichteAfnemingOudedagsreserve`).
 * Whether a medegerechtigde gets the KIA (art. 3.41 says «de belastingplichtige»): not modelled.
@@ -159,19 +162,19 @@ structure Parameters where
   jaar : ℕ
   /-- Zelfstandigenaftrek (2026: 1.200). -/
   zelfstandigenaftrek : Euro
-  /-- The increase for starters, known as the startersaftrek (2.123). -/
+  /-- The increase for starters, known as the startersaftrek (2026: 2.123). -/
   startersaftrek : Euro
   /-- S&O-aftrek (2026: 15.979). -/
   soAftrek : Euro
   /-- The increase of the S&O-aftrek for starters (2026: 7.996). -/
   soAftrekStarter : Euro
-  /-- Meewerkaftrek from 525 partner hours (1,25%). -/
+  /-- Meewerkaftrek from 525 partner hours (2026: 1,25%). -/
   meewerk525 : ℚ
-  /-- Meewerkaftrek from 875 partner hours (2%). -/
+  /-- Meewerkaftrek from 875 partner hours (2026: 2%). -/
   meewerk875 : ℚ
-  /-- Meewerkaftrek from 1225 partner hours (3%). -/
+  /-- Meewerkaftrek from 1225 partner hours (2026: 3%). -/
   meewerk1225 : ℚ
-  /-- Meewerkaftrek from 1750 partner hours (4%). -/
+  /-- Meewerkaftrek from 1750 partner hours (2026: 4%). -/
   meewerk1750 : ℚ
   /-- Startersaftrek bij arbeidsongeschiktheid, first time in six years (12.000). -/
   arbeidsongeschiktEersteKeer : Euro
@@ -179,7 +182,7 @@ structure Parameters where
   arbeidsongeschiktTweedeKeer : Euro
   /-- The same, third time (4.000). -/
   arbeidsongeschiktDerdeKeer : Euro
-  /-- The maximum of the stakingsaftrek over a whole life (3.630). -/
+  /-- The maximum of the stakingsaftrek over a whole life (2026: 3.630). -/
   stakingsaftrekMaximum : Euro
   /-- MKB-winstvrijstelling (12,7%). -/
   mkbPercentage : ℚ
@@ -191,7 +194,7 @@ structure Parameters where
   kiaMinimumPerMiddel : Euro
   /-- The smallest investment in one asset that counts for the EIA and MIA (2.500). -/
   eiaMiaMinimumPerMiddel : Euro
-  /-- Energie-investeringsaftrek (40%). -/
+  /-- Energie-investeringsaftrek (2026: 40%). -/
   eiaPercentage : ℚ
   /-- The most that counts for the EIA per business (2026: 153.000.000). -/
   eiaMaximum : Euro
@@ -205,7 +208,7 @@ structure Parameters where
   miaPercentageIII : ℚ
   /-- The most that counts for the MIA per person, year and asset (25.000.000). -/
   miaMaximum : Euro
-  /-- Sales of goods up to and including this total are not taken back (2.900). -/
+  /-- Sales of goods up to and including this total are not taken back (2026: 2.900). -/
   desinvesteringsdrempel : Euro
 
 attribute [modelkeuze "het kalenderjaar waarvoor de cijfers gelden"] Parameters.jaar
@@ -432,8 +435,9 @@ does not get it (second sentence). -/
 abbrev rechtOpStartersaftrek (o : Ondernemer) : Prop :=
   o.onlangsBegonnen ∧ o.keerZelfstandigenaftrek ≤ 2 ∧ ¬ o.geruislozeTerugkeer
 
-/-- The zelfstandigenaftrek before it is limited to the profit: € 1.200 in 2026, € 3.323 for a
-starter, half of that from the AOW age on, and nil without the 1225 hours.
+/-- The zelfstandigenaftrek before it is limited to the profit: € 1.200 in 2026 (€ 3.323 for a
+starter) and € 900 in 2027 (€ 910), half of that from the AOW age on, and nil without the 1225
+hours.
 
 Art. 3.76 lid 1: «De zelfstandigenaftrek geldt voor de ondernemer die aan het urencriterium
 voldoet.» Lid 2: «bedraagt de zelfstandigenaftrek € 1.200.» Lid 4, for someone of AOW age at the
@@ -596,8 +600,8 @@ def startersaftrekArbeidsongeschiktheid (p : Parameters) (o : Ondernemer) : Euro
   then min (maximumArbeidsongeschikt p o.keerArbeidsongeschikt) (max 0 o.winst)
   else 0
 
-/-- Stakingsaftrek: someone who ends a whole business can deduct the profit that gives, up to
-€ 3.630 over his whole life. No hours are needed.
+/-- Stakingsaftrek: someone who ends a whole business can deduct the profit that gives, up to a
+maximum over his whole life: € 3.630 in 2026, € 908 in 2027. No hours are needed.
 
 Art. 3.79 lid 2: «De stakingsaftrek is gelijk aan het bedrag van de in het eerste lid bedoelde
 winst, maar bedraagt niet meer dan € 3 630.» Lid 4: the maximum «wordt verminderd – maar niet
@@ -703,8 +707,8 @@ Art. 3.45 lid 2 b (KIA): not «bedrijfsmiddelen waarvan het investeringsbedrag m
 def investeringsbedrag (minimumPerMiddel : Euro) (bedrijfsmiddelen : List Euro) : Euro :=
   (bedrijfsmiddelen.filter fun bedrag => minimumPerMiddel ≤ bedrag).sum
 
-/-- The KIA for a total investment of `totaal` in one business: nothing up to € 2.900, then 28%,
-then a fixed amount that shrinks again for large investments.
+/-- The KIA for a total investment of `totaal` in one business: nothing up to € 2.900 (2027:
+€ 3.000), then 28%, then a fixed amount that shrinks again for large investments.
 
 Art. 3.41 lid 2, row by row («meer dan | maar niet meer dan | bedraagt»): «– | € 2.900 | € 0»,
 «€ 2.900 | € 71.683 | 28% van het investeringsbedrag», «€ 71.683 | € 132.746 | € 20.072»,
@@ -743,8 +747,8 @@ het samenwerkingsverband.» -/
 def energieInvesteringInAanmerking (p : Parameters) (eigen gezamenlijk : Euro) : Euro :=
   min eigen (p.eiaMaximum * eigen / gezamenlijk)
 
-/-- Energie-investeringsaftrek of one person: 40% of the energy investments that count, given per
-business.
+/-- Energie-investeringsaftrek of one person: 40% (2027: 45,5%) of the energy investments that
+count, given per business.
 
 Art. 3.42 lid 3: «De energie-investeringsaftrek bedraagt 40 percent.» Lid 4, since 2026: «met dien
 verstande dat het totale bedrag aan energie-investeringen dat per belastingplichtige per jaar in
@@ -832,9 +836,9 @@ So the year of the investment and the four years after it. -/
 def Desinvestering.bijtelling (d : Desinvestering) (jaar : ℕ) : Euro :=
   if jaar < d.investeringsjaar + 5 then d.percentage * min d.overdrachtsprijs d.investering else 0
 
-/-- Desinvesteringsbijtelling: when goods are sold for more than € 2.900 in one year, part of the
-earlier investment deduction is taken back. Above the threshold the whole price counts, not only the
-excess. `verkocht` holds the goods for which a deduction was taken before.
+/-- Desinvesteringsbijtelling: when goods are sold for more than € 2.900 (2027: € 3.000) in one
+year, part of the earlier investment deduction is taken back. Above the threshold the whole price
+counts, not only the excess. `verkocht` holds the goods for which a deduction was taken before.
 
 Art. 3.47 lid 1: «Indien in een kalenderjaar tegen overdrachtsprijzen voor een bedrag van meer dan
 € 2.900 aan goederen wordt vervreemd, wordt van de overdrachtsprijzen een gelijk percentage als ter
@@ -1009,8 +1013,9 @@ theorem arbeidsongeschiktheid_sluit_andere_aftrek_uit (p : Parameters) (o : Onde
   have hu : ¬ urencriterium o := fun hu => h (arbeidsongeschiktheid_met_uren p hu)
   exact ⟨zelfstandigenaftrek_zonder_uren p hu, ite_eq_right fun hc => hu hc.1, ite_eq_right hu⟩
 
-/-- The stakingsaftrek is € 3.630 for a whole life: what was enjoyed before plus what is enjoyed now
-never exceeds it, however many businesses someone ends (art. 3.79 lid 4). -/
+/-- The stakingsaftrek has a maximum for a whole life (€ 3.630 in 2026, € 908 in 2027): what was
+enjoyed before plus what is enjoyed now never exceeds it, however many businesses someone ends (art.
+3.79 lid 4). -/
 theorem stakingsaftrek_levenslang_maximum (p : Parameters) (o : Ondernemer)
     (h : o.eerdereStakingsaftrek ≤ p.stakingsaftrekMaximum) :
     o.eerdereStakingsaftrek + stakingsaftrek p o ≤ p.stakingsaftrekMaximum := by

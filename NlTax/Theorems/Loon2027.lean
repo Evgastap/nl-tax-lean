@@ -8,6 +8,11 @@ The 2027 tax table and credits as straight pieces, and the household of `NlTax.T
 savings under the rules of 2027. `NlTax.Theorems.Jaar2027` uses them. The 2026 counterparts are in
 `NlTax.Theorems.MarginaleDruk` and `NlTax.Theorems.Toeslagen`.
 
+The second half is a small checker. `Formule` writes a function of the wage that is made of straight
+pieces, `nergensNegatief` checks piece by piece that it is nowhere below nil, and `nietNegatief`
+turns that check into a proof for every wage. `besteedbaar_formule` gives the formula of a household
+without a partner for the figures of any year.
+
 Numbers that come back in the statements, where a credit reaches a limit
 * 102900000/8273, about € 12.438,05: the first part of the arbeidskorting reaches € 1.029. The
   second part starts at € 12.438, so for 5 cents both build up.
@@ -93,7 +98,8 @@ lemma ahk_afbouw {v : Euro} (h0 : 30910 ≤ v) (h1 : v ≤ 25618470 / 317) :
 
 /-- From about € 80.815,36 it is nil. -/
 lemma ahk_nihil {v : Euro} (h0 : 25618470 / 317 ≤ v) : AHK v = 0 := by
-  rw [ahk_eq, mz_r (by linarith), max_eq_left (by norm_num [pct]; linarith)]
+  rw [ahk_eq, mz_r (by linarith : 30910 ≤ v),
+    max_eq_left (show 3164 - pct 6.340 * (v - 30910) ≤ 0 by norm_num [pct]; linarith)]
 
 /-- Without a wage there is no arbeidskorting. -/
 lemma ak_nihil {w : Euro} (h1 : w ≤ 0) : AK w = 0 := by
@@ -309,5 +315,318 @@ lemma vermogenstoetsen (h : Werknemershuishouden) (hs : h.spaargeld = 0) (x : Eu
     Awir.binnenVermogensgrens, awirHuishouden, hs]
   split_ifs <;> norm_num [Zorgtoeslag.p2027, KindgebondenBudget.p2027, Huurtoeslag.p2027,
     Awir.p2027]
+
+/-! ### Checking a claim for every wage at once
+
+Tax, credits and toeslagen are straight lines between the wages where a rule starts or stops. So a
+claim about every wage comes down to finitely many lines, and a line that is at least nil at both
+ends of a piece is so on the whole piece. `Formule` writes such a function down, `nergensNegatief`
+checks its lines one by one, and `nietNegatief` says that this check is a proof for every wage. -/
+
+/-- A function of the wage made of straight pieces. -/
+@[modelkeuze "hulpmiddel voor bewijzen: een functie van het loon uit rechte stukken"]
+inductive Formule where
+  /-- A fixed amount. -/
+  | vast (c : ℚ)
+  /-- The wage. -/
+  | loon
+  /-- A sum. -/
+  | som (f g : Formule)
+  /-- A difference. -/
+  | verschil (f g : Formule)
+  /-- A percentage of something. -/
+  | keer (c : ℚ) (f : Formule)
+  /-- The highest of two. -/
+  | hoogste (f g : Formule)
+  /-- The lowest of two. -/
+  | laagste (f g : Formule)
+  /-- `f` for a wage up to and including `c`, `g` above it. -/
+  | totEnMet (c : ℚ) (f g : Formule)
+
+namespace Formule
+
+/-- The value of a formula at the wage `x`. -/
+@[modelkeuze "hulpmiddel voor bewijzen: de waarde van een formule"]
+def waarde (x : ℚ) : Formule → ℚ
+  | vast c => c
+  | loon => x
+  | som f g => waarde x f + waarde x g
+  | verschil f g => waarde x f - waarde x g
+  | keer c f => c * waarde x f
+  | hoogste f g => max (waarde x f) (waarde x g)
+  | laagste f g => min (waarde x f) (waarde x g)
+  | totEnMet c f g => if x ≤ c then waarde x f else waarde x g
+
+/-- Whether the line `l.1 + l.2 * x` is at least nil for `a < x ≤ b`, or for every `x > a` when
+there is no `b`: it is so at both ends, or at `a` and it does not fall. -/
+@[modelkeuze "hulpmiddel voor bewijzen: een lijn die op een stuk niet onder nihil komt"]
+def lijnNietNegatief (a : ℚ) (b : Option ℚ) (l : ℚ × ℚ) : Bool :=
+  decide (0 ≤ l.1 + l.2 * a) &&
+    match b with
+    | some b => decide (0 ≤ l.1 + l.2 * b)
+    | none => decide (0 ≤ l.2)
+
+/-- The line `(p, q)`, meaning `p + q * x`, that the formula follows for `a < x ≤ b`; `none` when
+the check cannot tell that it is one line there. -/
+@[modelkeuze "hulpmiddel voor bewijzen: de lijn van een formule op een stuk"]
+def lijn (a : ℚ) (b : Option ℚ) : Formule → Option (ℚ × ℚ)
+  | vast c => some (c, 0)
+  | loon => some (0, 1)
+  | som f g => (lijn a b f).bind fun l => (lijn a b g).map fun m => (l.1 + m.1, l.2 + m.2)
+  | verschil f g => (lijn a b f).bind fun l => (lijn a b g).map fun m => (l.1 - m.1, l.2 - m.2)
+  | keer c f => (lijn a b f).map fun l => (c * l.1, c * l.2)
+  | hoogste f g => (lijn a b f).bind fun l => (lijn a b g).bind fun m =>
+      if lijnNietNegatief a b (l.1 - m.1, l.2 - m.2) then some l
+      else if lijnNietNegatief a b (m.1 - l.1, m.2 - l.2) then some m else none
+  | laagste f g => (lijn a b f).bind fun l => (lijn a b g).bind fun m =>
+      if lijnNietNegatief a b (l.1 - m.1, l.2 - m.2) then some m
+      else if lijnNietNegatief a b (m.1 - l.1, m.2 - l.2) then some l else none
+  | totEnMet c f g =>
+      if b.any fun b => decide (b ≤ c) then lijn a b f
+      else if c ≤ a then lijn a b g else none
+
+/-- Whether the formula is at least nil for every wage above `a`, checked line by line on the pieces
+between the points `a`, `c₁`, `c₂`, … of the list and above the last one. -/
+@[modelkeuze "hulpmiddel voor bewijzen: de toets op alle stukken"]
+def nergensNegatief (f : Formule) : ℚ → List ℚ → Bool
+  | a, [] => (lijn a none f).any (lijnNietNegatief a none)
+  | a, c :: r => (lijn a (some c) f).any (lijnNietNegatief a (some c)) && nergensNegatief f c r
+
+/-- A line that passes the check is at least nil on the whole piece. -/
+lemma lijnNietNegatief_klopt {a x : ℚ} {b : Option ℚ} {l : ℚ × ℚ}
+    (h : lijnNietNegatief a b l = true) (ha : a < x) (hb : ∀ c ∈ b, x ≤ c) :
+    0 ≤ l.1 + l.2 * x := by
+  obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
+  have h1 := of_decide_eq_true h1
+  rcases le_total 0 l.2 with hq | hq
+  · linarith [mul_le_mul_of_nonneg_left ha.le hq]
+  · cases b with
+    | none => linarith [mul_le_mul_of_nonneg_left ha.le (of_decide_eq_true h2)]
+    | some c => linarith [mul_le_mul_of_nonpos_left (hb c rfl) hq, of_decide_eq_true h2]
+
+/-- The line found for a piece gives the value of the formula there. -/
+lemma lijn_klopt {a x : ℚ} {b : Option ℚ} (ha : a < x) (hb : ∀ c ∈ b, x ≤ c) (f : Formule) :
+    ∀ l, lijn a b f = some l → waarde x f = l.1 + l.2 * x := by
+  induction f with
+  | vast c => intro l h; obtain rfl := Option.some.inj h; simp [waarde]
+  | loon => intro l h; obtain rfl := Option.some.inj h; simp [waarde]
+  | som f g hf hg =>
+    intro l h
+    simp only [lijn, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, h1, m, h2, rfl⟩ := h
+    simp only [waarde, hf l h1, hg m h2]; ring
+  | verschil f g hf hg =>
+    intro l h
+    simp only [lijn, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, h1, m, h2, rfl⟩ := h
+    simp only [waarde, hf l h1, hg m h2]; ring
+  | keer c f hf =>
+    intro l h
+    simp only [lijn, Option.map_eq_some_iff] at h
+    obtain ⟨l, h1, rfl⟩ := h
+    simp only [waarde, hf l h1]; ring
+  | hoogste f g hf hg =>
+    intro k h
+    simp only [lijn, Option.bind_eq_some_iff] at h
+    obtain ⟨l, h1, m, h2, h⟩ := h
+    rw [waarde, hf l h1, hg m h2]
+    by_cases h3 : lijnNietNegatief a b (l.1 - m.1, l.2 - m.2) = true
+    · rw [ite_eq_left h3] at h
+      obtain rfl := Option.some.inj h
+      have h5 : 0 ≤ l.1 - m.1 + (l.2 - m.2) * x := lijnNietNegatief_klopt h3 ha hb
+      exact max_eq_left (by linarith)
+    rw [ite_eq_right h3] at h
+    by_cases h4 : lijnNietNegatief a b (m.1 - l.1, m.2 - l.2) = true
+    · rw [ite_eq_left h4] at h
+      obtain rfl := Option.some.inj h
+      have h5 : 0 ≤ m.1 - l.1 + (m.2 - l.2) * x := lijnNietNegatief_klopt h4 ha hb
+      exact max_eq_right (by linarith)
+    · rw [ite_eq_right h4] at h
+      exact absurd h (by simp)
+  | laagste f g hf hg =>
+    intro k h
+    simp only [lijn, Option.bind_eq_some_iff] at h
+    obtain ⟨l, h1, m, h2, h⟩ := h
+    rw [waarde, hf l h1, hg m h2]
+    by_cases h3 : lijnNietNegatief a b (l.1 - m.1, l.2 - m.2) = true
+    · rw [ite_eq_left h3] at h
+      obtain rfl := Option.some.inj h
+      have h5 : 0 ≤ l.1 - m.1 + (l.2 - m.2) * x := lijnNietNegatief_klopt h3 ha hb
+      exact min_eq_right (by linarith)
+    rw [ite_eq_right h3] at h
+    by_cases h4 : lijnNietNegatief a b (m.1 - l.1, m.2 - l.2) = true
+    · rw [ite_eq_left h4] at h
+      obtain rfl := Option.some.inj h
+      have h5 : 0 ≤ m.1 - l.1 + (m.2 - l.2) * x := lijnNietNegatief_klopt h4 ha hb
+      exact min_eq_left (by linarith)
+    · rw [ite_eq_right h4] at h
+      exact absurd h (by simp)
+  | totEnMet c f g hf hg =>
+    intro l h
+    rw [lijn] at h
+    rw [waarde]
+    by_cases h3 : (b.any fun b => decide (b ≤ c)) = true
+    · rw [ite_eq_left h3] at h
+      cases b with
+      | none => exact absurd h3 (by simp)
+      | some e => rw [ite_eq_left ((hb e rfl).trans (of_decide_eq_true h3)), hf l h]
+    rw [ite_eq_right h3] at h
+    by_cases h4 : c ≤ a
+    · rw [ite_eq_left h4] at h
+      rw [ite_eq_right (not_le.mpr (h4.trans_lt ha)), hg l h]
+    · rw [ite_eq_right h4] at h
+      exact absurd h (by simp)
+
+/-- If the check passes, the formula is at least nil for every wage above `a`. -/
+lemma nietNegatief {f : Formule} {x : ℚ} (r : List ℚ) :
+    ∀ {a : ℚ}, nergensNegatief f a r = true → a < x → 0 ≤ waarde x f := by
+  have stuk {a : ℚ} {b : Option ℚ} (h : (lijn a b f).any (lijnNietNegatief a b) = true)
+      (ha : a < x) (hb : ∀ c ∈ b, x ≤ c) : 0 ≤ waarde x f := by
+    cases hl : lijn a b f with
+    | none => rw [hl] at h; exact absurd h (by simp)
+    | some l =>
+      rw [hl] at h
+      rw [lijn_klopt ha hb f l hl]
+      exact lijnNietNegatief_klopt h ha hb
+  induction r with
+  | nil => exact fun h ha => stuk h ha (by simp)
+  | cons c r ih =>
+    intro a h ha
+    rw [nergensNegatief, Bool.and_eq_true] at h
+    rcases le_or_gt x c with hx | hx
+    · exact stuk h.1 ha (by simpa using hx)
+    · exact ih h.2 hx
+
+end Formule
+
+open Formule
+
+/-! ### The formulas of an employee without a partner
+
+With the figures of any year `p` or `r`. -/
+
+/-- The part of the wage above `g`. -/
+@[modelkeuze "formule van 'voor zover meer dan'"]
+def bovenF (g : ℚ) : Formule := hoogste (vast 0) (verschil loon (vast g))
+
+/-- An amount that falls by `q` per euro of wage above `g`, down to nil. -/
+@[modelkeuze "formule van een bedrag dat met het loon daalt tot nihil"]
+def dalendF (f : Formule) (q g : ℚ) : Formule := hoogste (vast 0) (verschil f (keer q (bovenF g)))
+
+/-- The tax table. -/
+@[artikel "Wet IB 2001" "2.10 lid 1"]
+def tabelF (p : Box1.Tariefparameters) : Formule :=
+  totEnMet 0 (vast 0) <| totEnMet p.grensEersteSchijf (keer p.percentageEersteSchijf loon) <|
+    totEnMet p.grensTweedeSchijf
+      (som (vast p.bedragTweedeSchijf)
+        (keer p.percentageTweedeSchijf (verschil loon (vast p.grensEersteSchijf))))
+      (som (vast p.bedragDerdeSchijf)
+        (keer p.percentageDerdeSchijf (verschil loon (vast p.grensTweedeSchijf))))
+
+/-- The arbeidskorting. -/
+@[artikel "Wet IB 2001" "8.11 lid 2 eerste volzin"]
+def arbeidskortingF (p : Heffingskortingen.Parameters) : Formule :=
+  let a := laagste (keer p.akPercentageA loon) (vast p.akMaximumA)
+  let ab := laagste (som a (keer p.akPercentageB (bovenF p.akGrensB))) (vast p.akMaximumB)
+  let abc := laagste (som ab (keer p.akPercentageC (bovenF p.akGrensC))) (vast p.akMaximumC)
+  dalendF abc p.akAfbouwpercentage p.akAfbouwgrens
+
+/-- Income tax and premiums (27,65%, in 2026 and 2027) after the algemene heffingskorting, the
+arbeidskorting and, for a parent, the IACK. -/
+@[artikel "Wet IB 2001" "2.7, 2.10, 8.8, 8.10, 8.11, 8.14a; Wfsv 9, 10"]
+def verschuldigdF (j : Jaar) (ouder : Bool) : Formule :=
+  let p := j.kortingen
+  hoogste (vast 0) (verschil
+    (som (tabelF j.box1.tarief)
+      (keer (pct 27.65) (laagste (hoogste (vast 0) loon) (vast j.box1.tarief.grensEersteSchijf))))
+    (som (som (dalendF (vast p.ahkBedrag) p.ahkAfbouwpercentage p.ahkAfbouwgrens)
+        (arbeidskortingF p))
+      (if ouder then laagste (keer p.iackPercentage (bovenF p.iackGrens)) (vast p.iackMaximum)
+        else vast 0)))
+
+/-- The zorgtoeslag for the year. -/
+@[artikel "Wet op de zorgtoeslag" "2"]
+def zorgtoeslagF (p : Zorgtoeslag.Parameters) : Formule :=
+  hoogste (vast 0) (verschil (vast p.standaardpremie)
+    (som (vast (p.percentageAlleenstaande * p.drempelinkomen))
+      (keer p.percentageBovenDrempel (bovenF p.drempelinkomen))))
+
+/-- The kindgebonden budget for the year, with `k` children under 12. -/
+@[artikel "Wet op het kindgebonden budget" "2"]
+def kindgebondenBudgetF (p : KindgebondenBudget.Parameters) (k : ℕ) : Formule :=
+  if k = 0 then vast 0
+  else dalendF (vast (KindgebondenBudget.somBedragen p k 0 0 + p.verhogingAlleenstaandeOuder))
+    p.afbouwpercentage p.drempelinkomen
+
+/-- The huurtoeslag for the year, with `n` persons and a rent of `R` a month. -/
+@[artikel "Wet op de huurtoeslag" "21"]
+def huurtoeslagF (p : Huurtoeslag.Parameters) (n : ℕ) (R : Euro) : Formule :=
+  keer 12 (dalendF (vast (Huurtoeslag.huurtoeslagVoorInkomen p n false R))
+    (Huurtoeslag.afbouwpercentage p n / 12) (Huurtoeslag.minimumInkomensijkpunt p n))
+
+/-- What an employee without a partner or savings has to spend, before rounding, with `k` children
+under 12 and a rent of `R` a month. -/
+@[modelkeuze "formule van het besteedbaar inkomen zonder partner"]
+def besteedbaarF (r : Jaarregels) (k : ℕ) (R : Euro) : Formule :=
+  som (verschil loon (verschuldigdF r.inkomstenbelasting (decide (0 < k))))
+    (som (som (zorgtoeslagF r.zorgtoeslag) (kindgebondenBudgetF r.kindgebondenBudget k))
+      (huurtoeslagF r.huurtoeslag (1 + k) R))
+
+/-- The household formula is what the model gives, for any year of which the tax formula is right
+and in which the household passes the wealth tests. -/
+lemma besteedbaar_formule (r : Jaarregels) (k : ℕ) (R x : Euro)
+    (hb : ∀ w b, verschuldigd r.inkomstenbelasting
+      { overigInkomenWerkEnWoning := w, arbeidsinkomen := w, iackRecht := b }
+        = waarde w (verschuldigdF r.inkomstenbelasting b))
+    (h0 : waarde 0 (verschuldigdF r.inkomstenbelasting false) = 0)
+    (hti : toetsingsinkomen { kinderen := k, huur := R } x r = x)
+    (ht : Zorgtoeslag.vermogenstoets r.zorgtoeslag
+          (awirHuishouden { kinderen := k, huur := R } x r) = true ∧
+        KindgebondenBudget.vermogenstoets r.kindgebondenBudget
+          (awirHuishouden { kinderen := k, huur := R } x r) = true ∧
+        Awir.vermogenstoets r.huurtoeslag.awir
+          (awirHuishouden { kinderen := k, huur := R } x r) = true) :
+    besteedbaarVoorAfronding { kinderen := k, huur := R } x r = waarde x (besteedbaarF r k R) := by
+  obtain ⟨t1, t2, t3⟩ := ht
+  have ha : aangifte { kinderen := k, huur := R } x
+      = { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, iackRecht := decide (0 < k) } := by
+    simp [aangifte]
+  have hp : aangiftePartner { kinderen := k, huur := R } x
+      = { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, iackRecht := false } := by
+    simp [aangiftePartner]
+  have ho : kinderopvangtoeslagVoorAfronding { kinderen := k, huur := R } x r = 0 := by
+    simp [kinderopvangtoeslagVoorAfronding, Kinderopvangtoeslag.somMaandbedragen,
+      Kinderopvangtoeslag.bedragInMaand, Kinderopvangtoeslag.toeslagInMaand,
+      Kinderopvangtoeslag.eersteKind, Awir.maanden]
+  have hz : Zorgtoeslag.zorgtoeslagJaarbedrag r.zorgtoeslag false true x
+      = waarde x (zorgtoeslagF r.zorgtoeslag) := rfl
+  have hk : KindgebondenBudget.kindgebondenBudgetJaarbedrag r.kindgebondenBudget false k 0 0 x
+      = waarde x (kindgebondenBudgetF r.kindgebondenBudget k) := by
+    unfold KindgebondenBudget.kindgebondenBudgetJaarbedrag kindgebondenBudgetF
+    split_ifs <;> first | rfl | contradiction
+  have hh : 12 * Huurtoeslag.huurtoeslagInMaand r.huurtoeslag (1 + k) false R x
+      = waarde x (huurtoeslagF r.huurtoeslag (1 + k) R) := by
+    rw [Huurtoeslag.huurtoeslagInMaand, Huurtoeslag.afbouw, mul_comm (voorZoverMeerDan _ _)]
+    rfl
+  have hn : aantalPersonen { kinderen := k, huur := R } = 1 + k := by simp [aantalPersonen]
+  rw [besteedbaarVoorAfronding, toeslagenVoorAfronding, belasting, ha, hp, hb, hb, h0, ho,
+    zorgtoeslagVoorAfronding, kindgebondenBudgetVoorAfronding, huurtoeslagVoorAfronding, t1, t2, t3,
+    hti, hn]
+  simp only [↓reduceIte, Option.isSome_none, Option.getD_none, hz, hk, hh, besteedbaarF, waarde]
+  ring
+
+/-- What an employee owes in 2027, as a formula. -/
+lemma verschuldigd_formule_2027 (w : Euro) (b : Bool) :
+    verschuldigd jaar2027 { overigInkomenWerkEnWoning := w, arbeidsinkomen := w, iackRecht := b }
+      = waarde w (verschuldigdF jaar2027 b) := by
+  rw [verschuldigd_loon]
+  cases b <;> rfl
+
+/-- What an employee without a partner or savings has to spend in 2027, as a formula. -/
+lemma besteedbaar_formule_2027 (k : ℕ) (R x : Euro) :
+    besteedbaarVoorAfronding { kinderen := k, huur := R } x regels2027
+      = waarde x (besteedbaarF regels2027 k R) :=
+  besteedbaar_formule regels2027 k R x verschuldigd_formule_2027 (by decide +kernel)
+    (by rw [toetsingsinkomen_loon _ rfl]; simp) (vermogenstoetsen _ rfl x)
 
 end NlTax.Theorems.Loon2027

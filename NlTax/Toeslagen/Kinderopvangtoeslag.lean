@@ -1,11 +1,12 @@
 import NlTax.Toeslagen.Awir
 
 /-!
-# Kinderopvangtoeslag 2026 (Wet kinderopvang, Besluit kinderopvangtoeslag)
+# Kinderopvangtoeslag (Wet kinderopvang, Besluit kinderopvangtoeslag)
 
 The kinderopvangtoeslag pays a percentage of the cost of registered childcare. The percentage comes
 from a table of 69 income bands: 96% for most incomes, falling to 36,5% for the first child and
-68,2% for each other child. The hours and the price per hour that count have a cap.
+68,2% for each other child in 2026, and to 39,1% and 69,7% in 2027. The hours and the price per hour
+that count have a cap.
 
 In this file
 * The figures of 2026 and 2027 (`p2026`, `p2027`): the highest price per hour (Besluit art. 4), the
@@ -15,8 +16,11 @@ In this file
 * Which child is the first child (art. 3), and the toeslag for one month (art. 2 and 8).
 * The award: the twelve months added up, rounded, nil below € 24 (Awir art. 14):
   `kinderopvangtoeslag`. There is no wealth test and no income above which it ends.
-* Results: the table has no gaps, every income gets at least 36,5%, 96% up to € 56.412, more hours
-  can give less toeslag, and one euro of income can cost € 774,87.
+* Results for 2026: the table has no gaps, every income gets at least 36,5%, 96% up to € 56.412,
+  more hours can give less toeslag, and one euro of income can cost € 774,87. Results for 2027 are
+  in the last section.
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 
 Left out
 * Who has a right (Wko art. 1.5 and 1.6: registered care, work or another listed reason, child
@@ -34,6 +38,8 @@ Open legal questions
 * An income with cents counts in the band of its whole euros (`rijVoorInkomen`).
 * PhD candidates in 2026 (Wko art. 1.6 lid 1 m, back to 2025, but not in art. 8a until 2027): the
   caller gives their months.
+* The fixed percentage of 2027: art. 8 lid 3 says from € 171.406, the table from € 179.459
+  (`p2027`).
 * The € 24 test after rounding (`Awir.tegemoetkoming`).
 -/
 
@@ -629,5 +635,98 @@ theorem hoogstens_230_uren (g : Gezin) (k : KindInOpvang) (m : ℕ) :
     urenDieTellen p2026 (jaarmaximumUren p2026 g) k m ≤ 230 := by
   simp only [urenDieTellen]
   exact (min_le_left _ _).trans (min_le_right _ _)
+
+/-! ## Helpers: the 2027 percentages written out -/
+
+/-- The 2027 percentage for the first child, written out. -/
+lemma percentageEersteKind_p2027 (x : Euro) : percentageEersteKind p2027 x
+    = if 179459 ≤ x then 39.1 else (rijVoorInkomen x tabel2027).eersteKind := rfl
+
+/-- The 2027 percentage for a next child, written out. -/
+lemma percentageVolgendKind_p2027 (x : Euro) :
+    percentageVolgendKind p2027 x = (rijVoorInkomen x tabel2027).volgendKind := rfl
+
+/-! ## Results for 2027 -/
+
+/-- The 2027 table has no gaps and no overlaps: it starts at € 0, each band ends one euro before
+the next starts, and only the last band is open («en hoger») (Besluit bijlage I). -/
+theorem tabel2027_sluit_aan :
+    tabel2027.head?.map Rij.vanaf = some 0 ∧
+      tabel2027.IsChain (fun r s => r.totEnMet = some (s.vanaf - 1)) ∧
+      tabel2027.getLast?.map Rij.totEnMet = some none := by
+  decide +kernel
+
+/-- In the 2027 table both percentages never rise with income, and a next child never gets less
+than the first child (Besluit bijlage I). -/
+theorem tabel2027_dalend :
+    tabel2027.IsChain (fun r s => s.eersteKind ≤ r.eersteKind ∧ s.volgendKind ≤ r.volgendKind) ∧
+      ∀ r ∈ tabel2027, r.eersteKind ≤ r.volgendKind := by
+  decide +kernel
+
+/-- From an income of € 179.459 the 2027 table itself gives the first child the fixed 39,1%
+(Besluit bijlage I). The text of art. 8 lid 3 names € 171.406; see `p2027`. -/
+theorem vaste_voet_volgt_tabel_2027 {x : Euro} (hx : 179459 ≤ x) :
+    (rijVoorInkomen x tabel2027).eersteKind = 39.1 := by
+  have hvoor : ∀ r ∈ tabel2027.take 52, ∃ t ∈ r.totEnMet, t + 1 ≤ 179459 := by decide +kernel
+  have hna : ∀ r ∈ tabel2027.drop 52, r.eersteKind = 39.1 := by decide +kernel
+  obtain ⟨r, hr, hopen⟩ : ∃ r ∈ tabel2027.drop 52, r.totEnMet = none := by decide +kernel
+  rw [← List.take_append_drop 52 tabel2027, rijVoorInkomen_overslaan]
+  · apply hna
+    simpa using rijVoorInkomen_mem x (tabel2027.drop 52) [] ⟨r, hr, Or.inl hopen⟩
+  · intro r hr
+    obtain ⟨t, ht, h⟩ := hvoor r hr
+    exact ⟨t, ht, by linarith⟩
+
+/-- No income ceiling in 2027 either: at every income the first child gets at least 39,1% of the
+costs and every other child at least 69,7%, and nobody gets more than 96% (Besluit art. 8,
+bijlage I). -/
+theorem percentages_begrensd_2027 (x : Euro) :
+    39.1 ≤ percentageEersteKind p2027 x ∧ percentageEersteKind p2027 x ≤ 96 ∧
+      69.7 ≤ percentageVolgendKind p2027 x ∧ percentageVolgendKind p2027 x ≤ 96 := by
+  have hrij : ∀ r ∈ tabel2027, (39.1 ≤ r.eersteKind ∧ r.eersteKind ≤ 96) ∧
+      69.7 ≤ r.volgendKind ∧ r.volgendKind ≤ 96 := by decide +kernel
+  obtain ⟨r, hr, hopen⟩ : ∃ r ∈ tabel2027, r.totEnMet = none := by decide +kernel
+  have hmem := rijVoorInkomen_mem x tabel2027 [] ⟨r, hr, Or.inl hopen⟩
+  rw [List.append_nil] at hmem
+  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hrij _ hmem
+  rw [percentageEersteKind_p2027, percentageVolgendKind_p2027]
+  by_cases hv : (179459 : ℚ) ≤ x
+  · simp only [hv, ↓reduceIte]
+    exact ⟨by norm_num, by norm_num, h3, h4⟩
+  · simp only [hv, ↓reduceIte]
+    exact ⟨h1, h2, h3, h4⟩
+
+/-- In 2027 income does not matter up to a joint income of € 71.903: both percentages are 96%
+(Besluit bijlage I). In 2026 that ended at € 56.412. -/
+theorem zesennegentig_procent_tot_71903 {x : Euro} (hx : x < 71904) :
+    percentageEersteKind p2027 x = 96 ∧ percentageVolgendKind p2027 x = 96 := by
+  have hrij : ∀ r ∈ tabel2027.take 25, r.eersteKind = 96 ∧ r.volgendKind = 96 := by
+    decide +kernel
+  obtain ⟨r, hr, t, ht, h⟩ :
+      ∃ r ∈ tabel2027.take 25, ∃ t ∈ r.totEnMet, 71904 ≤ t + 1 := by decide +kernel
+  have hmem := rijVoorInkomen_mem x (tabel2027.take 25) (tabel2027.drop 25)
+    ⟨r, hr, Or.inr ⟨t, ht, by linarith⟩⟩
+  rw [List.take_append_drop] at hmem
+  obtain ⟨h1, h2⟩ := hrij _ hmem
+  have hv : ¬ (179459 : ℚ) ≤ x := by linarith
+  rw [percentageEersteKind_p2027, percentageVolgendKind_p2027]
+  simp only [hv, ↓reduceIte]
+  exact ⟨h1, h2⟩
+
+/-- In 2027 one euro of income can cost € 800,40 of kinderopvangtoeslag a year: for one child in
+dagopvang 230 hours a month at the highest price (€ 32.016 a year) the percentage goes from 88,8% to
+86,3% when the joint income goes from € 87.632 to € 87.633. No band edge lowers the first-child
+percentage by more than these 2,5 points, so for one child no jump is larger (Besluit bijlage I). -/
+theorem grootste_sprong_2027 :
+    tabel2027.IsChain (fun r s => r.eersteKind - s.eersteKind ≤ 2.5) ∧
+    somMaandbedragen p2027 { toetsingsinkomen := 87632 }
+        { kinderen := [⟨fun _ => ⟨.dagopvang, 230, 11.60⟩⟩] }
+      - somMaandbedragen p2027 { toetsingsinkomen := 87633 }
+        { kinderen := [⟨fun _ => ⟨.dagopvang, 230, 11.60⟩⟩] } = 800.40 ∧
+      kinderopvangtoeslag p2027 { toetsingsinkomen := 87632 }
+        { kinderen := [⟨fun _ => ⟨.dagopvang, 230, 11.60⟩⟩] } = 28430 ∧
+      kinderopvangtoeslag p2027 { toetsingsinkomen := 87633 }
+        { kinderen := [⟨fun _ => ⟨.dagopvang, 230, 11.60⟩⟩] } = 27630 := by
+  decide +kernel
 
 end NlTax.Toeslagen.Kinderopvangtoeslag

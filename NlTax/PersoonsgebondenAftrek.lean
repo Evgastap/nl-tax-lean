@@ -40,6 +40,8 @@ Open legal questions (the docstring named gives the choice made)
 * When two diets partly overlap (`dieetkosten`).
 
 Rounding: hoofdstuk 6 has none, except UR IB 2001 art. 40 lid 2 (`weekenduitgavenHelft`).
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 -/
 
 namespace NlTax.PersoonsgebondenAftrek
@@ -585,7 +587,7 @@ structure Giften where
   /-- Periodieke giften (art. 6.34), without those in the next field. -/
   periodiek : Euro := 0
   /-- Periodieke giften under an obligation from before 4 October 2022, 16.00 hours: no maximum
-  through 2026. -/
+  through 2026. From 2027 the maximum holds for them too, so put them in `periodiek`. -/
   periodiekOudeVerplichting : Euro := 0
   /-- The part of both kinds of periodieke giften that went to cultural institutions. -/
   periodiekCultureel : Euro := 0

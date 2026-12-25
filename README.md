@@ -1,8 +1,8 @@
 # nl-tax-lean
 
-A model of Dutch income tax for 2026 (boxes 1, 2 and 3) and the four toeslagen, written in Lean 4,
-with machine-checked proofs about its cliffs and edge cases. Wages, pensions, dividends and the
-yearly profit of a business go in as amounts.
+A model of Dutch income tax (boxes 1, 2 and 3) and the four toeslagen for 2026 and 2027, written in
+Lean 4, with machine-checked proofs about its cliffs and edge cases. Wages, pensions, dividends and
+the yearly profit of a business go in as amounts.
 
 This is not tax advice. No tax adviser or lawyer has reviewed it.
 
@@ -53,11 +53,47 @@ Where to start:
 
 ## What the theorems show
 
-A selection. Figures are exact 2026 amounts for one person, rounded to cents, and without toeslagen
-except in the toeslagen group. Box 3 figures use the forfait with the 1.37% bank rate, without the
-tegenbewijsregeling unless stated. Box 2, box 3 and annuity figures are before credits, and the box
-2 ones assume no personal deductions or earlier losses. None of the figures includes the
-income-related Zvw contribution.
+A selection. The first group compares 2027 with 2026. All other figures are exact 2026 amounts for
+one person, rounded to cents, and without toeslagen except in the toeslagen group. Box 3 figures use
+the forfait with the 1.37% bank rate, without the tegenbewijsregeling unless stated. Box 2, box 3
+and annuity figures are before credits, and the box 2 ones assume no personal deductions or earlier
+losses. None of the figures includes the income-related Zvw contribution.
+
+### 2027 against 2026
+
+The same household in both years, with the same wage and the same rent: an employee aged 21 or older
+and under AOW age, with no other income, no paid childcare and no savings unless stated. What
+someone has to spend is the wage minus income tax and premiums, plus the toeslagen, per year. The
+toeslagen are not rounded to whole euros, unless stated. The payroll minimum of the arbeidskorting
+(art. 8.11 lid 2) is not modelled and can change these amounts.
+
+- **Savings above €119,122 end two toeslagen in 2027.** Someone without a partner who has more than
+  that in the bank on 1 January gets no zorgtoeslag and no kindgebonden budget, at any wage. In 2026
+  the limit is €146,011 (`lagere_vermogensgrens_in_2027`). A single parent with two children under
+  12, a wage of €25,000 and €119,123 in the bank is awarded €10,126 of toeslagen in 2026 and nothing
+  in 2027 (`ouder_boven_de_lagere_vermogensgrens`). For partners the limit goes from €184,633 to
+  €158,748.
+- **A parent and a housemate stop being toeslagpartners.** In 2026 two adults at one address are
+  partners for the toeslagen if a child under 18 of one of them lives there too, with no third adult
+  and no commercial rent between them, or if they were partners the year before. Both grounds end on
+  1 January 2027. Unless they are married or have a notarial contract, a child, a pension or a home
+  together, they stay partners for the income tax only (`alleen_nog_fiscale_partners_iff`). The
+  change makes nobody a toeslagpartner (`geen_nieuwe_toeslagpartners_in_2027`). The exceptions in
+  the law, such as the one for a parent with an adult child, are left out.
+- **A single renter at €750 a month has more to spend in 2027, at any wage.** It is at least €13.69
+  more, at a wage of €23,425, and at most €707.74 more, at €30,910
+  (`huurder_750_heeft_meer_in_2027`). That does not hold for every rent. At €600 a month the same
+  renter has €67.61 less at €23,425, a checked example in `Theorems/Jaar2027.lean`. With any rent
+  from €600 a month, an extra euro of wage leaves 18.93 cents from €30,910 to €39,337 in 2027. In
+  2026 it leaves 19.07 cents from €29,736 to €38,883 (`huurder_houdt_over_in_2027`).
+- **A single parent who rents has as much or more to spend up to a wage of about €135,834.** With
+  two children under 12 and a rent of €750 a month it is at most €1,009.12 more, at a wage of
+  €32,475. Above €135,834 it is less, by at most €86.36 (`ouder_750_in_2027`).
+- **Without children, income tax and premiums rise only for a wage between €12,105.61 and
+  €26,493.84** (`meer_belasting_in_2027_iff`). The largest rise is €183.39, at about €25,845. The
+  largest fall is €316.73, at about €47,785 (`belasting_2027_tegen_2026`). With the zorgtoeslag
+  added, a single person who does not rent has less to spend only between €20,308.64 and €26,001.96,
+  by at most €44.40 (`alleenstaande_zonder_huur_2027`).
 
 ### Wages, pensions and credits
 
@@ -206,11 +242,12 @@ point are after it.
 | Box 2: the 5% test, benefits, disposals, losses, rate | Hoofdstuk 4 in part, art. 2.12, 2.17 lid 5 b | `Box2/AanmerkelijkBelang.lean` |
 | Box 3 forfait, exemptions, arbitrage, let homes | Afdeling 5.1-5.5, art. 2.13, 2.17; UB IB 2001 art. 17a, 17b | `Box3/Forfaitair.lean` |
 | Tegenbewijsregeling | Art. 5.25-5.32a | `Box3/Tegenbewijs.lean` |
-| Wet werkelijk rendement (not in force) | Kamerstuk 36 748, 37 053, 37 022 art. LXIA | `Box3/WerkelijkRendement.lean` |
+| Wet werkelijk rendement (published, not in force) | Stb. 2026, 488; Stb. 2026, 489 art. I; Stb. 2026, 484 art. LXIA | `Box3/WerkelijkRendement.lean` |
 | Assessment for one taxpayer | Art. 2.7, 2.12, 2.14 lid 3 a, 2.18, 3.1, 4.1, 6.2, 8.8 | `Inkomstenbelasting.lean` |
 | Toeslagen: the shared rules, zorg, kindgebonden budget, huur, kinderopvang | Awir art. 5, 7, 8, 14; Wet op de zorgtoeslag art. 1-4; Wet op het kindgebonden budget art. 1-3; Wet op de huurtoeslag art. 2, 5, 7, 13, 16, 17, 20, 21; Besluit kinderopvangtoeslag art. 1-4, 6, 8, 8a; each in part | `Toeslagen/` |
+| Who are toeslagpartners in 2026 and in 2027 | Awir art. 3; AWR art. 5a; Wet IB 2001 art. 1.2 | `Toeslagen/Partnerbegrip.lean` |
 | What a household keeps, with toeslagen | The rows above, for one household that stays the same all year | `Toeslagen.lean` |
-| Indexation check of the 2026 rates, own home, credits and box 3 figures | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
+| Indexation check of the printed figures: most of 2027, and for 2026 the rates, own home, credits and box 3 | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
 
 An employee is a record with two fields, both the wage: box 1 income and arbeidsinkomen. For a
 business, annuity premiums, personal deductions or old losses, `Aangifte.metFeiten` works out the
@@ -220,29 +257,42 @@ profit and hours, the premiums, the care costs, alimony and gifts, and the losse
 eigenwoningschuld to box 3. Investment deductions, the revisierente and a few other rules are
 separate functions that the caller applies.
 
-Results are in `NlTax/Theorems/`, examples and tables in `NlTax/Tests/`. 2025 is there for
-comparison. We found no Staatsblad publication of the adopted 2027 figures by 19 December 2026, so
-only the fixed 2027 premium percentages are in (Stcrt. 2026, 42053).
+Results are in `NlTax/Theorems/`, examples and tables in `NlTax/Tests/`.
+
+Each module with yearly amounts has those of 2026 and 2027 next to each other, as `p2026` and
+`p2027` or a name such as `tarief2027`. For the whole assessment of 2027 the year is `jaar2027` in
+`Inkomstenbelasting.lean`, and `Toeslagen.lean` takes `regels2027` as a last argument. 2025 is there
+for comparison. No consolidated 2027 text was online on 24 December 2026, so a 2027 rule is the 2026
+text with the changes published in the Staatsblad and Staatscourant up to that day. The theorems use
+the 2026 amounts unless they name another year. `Theorems/Jaar2027.lean` compares the two years.
 
 ### Points that are not settled
 
-- **Box 3 percentages for 2026.** Only the 6% for overige bezittingen is final. Since Stcrt. 2026,
-  3708 the statute reads the final 2025 figures: 1.37% for bank balances and 2.70% for debts. The
-  Belastingdienst uses provisional figures of 1.28% and 2.70% and sets the final ones in early 2027.
-  The model has both (`p2026Wettekst`, `p2026Voorlopig`). The 1 January 2026 text (1.44%, 2.61%)
-  is only in `NlTax/Tests/Box3.lean`.
-- **Wet werkelijk rendement box 3.** Adopted by the Eerste Kamer on 15 December 2026, with novelle
-  37 053 (financial instruments taxed on realisation, costs on real estate deductible) and
-  Belastingplan 2027 art. LXIA (35.5% up to €60,000, 38.5% above). We found no Staatsblad number or
-  commencement decree. A royal decree sets the start year (the government intends 2029), and the
-  model does not fix one.
-- **The kilometre amount for care and gifts in 2026.** The text in force says €0.23. A decree (Stcrt.
-  2026, 18302) approves €0.25 back to 1 January 2026, and the Belastingdienst uses that. The
-  Belastingplan 2027, adopted on 15 December 2026, puts €0.25 in art. 6.17 and 6.36 from the same
-  date, but we found no Staatsblad publication. The model uses €0.23; `p2026Goedgekeurd` has €0.25.
+- **Box 3 percentages for bank balances and debts.** Only the rate for overige bezittingen is
+  final: 6% in 2026, 6.38% in 2027. The other two are set early in the next year. Until then the
+  statute reads the final 2025 figures, 1.37% and 2.70% (Stcrt. 2026, 3708), and provisional
+  assessments use 1.28% and 2.70% for 2026 and 1.27% and 2.85% for 2027. The model has both sets for
+  each year (`p2026Wettekst`, `p2026Voorlopig`, `p2027Wettekst`, `p2027Voorlopig`). The 1 January
+  2026 text (1.44%, 2.61%) is only in `NlTax/Tests/Box3.lean`.
+- **Wet werkelijk rendement box 3.** Published on 21 December 2026 (Stb. 2026, 488), with changes in
+  Stb. 2026, 489 (financial instruments taxed on realisation, costs on real estate deductible) and
+  Stb. 2026, 484, art. LXIA (35.5% up to €60,000, 38.5% above). A royal decree sets the start year.
+  We found none by 24 December 2026. The government intends 2029, and the model does not fix a year.
 - **The 2.35% row of the eigenwoningforfait.** The model uses the statute's rate for homes above
-  €1,350,000. Cases on whether that rate breaches the ECHR were before the Hoge Raad in December
-  2026 (conclusions ECLI:NL:PHR:2026:1157 and 1158).
+  €1,350,000 (€1,370,000 in 2027). Cases on whether that rate breaches the ECHR were before the Hoge
+  Raad on 24 December 2026. The conclusions (ECLI:NL:PHR:2026:1157 and 1158) see a breach, but say a
+  court cannot repair it and advise to reject the appeals.
+- **The highest inkomensafhankelijke combinatiekorting of 2027.** The model has €2,927, as the
+  explanation of Stcrt. 2026, 43889 and the Belastingdienst print. The printed amounts it comes from
+  give €3,079 − €153 = €2,926 (`iack_maximum_2027`). With €2,926 the single parent in "2027 against
+  2026" would have up to €1 less to spend in 2027.
+- **The childcare table of 2027.** Art. 8 lid 3 of the Besluit kinderopvangtoeslag gives 39.1% for
+  the first child from an income of €171,406. The table of the same decree still gives 41.6% and
+  39.6% there and reaches 39.1% at €179,459. The model follows the table. Read to the letter, art. 8
+  would pay up to €800.40 a year less for one child (`artikel_8_lid_3_tegen_de_tabel`).
+- **Not published by 24 December 2026.** The Milieulijst 2027, so the maximum of €25 million per
+  asset for the milieu-investeringsaftrek is the one of 2026. The kinderbijslag of 2027, which the
+  model leaves out. The decree with the exceptions to the new partner rule of the toeslagen.
 
 ## How it was checked
 
@@ -258,9 +308,10 @@ only the fixed 2027 premium percentages are in (Stcrt. 2026, 42053).
 4. **Theorems.** A second review checked that each theorem says what its name and comment claim,
    that its conditions can all hold at once, and recomputed the key numbers with separate code.
 5. **Coverage.** [docs/coverage.md](docs/coverage.md) lists each provision in scope and its status.
-6. **A last review of everything.** In December 2026 every area was checked again against the
-   statute, the official figures and published court rulings. It changed two rules to follow the
-   courts (below) and corrected smaller points, mostly in comments and in this file.
+6. **A review of all of 2026.** In December 2026 every area was checked again against the statute,
+   the official figures and published court rulings. It changed two rules to follow the courts
+   (below) and corrected smaller points, mostly in comments and in this file. The 2027 rules and
+   their theorems came after it.
 
 No tax adviser or lawyer took part in these reviews. Lean proves the theorems about the model.
 Whether the model reads the law right rests on the reviews.
@@ -293,18 +344,19 @@ The tests record each gap, and the cause where one was found.
   of them without the debt threshold. A Fiscale informatie 2025 example uses 1.44% instead of 1.37%.
 - The credit tables exceed the statutory caps at a few incomes and end the algemene heffingskorting
   at €78,426, not €78,423.09.
-- Two pages give €4,925 and €4,950 as the 2027 top forfait amount. Art. 10.3 lid 8 gives €4,795
-  (not tested).
+- Fiscale informatie 2027 still prints figures that the last changes replaced: €4,950 as the top
+  forfait amount (law €4,795), the meewerkaftrek at 1.25% to 4% (law 0.32% to 1%), a stakingsaftrek
+  of €3,630 (law €908) and €500,000 as the limit on borrowing from the own company (law €420,000).
+- The 2027 calculator of Dienst Toeslagen tests the zorgtoeslag against the €24 minimum before
+  rounding, so it pays nothing from €43,014 to €43,017 (one person) and from €54,288 to €54,290
+  (partners). The page of Dienst Toeslagen gives €43,017 and €54,290 as the last incomes with a
+  right to it.
 - For a let home the Belastingdienst's test ("10% of meer lager") is stricter than the statute's
   ("ten minste 10% hoger") between 90% and 90.9% of the table value
   (`marktwaardeplafond_strenger_bij_belastingdienst`).
 - Fiscale informatie 2026 has an example of a box 2 loss from 2024, turned into a belastingkorting in
   2026. One chapter lets it be used until 2032. Another says 2033, but sets it off against 2024
   first. Art. 4.53 lid 4 gives 2026 to 2033.
-- The Belastingdienst's 2027 box 2 example uses €16,178 as the tax on the first €68,843. In art. 2.12
-  the adopted 2027 text changes only the rates. Read literally, kolom III stays €16,866 and the tax
-  jumps by €687.90 just above €68,843. The model has no 2027 box 2 table, only a test of this
-  example.
 - Examples in Fiscale informatie 2025 and 2026 use €2,740 as the zelfstandigenaftrek of 2025. The
   2025 text of art. 3.76 says €2,470.
 - The gift worksheet of Fiscale informatie 2025 to 2027 adds the increase for periodic cultural gifts
@@ -336,24 +388,26 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
 - At a 0% rate the formula of art. 3.119c is 0/0, so the model uses its limit, a linear schedule.
 - Unused zelfstandigenaftrek is used as soon as there is room. We read art. 3.76 lid 7 as giving no
   choice to wait.
-- Sales of business assets with an earlier investment deduction are tested against the €2,900 of the
-  year of sale, as the Belastingdienst does. Art. 3.51 read literally gives the threshold of the year
-  of purchase (€2,400 to €2,800 for 2022 to 2024).
+- Sales of business assets with an earlier investment deduction are tested against the threshold of
+  the year of sale (€2,900 in 2026, €3,000 in 2027), as the Belastingdienst does. Art. 3.51 read
+  literally gives the threshold of the year of purchase (€2,400 to €2,800 for 2022 to 2024).
 - The belastbaar inkomen of a loss year is negative. Reading it as nil changes only the correction of
-  art. 2.10 lid 2, and only with deductions above €78,426 (`open_vraag_negatief_of_nihil`).
+  art. 2.10 lid 2, and only with deductions above the top bracket limit, €78,426 in 2026
+  (`open_vraag_negatief_of_nihil`).
 - In box 2, partners split one joint sum, as the return form does. Shares and options are tested
   apart for the 5% line. A relative's interest counts under art. 4.10 only if it passes the 5% test
   itself. Losses from 2018 and earlier keep nine years. The explanatory memorandum and the
   Belastingdienst say so, but we found no article that does. A loss past its term stays on the list,
   because art. 4.53 can still turn it into a credit.
-- The zorgtoeslag and a single parent's kindgebonden budget start to fall at €29,736, the figure the
-  Dienst Toeslagen uses. The formula in the law gives €29,735.42, and we found no rule that rounds
-  it. The threshold of partners for the kindgebonden budget is built on the same figure.
+- The zorgtoeslag and a single parent's kindgebonden budget start to fall at €29,736 in 2026 and
+  €30,910 in 2027, the figures the Dienst Toeslagen uses. The formula in the law gives €29,735.42
+  and €30,909.60, and we found no rule that rounds it. The threshold of partners for the
+  kindgebonden budget is built on the same figure.
 - An award is rounded to whole euros before the €24 minimum is tested. Awir art. 14 does not give
-  the order. Only this one gives the official incomes at which the zorgtoeslag ends, €40,857 for one
-  person and €51,142 for partners.
-- For werkelijk rendement the model keeps the nil floor on negative income that the adopted art. 2.13
-  dropped, and does not index the €1,800 and €500.
+  the order. Only this one gives the official incomes at which the zorgtoeslag ends: in 2026 €40,857
+  for one person and €51,142 for partners, in 2027 €43,017 and €54,290.
+- For werkelijk rendement the model keeps the nil floor on negative income that the new art. 2.13
+  drops, and does not index the €1,800 and €500.
 
 ## Out of scope, and why
 
@@ -369,6 +423,8 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
   conserveren inkomen.
 - **Questions of fact:** main residence, whether a loan, annuity, care cost or gift qualifies, who is a
   partner, what is a financial instrument, business reasons, valuation. The answer is an input.
+  `Toeslagen/Partnerbegrip.lean` has the grounds that make two people partners, but a household still
+  takes the answer.
 - **Old rights that need older records:** home debt and products from before 2013 (hoofdstuk 10bis),
   school costs and losses on venture loans (art. 10a.9, 10a.16).
 - **Partners in the assessment.** The modules have partner rules, but `Inkomstenbelasting.lean`
@@ -382,9 +438,10 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
 
 ## Coverage
 
-The table in [docs/coverage.md](docs/coverage.md) has 638 rows, one per article or group of leden:
-327 covered, 10 partial, 36 missing and 265 out of scope (facts, procedure, valuation, how profit
-arises, cross-border, old rights). It has a note for each row and a list by priority.
+The table in [docs/coverage.md](docs/coverage.md) has 643 rows, one per article or group of leden:
+331 covered, 10 partial, 36 missing and 266 out of scope (facts, procedure, valuation, how profit
+arises, cross-border, old rights). It covers both years, with a note for each row and a list by
+priority.
 
 The 46 partial and missing rows are a few definitions each. By subject:
 
@@ -400,8 +457,8 @@ The 46 partial and missing rows are a few definitions each. By subject:
   a death, from a former bv or of a conscientious objector (3.150 lid 3, 4, 6 and 7)
 - Credits: the green-investment credit, always nil in the whole assessment (8.19 lid 1), the 156-day
   co-parenting test (8.14a lid 1 b), the box 2 loss credit, never taken off the box 1 tax (2.11a)
-- Box 3: mid-year values of let homes in the tegenbewijs (5.31 lid 4-5), and under the adopted
-  novelle the costs of real estate (5.25a, 5.25b)
+- Box 3: mid-year values of let homes in the tegenbewijs (5.31 lid 4-5), and the costs of real estate
+  (5.25a, 5.25b; Stb. 2026, 489), which wait for a royal decree
 - Box 2 shares: the 5% test on profit-sharing certificates, cooperatives and other bodies (4.6 c-f),
   investment companies (4.14 lid 1-3 and 9, 4.16 lid 7, 4.27, 10.6ter lid 1), bonus shares (4.13 lid
   1 e and lid 2, 4.26)

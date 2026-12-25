@@ -22,20 +22,21 @@ In this file
 9. The wage-tax table as a cross-check
 10. Exact values without an official example
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [Box 1] Box 1: uitleg en tarieven.
 * [AOW-leeftijd] Ik bereik de AOW-leeftijd: wat verandert er voor mijn belasting?
 * [Hillen] Geen of een kleine eigenwoningschuld.
 * [Premies] Hoeveel moet u betalen? (premies volksverzekeringen)
 * [FI 2026] Fiscale informatie 2026, hoofdstuk 1 Fiscaal partnerschap, 27 Premie volksverzekeringen
-  and 29 Belastingberekening; [FI 2027] Fiscale informatie 2027, hoofdstuk 29.
+  and 29 Belastingberekening; [FI 2027] Fiscale informatie 2027, hoofdstuk 27 and 29.
 * [C-biljet 2025] Toelichting C-biljet 2025 (IB 316 - 1T51FD).
 * [Rekenvoorschriften] Rekenvoorschriften voor de geautomatiseerde loonadministratie, januari 2026,
   versie 2.
 * [Loonheffingen 2026] Tarieven, bedragen en percentages loonheffingen vanaf 1 januari 2026,
   uitgave 2.
 * [Handboek] Handboek Loonheffingen 2026, versie oktober.
-* Kamerstuk 35 026, nr. 13, Tweede Kamer.
+* Kamerstuk 35 026, nr. 13, and Kamerstuk 37 022, nr. 3, Tweede Kamer.
 -/
 
 namespace NlTax.Box1.Tests
@@ -96,6 +97,8 @@ example : tarief2026.percentageTariefsaanpassing
     = tarief2026.percentageDerdeSchijf - tarief2026.percentageTweedeSchijf := by decide +kernel
 example : tarief2025.percentageTariefsaanpassing
     = tarief2025.percentageDerdeSchijf - tarief2025.percentageTweedeSchijf := by decide +kernel
+example : tarief2027.percentageTariefsaanpassing
+    = tarief2027.percentageDerdeSchijf - tarief2027.percentageTweedeSchijf := by decide +kernel
 
 /-! ## 2. Combined bracket-1 rates
 
@@ -130,6 +133,10 @@ example : tarief2025.percentageEersteSchijf + premiepercentage premies2025 .erbo
 -- volksverzekering 27,65%. Samen is dat 35,84%.»
 example : tarief2027.percentageEersteSchijf + premiepercentage premies2027 .onder
     = pct 35.84 := by decide +kernel
+-- [FI 2027] 27.2: «Het premie-inkomen is maximaal € 39.337 (of € 41.763 als u geboren bent vóór 1
+-- januari 1946).»
+example : maximumPremieInkomen jaar2027 false = 39337 ∧
+    maximumPremieInkomen jaar2027 true = 41763 := by decide +kernel
 -- [FI 2026] prints 35,75% in bracket 1 for people born on or after 1 January 1946 who reached the
 -- AOW age before 2026: an error. Wfsv art. 10 lid 2 drops the AOW premium, so the law gives
 -- 17,85%, as [Box 1] prints.
@@ -294,6 +301,14 @@ example : premieInkomenDeeljaar jaar2026 false 40000 0 210 = 22681.75 := by deci
 -- With 360 insured days and no foreign part nothing changes.
 example : premieInkomenDeeljaar jaar2026 false 40000 0 360
     = premieInkomen jaar2026 false 40000 := by decide +kernel
+
+/-! [FI 2027] (27.4.1) has the same example, again with € 15.000. Not reproduced: the prorated cap,
+which the page prints as «210/360 x € 39.337 = € 22.894». That product is 22.946,58. Likely cause:
+the € 22.894 is 210/360 of € 39.247, the first limit in the bill (Kamerstuk 37 022, nr. 3), which
+the law did not keep. -/
+example : premieInkomenDeeljaar jaar2027 false 40000 25000 210 = 15000 := by decide +kernel
+example : heleEuroOmlaag (maximumPremieInkomen jaar2027 false * 210 / 360) = 22946 ∧
+    heleEuroOmlaag (39247 * 210 / 360) = 22894 := by decide +kernel
 
 /-! ## 8. 2027 worked examples -/
 

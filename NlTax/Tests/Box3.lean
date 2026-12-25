@@ -14,24 +14,27 @@ passed per page because the pages differ. The parliamentary papers round to the 
 Wealth is written `⟨bank, other assets, debts⟩`.
 
 In this file
-1. The forfait in 2026, with the provisional percentages
+1. The forfait in 2026 and 2027, with the percentages for provisional assessments
 2. The forfait in 2025
 3. The forfait in parliamentary examples with other percentages
 4. Let homes
 5. The actual return: examples for 2025
-6. The actual return: examples for 2026
+6. The actual return: examples for 2026 and 2027
 7. The actual return: the explanation of the law
 8. Own examples
 9. The exemptions and moves around 1 January
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
-* [VA 2026] Box 3-inkomen op mijn voorlopige aanslag 2026; [VA 2026 Engels] its English version.
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
+* [VA 2026] Box 3-inkomen op mijn voorlopige aanslag 2026; [VA 2026 Engels] its English version;
+  [VA 2027] the page for 2027.
 * [Box 3 2025] Box 3-inkomen over 2025.
 * [Vakantiewoning] Fictief en werkelijk rendement van een vakantiewoning berekenen.
 * [Rekenvoorbeelden] Rekenvoorbeelden berekening werkelijk rendement (year 2025).
 * [Werkelijk rendement] Wat is mijn werkelijk rendement?
 * [FI 2026] Fiscale informatie 2026, hoofdstuk 13 Bezittingen en schulden (box 3) and 29
-  Belastingberekening; [FI 2025] Fiscale informatie 2025, hoofdstuk 32 Peildatumarbitrage.
+  Belastingberekening; [FI 2027] the same chapters of Fiscale informatie 2027; [FI 2025] Fiscale
+  informatie 2025, hoofdstuk 32 Peildatumarbitrage.
 * [C-biljet 2025] Toelichting C-biljet 2025 (IB 316 - 1T51FD).
 * [MvT 36204] Memorie van toelichting Overbruggingswet box 3, Kamerstuk 36204, nr. 3.
 * [MvA 36204] Memorie van antwoord Overbruggingswet box 3, Kamerstuk 36204, C.
@@ -52,11 +55,18 @@ Official figures the 2025 law does not give
     2025 gives 6.638,87 and 5.136,96.
 * An example in Fiscale informatie 2025 (15.517) uses 1,44% and 2,62%, not the final 1,37% and
   2,70%.
+
+Official figures the 2027 law does not give
+* [FI 2027] 13.5 prints a heffingsvrij vermogen of € 60.098 (€ 120.196 for partners). Art. 5.5 says
+  € 60.280, as hoofdstuk 29 and [VA 2027] do.
+* [FI 2027] 29.2.3 prints a grondslag of € 454.443 in its example, which is the one with the amounts
+  of 2026. The percentage and the result next to it use the right € 453.620.
+* [VA 2027] prints the bank percentage once as 1,278%. The € 63 it works out is 1,27%.
 -/
 
 namespace NlTax.Box3.Tests
 
-/-! ## 1. The forfait in 2026, with the provisional percentages -/
+/-! ## 1. The forfait in 2026 and 2027, with the percentages for provisional assessments -/
 
 /-- [VA 2026], a single saver with € 150.000: exactly € 1.160,23 of deemed return and € 417,68 of
 tax. -/
@@ -157,6 +167,58 @@ theorem fi2026_tweedeWoning_gepubliceerd :
       15171 ∧
       voordeelAfgerond p2026Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ 1 2 heleEuroOmlaag =
         15170 := by
+  decide +kernel
+
+/-- [VA 2027], a single saver with € 150.000: exactly € 1.139,44 and € 410,20 of tax, printed
+€ 1.139 and € 410. -/
+theorem va2027_spaarder :
+    voordeelUitSparenEnBeleggen p2027Voorlopig ⟨150000, 0, 0⟩ = 284861 / 250 ∧
+      belastingBox3 p2027Voorlopig (voordeelUitSparenEnBeleggen p2027Voorlopig ⟨150000, 0, 0⟩) =
+        2563749 / 6250 ∧
+      voordeelAfgerond p2027Voorlopig .zonderPartner ⟨150000, 0, 0⟩ 1 2 heleEuroOmhoog = 1139 ∧
+      belastingAfgerond p2027Voorlopig 1139 = 410 := by
+  decide +kernel
+
+/-- [VA 2027], partners with € 150.000 in the bank, half each: exactly € 186,94 each, printed € 186
+with tax € 66. -/
+theorem va2027_spaarderMetPartner :
+    voordeelUitSparenEnBeleggenPartner p2027Voorlopig ⟨150000, 0, 0⟩ (1 / 2) = 23368 / 125 ∧
+      voordeelAfgerond p2027Voorlopig .metPartner ⟨150000, 0, 0⟩ (1 / 2) 2 heleEuroOmhoog = 186 ∧
+      belastingAfgerond p2027Voorlopig 186 = 66 := by
+  decide +kernel
+
+/-- [VA 2027], single, bank € 150.000, shares € 75.000, a second home of € 200.000 and a debt of
+€ 100.000: exactly € 13.648,37 and € 4.913,41 of tax, printed € 13.647 and € 4.913. The page rounds
+36% of € 13.647 (4.912,92) to the nearest euro; its other examples round down. -/
+theorem va2027_gemengd :
+    voordeelUitSparenEnBeleggen p2027Voorlopig ⟨150000, 275000, 100000⟩ = 408086283 / 29900 ∧
+      belastingBox3 p2027Voorlopig
+        (voordeelUitSparenEnBeleggen p2027Voorlopig ⟨150000, 275000, 100000⟩) =
+        3672776547 / 747500 ∧
+      voordeelAfgerond p2027Voorlopig .zonderPartner ⟨150000, 275000, 100000⟩ 1 2 heleEuroOmhoog =
+        13647 ∧
+      heleEuroRekenkundig (p2027Voorlopig.tarief * 13647) = 4913 := by
+  decide +kernel
+
+/-- [VA 2027], the same wealth with a partner, half each: exactly € 5.364,13 each, printed € 5.362
+with tax € 1.930. -/
+theorem va2027_gemengdMetPartner :
+    voordeelUitSparenEnBeleggenPartner p2027Voorlopig ⟨150000, 275000, 100000⟩ (1 / 2) =
+        446295619 / 83200 ∧
+      voordeelAfgerond p2027Voorlopig .metPartner ⟨150000, 275000, 100000⟩ (1 / 2) 2
+        heleEuroOmhoog = 5362 ∧
+      belastingAfgerond p2027Voorlopig 5362 = 1930 := by
+  decide +kernel
+
+/-- [FI 2027] 29.2.3, single, bank € 350.000, a second home of € 250.000, debt € 90.000: exactly
+€ 15.836,67, printed € 15.836 («88,27% x € 17.941»). The grondslag is € 453.620; the € 454.443 on
+the page is the one with the debt threshold and the heffingvrij vermogen of 2026. -/
+theorem fi2027_tweedeWoning :
+    voordeelUitSparenEnBeleggen p2027Voorlopig ⟨350000, 250000, 90000⟩ = 8138464463 / 513900 ∧
+      voordeelAfgerond p2027Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ 1 2 heleEuroOmhoog =
+        15836 ∧
+      grondslagSparenEnBeleggen p2027Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ = 453620 ∧
+      grondslagSparenEnBeleggen p2026Voorlopig .zonderPartner ⟨350000, 250000, 90000⟩ = 454443 := by
   decide +kernel
 
 /-- The 2026 figures without the partners' debt threshold. [Vakantiewoning] applies no threshold to
@@ -341,23 +403,24 @@ theorem mva36204_miljoen :
 
 /-! ## 4. Let homes (leegwaarderatio) -/
 
-/-- [FI 2026] hoofdstuk 13, a home with WOZ value € 246.000 let for € 675 a month (€ 750 minus € 75
-for furnishing): the yearly rent of € 8.100 is 3,29% of the WOZ value, so 90% counts: € 221.400. -/
+/-- [FI 2026] and [FI 2027] hoofdstuk 13, a home with WOZ value € 246.000 let for € 675 a month
+(€ 750 minus € 75 for furnishing): the yearly rent of € 8.100 is 3,29% of the WOZ value, so 90%
+counts: € 221.400. -/
 theorem fi2026_verhuurdeWoning :
     jaarhuur (750 - 75) = 8100 ∧
       waardeVerhuurdeWoning 246000 (jaarhuur (750 - 75)) = 221400 := by
   decide +kernel
 
-/-- [FI 2026], WOZ value € 180.000, a yearly ground rent of € 300, let for € 450 a month: the value
-first goes down by 17 × € 300 to € 174.900. The rent of € 5.400 is 3,09% of that, so 90% counts:
-€ 157.410. -/
+/-- [FI 2026] and [FI 2027], WOZ value € 180.000, a yearly ground rent of € 300, let for € 450 a
+month: the value first goes down by 17 × € 300 to € 174.900. The rent of € 5.400 is 3,09% of that,
+so 90% counts: € 157.410. -/
 theorem fi2026_verhuurdeWoningErfpacht :
     wozNaErfpacht 180000 300 = 174900 ∧
       waardeVerhuurdeWoning (wozNaErfpacht 180000 300) (jaarhuur 450) = 157410 := by
   decide +kernel
 
-/-- [FI 2026], a let room of 30 m² in a home of 150 m² with WOZ value € 270.000: € 54.000 of the WOZ
-value belongs to the room. -/
+/-- [FI 2026] and [FI 2027], a let room of 30 m² in a home of 150 m² with WOZ value € 270.000:
+€ 54.000 of the WOZ value belongs to the room. -/
 theorem fi2026_verhuurdeKamer : wozVerhuurdDeel 270000 30 150 = 54000 := by
   decide +kernel
 
@@ -507,7 +570,7 @@ theorem rekenvoorbeeld_eigenTweedeWoningMetSchuld :
         (some (toegerekendWerkelijkRendement (1 / 2) 4000)) = 2000 := by
   decide +kernel
 
-/-! ## 6. The actual return: examples for 2026 -/
+/-! ## 6. The actual return: examples for 2026 and 2027 -/
 
 /-- [Vakantiewoning], the owners of `vakantiewoning_eigenGebruik_exact` use the holiday home
 themselves: an own-use benefit of 5,06% of € 250.000 = € 12.650, a value from € 250.000 to € 255.000
@@ -548,15 +611,16 @@ theorem eigenGebruik_243_dagen :
         7983 := by
   decide +kernel
 
-/-- [FI 2026] hoofdstuk 29, € 1.000 of interest and a loss of € 300 on shares: actual return
-€ 700. -/
+/-- [FI 2026] and [FI 2027] hoofdstuk 29, € 1.000 of interest and a loss of € 300 on shares: «In
+dat geval is uw werkelijk rendement in 2027 € 700.» -/
 theorem fi2026_renteEnKoersverlies :
     werkelijkRendement { reguliereVoordelen := 1000 } +
       werkelijkRendement { saldoBegin := 1000, saldoEinde := 700 } = 700 := by
   decide +kernel
 
-/-- [FI 2026] hoofdstuk 29, € 800 of interest and a loss of € 1.200 on crypto: actual return
-− € 400, which counts as nil. The loss cannot be used in another year. -/
+/-- [FI 2026] and [FI 2027] hoofdstuk 29, € 800 of interest and a loss of € 1.200 on crypto: actual
+return − € 400, which counts as nil: «Wij zetten uw werkelijk rendement in 2027 daarom op € 0.» The
+loss cannot be used in another year. -/
 theorem fi2026_negatiefRendement :
     werkelijkRendement { reguliereVoordelen := 800 } +
         werkelijkRendement { saldoBegin := 2000, saldoEinde := 800 } = -400 ∧
@@ -737,7 +801,7 @@ theorem eigenVoorbeeld_partners :
 
 /-- The wealth of `va2026_groen_exact` and `bd2025_groen` before exemptions: bank € 5.000, a foreign
 home of € 250.000 and green investments of € 150.000 that are overige bezittingen. -/
-@[modelkeuze "invoer van twee voorbeelden met groene beleggingen; alleen voor deze toets"]
+@[modelkeuze "invoer van drie voorbeelden met groene beleggingen; alleen voor deze toets"]
 def vermogenMetGroen : VermogenVoorVrijstellingen :=
   { banktegoeden := 5000, overigeBezittingen := 250000, schulden := 0,
     groeneOverigeBezittingen := 150000 }
@@ -755,6 +819,22 @@ theorem va2026_groen_vrijstelling :
         (naVrijstellingen vrijstellingen2026 .metPartner vermogenMetGroen) 1 2 heleEuroOmhoog =
         13814 ∧
       belastingAfgerond p2026Voorlopig 13814 = 4973 := by
+  decide +kernel
+
+/-- [VA 2027], the same wealth, all to one partner: «Groene beleggingen zijn vrijgesteld tot € 200
+per persoon.» For partners that is € 400, so € 149.600 + € 250.000 of overige bezittingen is left.
+Exactly € 17.942,38, printed € 17.941 with tax € 6.458. -/
+theorem va2027_groen_vrijstelling :
+    vrijgesteldeGroeneBeleggingen vrijstellingen2027 .metPartner vermogenMetGroen = 400 ∧
+      (naVrijstellingen vrijstellingen2027 .metPartner vermogenMetGroen).overigeBezittingen =
+        399600 ∧
+      voordeelUitSparenEnBeleggenPartner p2027Voorlopig
+        (naVrijstellingen vrijstellingen2027 .metPartner vermogenMetGroen) 1 =
+        1296337257 / 72250 ∧
+      voordeelAfgerond p2027Voorlopig .metPartner
+        (naVrijstellingen vrijstellingen2027 .metPartner vermogenMetGroen) 1 2 heleEuroOmhoog =
+        17941 ∧
+      belastingAfgerond p2027Voorlopig 17941 = 6458 := by
   decide +kernel
 
 /-- [Box 3 2025], the same wealth with the 2025 exemption of € 52.624: € 97.376 of green investments
@@ -779,6 +859,15 @@ theorem fi2026_contantGeld :
       contantGeldInAanmerking vrijstellingen2026 .metPartner 1500 +
           contantGeldInAanmerking vrijstellingen2026 .zonderPartner 1000 +
           contantGeldInAanmerking vrijstellingen2026 .zonderPartner 300 = 484 := by
+  decide +kernel
+
+/-- [FI 2027] 13.3.8.1, the same family in 2027: «In totaal telt dus € 451 mee bij uw bezittingen in
+box 3 (€ 1.500 - € 1.366 = € 134 voor u en uw fiscale partner en € 1000 - € 683 = € 317 voor uw
+kind).» -/
+theorem fi2027_contantGeld :
+    contantGeldInAanmerking vrijstellingen2027 .metPartner 1500 = 134 ∧
+      contantGeldInAanmerking vrijstellingen2027 .zonderPartner 1000 = 317 ∧
+      contantGeldInAanmerking vrijstellingen2027 .zonderPartner 300 = 0 := by
   decide +kernel
 
 /-- The illustrative figures of the art. 5.24 example in [MvT 36204]: 0,01% for banktegoeden and

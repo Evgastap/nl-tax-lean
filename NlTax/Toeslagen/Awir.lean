@@ -29,7 +29,8 @@ Two ways from months to a year
 * Huurtoeslag and kinderopvangtoeslag are amounts per month. The year is the sum of the months.
 
 Left out
-* Who is a partner or medebewoner (art. 2 lid 1 e, art. 3): the caller says so per month.
+* Who is a partner or medebewoner (art. 2 lid 1 e, art. 3): the caller says so per month. The rule
+  for partners changes in 2027; `NlTax.Toeslagen.Partnerbegrip` has it for both years.
 * The verzamelinkomen: `NlTax.Inkomstenbelasting` computes it, here it is an input.
 * Income after a partnership ends, after a death or from forgiven debts (art. 8 lid 3 to 7),
   residence (art. 9), and wealth left out on request (Uitvoeringsregeling Awir art. 9).
@@ -107,7 +108,8 @@ def toetsingsinkomen (inkomensgegeven nietInNederlandBelastbaarInkomen : Euro) :
   inkomensgegeven + nietInNederlandBelastbaarInkomen
 
 /-- The part of a medebewoner's toetsingsinkomen that counts: for a child under 23 only the part
-above € 6.218. `kindJongerDan23` says that the medebewoner is such a child on 1 January.
+above € 6.218 (2027: € 6.380). `kindJongerDan23` says that the medebewoner is such a child on 1
+January.
 
 Art. 7 lid 6: «Het toetsingsinkomen van een medebewoner die een eerstegraads bloed- of aanverwant in
 de neergaande lijn of een pleegkind is van de belanghebbende, [...] en die bij de aanvang van het
@@ -251,8 +253,8 @@ def afgerond (x : Euro) : ℤ := heleEuroRekenkundig x
 
 Art. 14 lid 5: «Een tegemoetkoming wordt niet toegekend indien deze minder dan € 24 zou bedragen.»
 Model choice: round first and then test against € 24, so 23,50 becomes 24 and is paid. The law does
-not give the order. The official incomes at which the zorgtoeslag ends (€ 40.857 and € 51.142) only
-come out this way. -/
+not give the order. The official incomes at which the zorgtoeslag ends only come out this way:
+€ 40.857 and € 51.142 in 2026, € 43.017 and € 54.290 in 2027. -/
 @[artikel "Awir" "14 lid 4 en 5",
   modelkeuze "de toets aan € 24 na de afronding (volgt uit de officiële eindinkomens)"]
 def tegemoetkoming (jaarbedrag : Euro) : ℤ :=
@@ -332,6 +334,13 @@ theorem tegemoetkoming_pos_iff (x : Euro) : 0 < tegemoetkoming x ↔ (47 / 2 : �
 theorem drempelinkomen2026_verschil :
     drempelinkomenVolgensWet minimumloonPerMaandJanuari2026 = 29735.424 ∧
       drempelinkomen2026 - drempelinkomenVolgensWet minimumloonPerMaandJanuari2026 = 0.576 := by
+  decide +kernel
+
+/-- The drempelinkomen that Dienst Toeslagen uses for 2027 is 40 cents above the one in the law
+(Wzt art. 1 lid 1 f, Wml art. 8 lid 1 b). -/
+theorem drempelinkomen2027_verschil :
+    drempelinkomenVolgensWet minimumloonPerMaandJanuari2027 = 30909.60 ∧
+      drempelinkomen2027 - drempelinkomenVolgensWet minimumloonPerMaandJanuari2027 = 0.40 := by
   decide +kernel
 
 /-! ## Helpers for the files of the toeslagen

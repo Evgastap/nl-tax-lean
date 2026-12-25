@@ -14,12 +14,14 @@ In this file
 4. Letting assets and the old oudedagsreserve
 5. From profit to belastbare winst, all ours
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [Verrekenen] Verrekenen niet-gerealiseerde zelfstandigenaftrek.
 * [FI 2025], [FI 2026], [FI 2027] Fiscale informatie 2025, 2026 and 2027, hoofdstuk
   Ondernemersaftrek en investeringsaftrek; for par. 7.7.1.3 hoofdstuk Winst-en-verliesrekening en
   balans.
 * [Investeringen] Voorwaarden investeringsregelingen.
+* [Rijksoverheid] Belangrijkste belastingwijzigingen 2027, 16 December 2026, rijksoverheid.nl.
 * [RVO] Rekenvoorbeelden MIA\Vamil, Rijksdienst voor Ondernemend Nederland.
 * [Besluit 2014] Besluit investeringsaftrek, 17 March 2014, BLKB 2014/106M.
 * [Besluit 2016] Besluit 14 January 2016, BLKB2016/66, Stcrt. 2016, 2495.
@@ -32,13 +34,19 @@ Official figures the law does not give
 * [FI 2025] and [FI 2026] print € 2.740 as the zelfstandigenaftrek of 2025. Art. 3.76 lid 2 said
   € 2.470: two digits were swapped. The tests give the result of the law, and show that the printed
   one follows from € 2.740.
+* [FI 2027] par. 8.7 and 8.8 still print the meewerkaftrek of 2026 (1,25% to 4%) and the
+  stakingsaftrek of 2026 (€ 3.630). From 2027 they are 0,32% to 1% and € 908.
+* [FI 2026] and [FI 2027] par. 8.2.2 print € 153.000.000 and € 155.000.000 as the maximum of the
+  MIA. Those are the maxima of the EIA. The MIA counts at most € 25.000.000 per asset in 2026; the
+  figure for 2027 was not published yet.
+* [Rijksoverheid] lets the EIA go «van 40% naar 45%». Art. 3.42 lid 3 says 45,5%.
 * [MvT 32128] rounds half of € 7.087 up to € 3.544.
 * KG:212:2024:4 rounds up at each step, to € 11.915 and € 6.321. The exact share is € 6.319,64.
 
 Official examples not used: what someone invests who buys out a partner, a KIA table that no longer
 exists, and the rules that set the profit itself (tonnage tax, private use of a car, debt release,
 depreciation). No official example was found for the meewerkaftrek, the S&O-aftrek, the
-stakingsaftrek, the desinvesteringsbijtelling or the KIA table of 2026.
+stakingsaftrek, the desinvesteringsbijtelling or the KIA tables of 2026 and 2027.
 -/
 
 namespace NlTax.Winst.Tests
@@ -110,10 +118,9 @@ theorem verrekening_2023_tot_2025 :
   decide +kernel
 
 /-- [FI 2027] par. 8.4.3. 2025: profit € 1.000, € 1.470 unused. 2026: a loss, so
-€ 1.200 more: «(€ 1.470 + € 1.200) = € 2.670». 2027, with the published € 900: «Er blijft een winst
-over van € 99.100 - € 2.670 = € 96.430.» -/
+€ 1.200 more: «(€ 1.470 + € 1.200) = € 2.670». 2027, with the € 900 of that year: «Er blijft een
+winst over van € 99.100 - € 2.670 = € 96.430.» -/
 theorem verrekening_2025_tot_2027 :
-    let p2027 : Parameters := { p2026 with jaar := 2027, zelfstandigenaftrek := 900 }
     let o2026 : Ondernemer :=
       { winst := -25000, uren := 1225,
         tegoed := tegoedNaJaar p2025 { winst := 1000, uren := 1225 } }
@@ -201,7 +208,7 @@ example :
     let o : Ondernemer :=
       { winst := 110000, uren := 500, stakingswinst := 110000, tegoed := [⟨2017, 700⟩] }
     verrekeningBijOverlijden p2026 o 0 = 700 ∧
-      verrekeningBijOverlijden { p2026 with jaar := 2027 } o 0 = 0 := by
+      verrekeningBijOverlijden p2027 o 0 = 0 := by
   decide +kernel
 
 /-! ## 2. Hours and the startersaftrek -/
@@ -254,6 +261,19 @@ example :
       volledigeZelfstandigenaftrek p2025 { winst := 0, uren := 1225 } = 2470 ∧
       volledigeZelfstandigenaftrek p2025 { winst := 0, uren := 1225, aowBijBegin := true }
         = 1235 := by
+  decide +kernel
+
+-- The four amounts of 2027: 900, 910, 450 and 455. [FI 2027] par. 8.4.1: «De zelfstandigenaftrek
+-- is € 900 (of € 450 als u aan het begin van het kalenderjaar de AOW-leeftijd hebt bereikt).» Par.
+-- 8.5: «De startersaftrek is in 2027 sterk afgebouwd naar € 10 (of € 5 als u aan het begin van het
+-- kalenderjaar de AOW-leeftijd hebt bereikt).»
+example :
+    let o : Ondernemer := { winst := 0, uren := 1225 }
+    volledigeZelfstandigenaftrek p2027 o = 900 ∧
+      volledigeZelfstandigenaftrek p2027 { o with onlangsBegonnen := true } = 910 ∧
+      volledigeZelfstandigenaftrek p2027 { o with aowBijBegin := true } = 450 ∧
+      volledigeZelfstandigenaftrek p2027 { o with onlangsBegonnen := true, aowBijBegin := true }
+        = 455 := by
   decide +kernel
 
 -- Ours: no startersaftrek after a geruisloze terugkeer, nor when the zelfstandigenaftrek was
@@ -334,6 +354,13 @@ example :
           energieInvesteringInAanmerking p2026 80000000 200000000] = 61200000 := by
   decide +kernel
 
+-- [FI 2027] par. 8.2.1: «De energie-investeringsaftrek is 45,5% van maximaal € 155.000.000.» That
+-- is at most € 70.525.000, also for two businesses together.
+example :
+    energieInvesteringInAanmerking p2027 200000000 200000000 = 155000000 ∧
+      energieInvesteringsaftrek p2027 [155000000, 10000000] = 70525000 := by
+  decide +kernel
+
 /-- [Besluit 2014] par. 4.1.5.1 (maximum then € 118.000.000): two beherende
 vennoten with € 60.000.000 each, the commanditaire vennoten not counted. «60.000.000/120.000.000 x
 € 118.000.000 = € 59.000.000» «(dus niet: 60.000.000/150.000.000 x € 118.000.000= € 47.200.000)» -/
@@ -373,9 +400,16 @@ example :
       kleinschaligheidsinvesteringsaftrek kia2026 60000 150000 = 7507.03904 := by
   decide +kernel
 
--- Ours, a check for typing errors in the five tables: 28% at the end of the second row is within
+-- Ours, the KIA of 2027 around its limits.
+example :
+    kiaVolgensTabel kia2027 3000 = 0 ∧ kiaVolgensTabel kia2027 3001 = 840.28 ∧
+      kiaVolgensTabel kia2027 100000 = 20384 ∧ kiaVolgensTabel kia2027 200000 = 15455.636 ∧
+      kiaVolgensTabel kia2027 404428 = 0.8792 ∧ kiaVolgensTabel kia2027 404429 = 0 := by
+  decide +kernel
+
+-- Ours, a check for typing errors in the six tables: 28% at the end of the second row is within
 -- € 2 of the fixed amount, and at the upper limit less than € 2 of KIA is left.
-example : ∀ t ∈ [kia2022, kia2023, kia2024, kia2025, kia2026],
+example : ∀ t ∈ [kia2022, kia2023, kia2024, kia2025, kia2026, kia2027],
     t.vastBedrag - 2 < kiaVolgensTabel t t.eindePercentage ∧
       kiaVolgensTabel t t.eindePercentage ≤ t.vastBedrag ∧
       0 ≤ kiaVolgensTabel t t.bovengrens ∧ kiaVolgensTabel t t.bovengrens < 2 := by
@@ -398,6 +432,13 @@ example :
       desinvesteringsbijtelling p2026 [⟨2026, 2901, 40000, pct 28⟩] = 812.28 ∧
       desinvesteringsbijtelling p2026 [⟨2021, 30000, 40000, pct 28⟩] = 0 ∧
       desinvesteringsbijtelling p2026 [⟨2022, 30000, 40000, pct 28⟩] = 8400 := by
+  decide +kernel
+
+-- Ours: in 2027 the threshold is € 3.000, and a good of 2022 is out of term.
+example :
+    desinvesteringsbijtelling p2027 [⟨2026, 3000, 40000, pct 28⟩] = 0 ∧
+      desinvesteringsbijtelling p2027 [⟨2026, 3001, 40000, pct 28⟩] = 840.28 ∧
+      desinvesteringsbijtelling p2027 [⟨2022, 30000, 40000, pct 28⟩] = 0 := by
   decide +kernel
 
 -- Ours, the two model choices on the threshold. A good of 2022 sold for € 2.500 stays under the
@@ -521,6 +562,20 @@ example :
       belastbareWinst p2026 o = 47290.41 ∧
       Box1.somGrondslagverminderendePosten (grondslagverminderendePosten p2026 o 0)
         = 12709.59 := by
+  decide +kernel
+
+-- The same business in 2027: zelfstandigenaftrek 900, meewerkaftrek 0,5% of 50.000 = 250,
+-- stakingsaftrek 908, together 2.058. With the S&O-aftrek, for which [FI 2027] par. 8.3 prints
+-- «€ 16.228», a starter has 16.228 + 8.121 = 24.349.
+example :
+    let o : Ondernemer :=
+      { winst := 60000, uren := 1225, urenPartner := 900,
+        winstMetPartner := meewerkwinst 60000 0 10000 0, stakingswinst := 10000 }
+    meewerkaftrek p2027 o = 250 ∧ stakingsaftrek p2027 o = 908 ∧
+      ondernemersaftrek p2027 o = 2058 ∧
+      soAftrek p2027 { o with soUren := 500 } = 16228 ∧
+      soAftrek p2027 { o with soUren := 500, onlangsBegonnen := true } = 24349 ∧
+      [525, 875, 1225, 1750].map (meewerkpercentage p2027) = [0.32, 0.5, 0.75, 1].map pct := by
   decide +kernel
 
 -- The other parts. Meewerkaftrek: each hour limit is a jump. Stakingsaftrek: € 3.000 used

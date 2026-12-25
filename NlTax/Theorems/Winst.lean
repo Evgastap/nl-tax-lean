@@ -20,7 +20,8 @@ Left out
 * The income-related Zvw contribution. It is levied on the belastbare winst too (Zvw art. 43), so a
   deduction lowers it as well. The savings below are for income tax and premie volksverzekeringen.
 * Toeslagen.
-* Investments in 2027 and later: the KIA table of 2027 is not law yet.
+* 2027 and later. `NlTax.Box1.Winst` has the figures of 2027 (`p2027`, `kia2027`), but no result
+  here uses them.
 * What the module leaves out: how the profit is worked out, which hours and assets count.
 
 Open questions, answered as in `NlTax.Box1.Winst`

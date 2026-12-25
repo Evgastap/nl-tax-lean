@@ -1,7 +1,7 @@
 import NlTax.Box1.Tarief
 
 /-!
-# Annuities in 2026: lijfrente premiums, payments and surrender (afdeling 3.5, 3.7, 3.8 Wet IB 2001)
+# Annuities: lijfrente premiums, payments and surrender (afdeling 3.5, 3.7, 3.8 Wet IB 2001)
 
 A lijfrente is an annuity someone buys for his old age. The premium can be deducted up to a limit,
 the payments are taxed later, and breaking the conditions costs tax and a penalty of 20%, the
@@ -20,6 +20,8 @@ In this file
    Belastingdienst calls the saldomethode (art. 3.107a, 10a.6).
 7. Breaking the conditions, for example by a surrender: the negatieve uitgaven (art. 3.133, 3.137).
 8. The revisierente, and the counter-proof that can lower it (AWR art. 30i).
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 
 Place in the assessment
 * `uitgavenVoorInkomensvoorzieningen` is subtracted in box 1 and the negatieve uitgaven are added
@@ -289,8 +291,9 @@ figures then: the stakingswinst comes off.
 
 Art. 3.127 lid 5: an entrepreneur who stops may use the income and pension figures «van het
 kalenderjaar zelf» instead of those of the year before (pass them to `jaarruimte`). «Alsdan wordt
-voor de toepassing van het eerste en tweede lid in het volgende kalenderjaar de premiegrondslag
-verminderd met de daarin begrepen stakingswinst.»
+voor de toepassing van het eerste lid in het volgende kalenderjaar de premiegrondslag verminderd met
+de daarin begrepen stakingswinst.» Until Stb. 2026, 376, art. I onderdeel C, it said «het eerste en
+tweede lid»; the change works back to 1 January 2023 and moves no amount.
 Model choice: the stakingswinst comes off the income, so before the maximum, as the notes to the
 2014 tax form say. Above the maximum the order matters (`stakingswinst_voor_of_na_maximum`). -/
 @[artikel "Wet IB 2001" "3.127 lid 5",

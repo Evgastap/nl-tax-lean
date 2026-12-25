@@ -1,13 +1,15 @@
 import NlTax.Inkomstenbelasting
+import NlTax.Toeslagen
 
 /-!
-# Hoofdstuk 10: the printed 2025 and 2026 figures obey the indexation rules
+# Hoofdstuk 10: the printed 2025, 2026 and 2027 figures obey the indexation rules
 
 Hoofdstuk 10 of the Wet IB 2001 says how most amounts and percentages are replaced each year. The
 model takes the printed figures as data; the theorems here check them against the rules that
 produced them. A typo of one unit in the last printed digit breaks at least one theorem, except in
 the box 3 percentages (only their two decimals are checked) and in the rates that
-`Heffingskortingen` repeats (checked by `jaar2026_consistent` and `jaar2025_consistent`).
+`Heffingskortingen` repeats (checked by `jaar2026_consistent` and `jaar2025_consistent`). For 2027
+the same holds for every indexed amount, in all modules.
 
 In this file
 * The statutory rounding rules and the 2026 factors.
@@ -15,6 +17,8 @@ In this file
   percentages and minimum-wage amounts, the eigenwoningforfait, the box 3 percentages.
 * The step from 2025 to 2026: amounts times the 2026 factor and rounded, the rate changes of
   Belastingplan 2026, and the figures hoofdstuk 10 leaves alone.
+* The step from 2026 to 2027, in the last sections: most tax amounts times 1,015548, the toeslagen
+  with the full 1,0260, and the amounts that move in their own way.
 
 Left out
 * The yearly computation itself. The law starts from the unrounded figure of the year before (art.
@@ -22,6 +26,9 @@ Left out
   consistency check. For the forfait threshold and percentages, where the gap matters, the theorems
   quantify over the unrounded 2025 figure.
 * How the box 3 percentages follow from the CBS and DNB series (art. 10.6ter).
+* 2027 figures that an act or decree sets by itself (premiums, standaardpremie, box 2 rates, the
+  cuts for businesses, the childcare prices and table) or that follow the AOW (the franchise for
+  annuities, the income limits of the huurtoeslag).
 
 Open legal questions
 * Art. 10.1 orders «de nodig geachte afronding» without saying which. The printed amounts are
@@ -29,11 +36,15 @@ Open legal questions
 * Art. 10.3 lid 6 and 7 do not say whether they start from the rounded or the unrounded fourth
   percentage. The printed figures fit only the rounded one (`forfait_lid6_7`,
   `forfait_lid7_2025_niet_onafgerond`).
+* The IACK maximum of 2027: the printed amounts give € 2.926, the official explanation € 2.927
+  (`iack_maximum_2027`).
 
 Sources: Wet IB 2001 (texts of 1 January 2025 and 2026); Belastingplan 2026, Stb. 2025, 444; Wet
 behoud verlaagd btw-tarief op cultuur, media en sport, Stb. 2025, 339; Bijstellingsregeling directe
 belastingen 2026 with its toelichting, Stcrt. 2025, 40487; Wet minimumloon en minimumvakantiebijslag
-(texts of 1 January 2025 and 2026).
+(texts of 1 January 2025 and 2026). For 2027: Belastingplan 2027, Stb. 2026, 484;
+Bijstellingsregeling directe belastingen 2027 with its toelichting, Stcrt. 2026, 43889; Stb. 2026,
+326; Stcrt. 2026, 38817, 39507, 40523 and 43045.
 -/
 
 namespace NlTax.Theorems.Indexatie
@@ -821,6 +832,407 @@ theorem hillen_2026_rounded :
     EigenWoning.p2026.hillenPct
         = rekenkundigOpDrieDecimalen (EigenWoning.p2025.hillenPct - pct 4.8) ∧
       EigenWoning.hillenpercentage 0 = EigenWoning.p2026.hillenPct := by
+  decide +kernel
+
+/-! ## 2027: the factors -/
+
+/-- The tabelcorrectiefactor of art. 10.2 for 2027: «De tabelcorrectiefactor die per 1 januari 2027
+uit artikel 10.2 Wet IB 2001 volgt, bedraagt 1,0260.» (Stcrt. 2026, 43889, toelichting). The Awir,
+the zorgtoeslag and the kindgebonden budget use it in full. -/
+@[artikel "Wet IB 2001" "10.2 (Stcrt. 2026, 43889, toelichting)"]
+def tabelcorrectiefactor2027 : ℚ := 1.026
+
+/-- The factor for most 2027 amounts. Belastingplan 2027 art. LI lid 1: «Bij de toepassing van de
+artikelen 10.1, eerste lid, 10.3, tweede lid, en 10bis.12 van de Wet inkomstenbelasting 2001 bij het
+begin van het kalenderjaar 2027 worden de betreffende bedragen niet vermenigvuldigd met de
+tabelcorrectiefactor, bedoeld in artikel 10.2 van die wet, maar met 1,015548.»
+
+Art. LIII says the same of the yearly cuts of the IACK. Only art. 4.17a lid 8 c, 9.4 lid 1 c and
+9.4a lid 1 a keep 1,0260 (art. LI lid 3); the model has none of them. -/
+@[artikel "Belastingplan 2027" "LI lid 1 en LIII (Stb. 2026, 484)"]
+def indexatiefactor2027 : ℚ := 1.015548
+
+/-- The 2027 factor for the end of the first bracket of art. 2.10 (art. 10.1 lid 2). Belastingplan
+2027 art. LI lid 2: «[...] wordt het betreffende bedrag niet vermenigvuldigd met de uitkomst van de
+daarin opgenomen formule, maar met 1,011661.» -/
+@[artikel "Belastingplan 2027" "LI lid 2 (Stb. 2026, 484); Wet IB 2001 10.1 lid 2"]
+def indexatiefactorEersteSchijf2027 : ℚ := 1.011661
+
+/-- The rent index factor for 2027: «De factor ih bedraagt 106,91/102,38» (Stcrt. 2026, 43889,
+toelichting). -/
+@[artikel "Wet IB 2001" "10.3 lid 4, 10.5 lid 2, 10.6 lid 1 (Stcrt. 2026, 43889, toelichting)"]
+def factorWoninghuren2027 : ℚ := 106.91 / 102.38
+
+/-- The home value factor for 2027: «De factor iw bedraagt daarmee 100/106,5.» (Stcrt. 2026, 43889,
+toelichting). -/
+@[artikel "Wet IB 2001" "10.3 lid 5 (Stcrt. 2026, 43889, toelichting)"]
+def factorWoningwaarden2027 : ℚ := 100 / 106.5
+
+/-- The 2027 factor for the highest rent of the huurtoeslag, a tabelcorrectiefactor with its own
+price index: «de verhouding van de gemiddelde consumentenprijsindex over juli 2025 tot en met juni
+2026 ten opzichte van de gemiddelde consumentenprijsindex over juli 2024 tot en met juni 2025,
+zijnde 1,0287» (Stcrt. 2026, 39507, toelichting). -/
+@[artikel "Wet op de huurtoeslag" "27 lid 1 (Stcrt. 2026, 39507, toelichting)"]
+def factorHuurgrens2027 : ℚ := 1.0287
+
+/-- The 2027 factor for the other rents of the huurtoeslag, the expected rise of rents: «gewijzigd
+met het percentage van de huurprijsontwikkeling, zoals die naar redelijke verwachting in het tijdvak
+dat loopt van 1 juli 2026 tot 1 juli 2027 zal plaatsvinden, zijnde 3,8» (Stcrt. 2026, 39507,
+toelichting). -/
+@[artikel "Wet op de huurtoeslag" "27 lid 3 (Stcrt. 2026, 39507, toelichting)"]
+def factorHuurprijzen2027 : ℚ := 1 + pct 3.8
+
+/-- In 2027 most tax amounts rise by 1,5548%, which is 59,8% of the inflation of 2,6%; the first
+bracket rises by three quarters of that, 1,1661%.
+
+The law prints only the outcomes (Belastingplan 2027 art. LI). The formulas are in the third nota
+van wijziging (Kamerstukken II, 37 022, nr. 29): «1 + (59,8% x (tabelcorrectiefactor – 1))» and
+«1 + (59,8% x (75% x (tabelcorrectiefactor – 1)))». Both are exact, without rounding. -/
+theorem indexatiefactoren_2027 :
+    indexatiefactor2027 = 1 + pct 59.8 * (tabelcorrectiefactor2027 - 1) ∧
+      indexatiefactorEersteSchijf2027
+        = 1 + pct 59.8 * (pct 75 * (tabelcorrectiefactor2027 - 1)) := by
+  decide +kernel
+
+/-! ## 2027: box 1 rates -/
+
+/-- From 2026 to 2027 the first rate rose by 0,09 point to 8,19% and the second by 0,46 point to
+38,02%, while the top rate stayed 49,50%.
+
+The same in both tables, which Belastingplan 2027 art. I onderdelen A and B prints whole. The
+correction percentage of art. 2.10 lid 2, which keeps a deduction in the top bracket at the second
+rate, is the top rate minus the second rate (art. 10.2a), so it was «verlaagd met 0,46%-punt en
+gesteld op 11,48%» (Stcrt. 2026, 43889, toelichting). -/
+theorem tarief_percentages_2026_2027 :
+    ∀ t ∈ [(Box1.tarief2026, Box1.tarief2027),
+        (Box1.tarief2026Voor1946, Box1.tarief2027Voor1946)],
+      t.2.percentageEersteSchijf = t.1.percentageEersteSchijf + pct 0.09 ∧
+        t.2.percentageTweedeSchijf = t.1.percentageTweedeSchijf + pct 0.46 ∧
+        t.2.percentageDerdeSchijf = t.1.percentageDerdeSchijf ∧
+        t.2.percentageTariefsaanpassing
+          = Box1.tarief2027.percentageDerdeSchijf - Box1.tarief2027.percentageTweedeSchijf ∧
+        t.2.percentageTariefsaanpassing = t.1.percentageTariefsaanpassing - pct 0.46 := by
+  decide +kernel
+
+/-- The 2027 brackets are the 2026 ones indexed and rounded up: € 39.337 with 1,011661, € 41.763
+for people born before 1946 with 1,015548, and € 80.819 with 1,015548 plus a step of € 1.173.
+
+Before rounding: 39.336,41, 41.762,38 and 79.645,37. The act prints the tables with the indexation
+in them (Belastingplan 2027 art. I and XLVIII) and explains no step. The € 1.173 is a
+reconstruction: the € 1.143 that Belastingplan 2025 art. III onderdeel A had for 2027 (Stcrt. 2025,
+40487, art. IX), times 1,0260 and rounded up. The same step gives the € 80.578 of an earlier version
+of the bill, when the factor was 1,01248 (Kamerstukken II, 37 022, nr. 22). -/
+theorem schijfgrenzen_2027 :
+    let stap : ℚ := ⌈1143 * tabelcorrectiefactor2027⌉
+    (⌈Box1.tarief2026.grensEersteSchijf * indexatiefactorEersteSchijf2027⌉ : ℚ)
+        = Box1.tarief2027.grensEersteSchijf ∧
+      (⌈Box1.tarief2026Voor1946.grensEersteSchijf * indexatiefactor2027⌉ : ℚ)
+        = Box1.tarief2027Voor1946.grensEersteSchijf ∧
+      stap = 1173 ∧
+      (⌈Box1.tarief2026.grensTweedeSchijf * indexatiefactor2027⌉ : ℚ) + stap
+        = Box1.tarief2027.grensTweedeSchijf ∧
+      Box1.tarief2027Voor1946.grensTweedeSchijf = Box1.tarief2027.grensTweedeSchijf ∧
+      (⌈Box1.tarief2026.grensTweedeSchijf * 1.01248⌉ : ℚ) + stap = 80578 := by
+  decide +kernel
+
+/-- Each 2027 kolom III amount, in box 1 and in box 2, is the tax at the start of its row rounded
+down to whole euros, so the tax still drops a little at each boundary.
+
+3.221 of 3.221,7003 and 18.992 of 18.992,4564 (art. 2.10); 3.420 of 3.420,3897 and 18.269 of
+18.269,0912 (art. 2.10a); 16.178 of 16.178,105 (art. 2.12). The top row starts from the rounded
+second row: with the exact 3.221,7003 it would be € 18.993. The rounding is an observation. -/
+theorem kolomIII_2027 :
+    (∀ t ∈ [Box1.tarief2027, Box1.tarief2027Voor1946],
+      (⌊t.percentageEersteSchijf * t.grensEersteSchijf⌋ : ℚ) = t.bedragTweedeSchijf ∧
+        (⌊t.bedragTweedeSchijf
+            + t.percentageTweedeSchijf * (t.grensTweedeSchijf - t.grensEersteSchijf)⌋ : ℚ)
+          = t.bedragDerdeSchijf) ∧
+      (⌊Box2.p2027.percentageEersteSchijf * Box2.p2027.grensEersteSchijf⌋ : ℚ)
+        = Box2.p2027.bedragTweedeSchijf ∧
+      (let t := Box1.tarief2027
+       (⌊t.percentageEersteSchijf * t.grensEersteSchijf
+            + t.percentageTweedeSchijf * (t.grensTweedeSchijf - t.grensEersteSchijf)⌋ : ℚ)
+          = t.bedragDerdeSchijf + 1) := by
+  decide +kernel
+
+/-! ## 2027: the credits -/
+
+/-- The 2027 credit amounts are those of 2026 times 1,015548, rounded up to whole euros; the three
+amounts of the arbeidskorting then get € 17 extra.
+
+For example 3.115 → 3.163,43 → € 3.164, and 5.685 → 5.773,39 → 5.774 + 17 = € 5.791 (art. 10.1
+lid 1; Belastingplan 2027 art. LI lid 1). Art. L gives the order for the arbeidskorting: «te
+vermenigvuldigen met 1,015548 en vervolgens te verhogen met het in artikel I, onderdeel J, onder 1,
+vermelde bedrag». `naar_beneden_2027` and `iack_maximum_2027` have the two amounts of the IACK. -/
+theorem heffingskortingen_bedragen_2027 :
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    (∀ b ∈ [(p.ahkBedrag, q.ahkBedrag), (p.jgkBedrag, q.jgkBedrag), (p.oukBedrag, q.oukBedrag),
+        (p.oukAfbouwgrens, q.oukAfbouwgrens), (p.aokBedrag, q.aokBedrag)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2) ∧
+      ∀ b ∈ [(p.akMaximumA, q.akMaximumA), (p.akMaximumB, q.akMaximumB),
+          (p.akMaximumC, q.akMaximumC)],
+        (⌈b.1 * indexatiefactor2027⌉ : ℚ) + 17 = b.2 := by
+  decide +kernel
+
+/-- The highest IACK of 2027 is € 2.927 in the official explanation and in this model, one euro more
+than the two printed amounts give.
+
+The regulation prints € 3.079 (3.032 × 1,015548 = 3.079,14) and a cut of € 153 (151 × 1,015548 =
+153,35) (Stcrt. 2026, 43889, art. I onderdeel AC and VIII onderdeel A). That leaves € 2.926, but its
+explanation says: «Het maximumkortingsbedrag voor de IACK per 1 januari 2027 bedraagt daarmee (na
+afronding) € 2.927.» This fits if the € 153 comes off 3.079,14 and only the result is rounded up. No
+source prints those steps. -/
+theorem iack_maximum_2027 :
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    (⌊p.iackMaximum * indexatiefactor2027⌋ : ℚ) = 3079 ∧
+      (⌊(151 : ℚ) * indexatiefactor2027⌋ : ℚ) = 153 ∧
+      (3079 : ℚ) - 153 = 2926 ∧ q.iackMaximum = 2926 + 1 ∧
+      (⌈p.iackMaximum * indexatiefactor2027 - 153⌉ : ℚ) = q.iackMaximum := by
+  decide +kernel
+
+/-- The 2027 credit percentages follow from the printed 2027 amounts, rounded half up to three
+decimals.
+
+3.164 / (80.819 − 30.910) = 6,33954% → 6,340% (art. 10.6b lid 2); 1.029 / 12.438 → 8,273%,
+4.371 / 14.427 → 30,297% and 391 / 20.919 → 1,869% (art. 10.7 lid 2, 3, 5 and 8). With 108% of the
+minimum wage before rounding, € 30.909,60, the first would be 6,339%. -/
+theorem heffingskortingen_percentages_2027 :
+    let q := Heffingskortingen.p2027
+    let top := Box1.tarief2027.grensTweedeSchijf
+    q.ahkAfbouwpercentage
+        = rekenkundigOpDrieDecimalen (q.ahkBedrag / (top - q.ahkAfbouwgrens)) ∧
+      q.akPercentageA = rekenkundigOpDrieDecimalen (q.akMaximumA / q.akGrensB) ∧
+      q.akPercentageB
+        = rekenkundigOpDrieDecimalen ((q.akMaximumB - q.akMaximumA) / (q.akGrensC - q.akGrensB)) ∧
+      q.akPercentageC = rekenkundigOpDrieDecimalen
+        ((q.akMaximumC - q.akMaximumB) / (q.akAfbouwgrens - q.akGrensC)) ∧
+      rekenkundigOpDrieDecimalen (q.ahkBedrag
+          / (top - 108 / 100 * (12 * Toeslagen.Awir.minimumloonPerMaandJanuari2027)))
+        = pct 6.339 := by
+  decide +kernel
+
+/-- Four 2027 credit thresholds follow from twelve times the minimum wage of 1 January 2027,
+€ 2.385,00, with the percentages and the directions of rounding of 2026.
+
+Up: 30.909,60 → 30.910 and 47.783,90 → 47.784; down: 12.438,25 → 12.438 and 26.865,59 → 26.865 (art.
+10.6b lid 3; 10.7 lid 4, 6 and 7). The minimum wage rose by 3,9%, so these thresholds rose more than
+the 1,5548% of the other amounts. In lid 7 the € 16.325 became € 16.578. -/
+theorem minimumloonbedragen_2027 :
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2027
+    (⌈108 / 100 * m⌉ : ℚ) = Heffingskortingen.p2027.ahkAfbouwgrens ∧
+      (⌊4346 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2027.akGrensB ∧
+      (⌊9387 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2027.akGrensC ∧
+      (⌈9387 / 10000 * (23957 / 10000 * m) - 16578⌉ : ℚ)
+        = Heffingskortingen.p2027.akAfbouwgrens := by
+  decide +kernel
+
+/-! ## 2027: business, annuities, care costs, own home and box 3 -/
+
+/-- The 2027 amounts for businesses, annuities and care costs are those of 2026 times 1,015548,
+rounded up to whole euros.
+
+For example the S&O-aftrek 15.979 → 16.227,44 → € 16.228 (art. 3.77) and the limit for the costs of
+home help 39.701 → 40.318,27 → € 40.319 (art. 6.17 lid 3). Art. 10.1 lid 1; Belastingplan 2027 art.
+LI lid 1. The other amounts of these articles are in `naar_beneden_2027` and `grote_stappen_2027`.
+The rounding is an observation. -/
+theorem aftrekposten_bedragen_2027 :
+    let w := Winst.p2026
+    let w' := Winst.p2027
+    let v := Inkomensvoorzieningen.p2026
+    let v' := Inkomensvoorzieningen.p2027
+    let a := PersoonsgebondenAftrek.p2026
+    let a' := PersoonsgebondenAftrek.p2027
+    ∀ b ∈ [(w.soAftrek, w'.soAftrek), (w.soAftrekStarter, w'.soAftrekStarter),
+        (w.kia.beginAfbouw, w'.kia.beginAfbouw), (w.kia.bovengrens, w'.kia.bovengrens),
+        (v.maximumReserveringsruimte, v'.maximumReserveringsruimte),
+        (v.maximumStakingA, v'.maximumStakingA), (v.maximumStakingB, v'.maximumStakingB),
+        (v.maximumStakingC, v'.maximumStakingC), (v.grensKleineAfkoop, v'.grensKleineAfkoop),
+        (v.grensArbeidsongeschikt, v'.grensArbeidsongeschikt),
+        (a.gezinshulpGrens1, a'.gezinshulpGrens1), (a.gezinshulpGrens2, a'.gezinshulpGrens2),
+        (a.gezinshulpGrens3, a'.gezinshulpGrens3), (a.drempelgrens, a'.drempelgrens),
+        (a.drempelgrensPartners, a'.drempelgrensPartners),
+        (a.drempelgrensHoog, a'.drempelgrensHoog)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2 := by
+  decide +kernel
+
+/-- Six 2027 amounts come out one euro lower than the printed 2026 amount, indexed and rounded up,
+would give.
+
+The IACK threshold € 6.336, the IACK maximum before its cut € 3.079, the € 16.578 of art. 10.7 lid
+7, the KIA limit € 72.797 and fixed amount € 20.384 (art. 3.41) and the care cost threshold € 168
+(art. 6.20). The law starts from the 2026 amounts with cents («op twee decimalen rekenkundig
+afgeronde bedragen», Stcrt. 2026, 43889, toelichting), which are not published. A 2026 amount 90
+cents lower rounds up to the same printed 2026 amount and gives the printed 2027 one. -/
+theorem naar_beneden_2027 :
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    let a := PersoonsgebondenAftrek.p2026
+    let a' := PersoonsgebondenAftrek.p2027
+    ∀ b ∈ [(p.iackGrens, q.iackGrens), (p.iackMaximum, 3079), (16325, 16578),
+        (Winst.kia2026.eindePercentage, Winst.kia2027.eindePercentage),
+        (Winst.kia2026.vastBedrag, Winst.kia2027.vastBedrag),
+        (a.drempelbedrag, a'.drempelbedrag)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2 + 1 ∧
+        (⌊b.1 * indexatiefactor2027⌋ : ℚ) = b.2 ∧
+        (⌈b.1 - 0.9⌉ : ℚ) = b.1 ∧ (⌈(b.1 - 0.9) * indexatiefactor2027⌉ : ℚ) = b.2 := by
+  decide +kernel
+
+/-- Some amounts move in larger steps: the KIA threshold and the one for selling business goods go
+from € 2.900 to € 3.000, the box 3 debt threshold from € 3.800 to € 3.900 (€ 7.800 for partners) and
+the maximum for energy investments from € 153 to € 155 million.
+
+2.900 and 3.800 times 1,015548 are 2.945,09 and 3.859,08. Rounded up to a multiple of € 100 they
+give the printed amounts; rounded down they would stay as they were, as in 2026
+(`schuldendrempel_2026`). The energy maximum is 155.378.844 rounded down to a whole million (art.
+3.41, 3.42, 3.47 and 5.3 lid 3 f; art. 10.1). No source names these steps. -/
+theorem grote_stappen_2027 :
+    (∀ b ∈ [(Winst.kia2026.ondergrens, Winst.kia2027.ondergrens),
+        (Winst.p2026.desinvesteringsdrempel, Winst.p2027.desinvesteringsdrempel),
+        (Box3.p2026Wettekst.schuldendrempel, Box3.p2027Wettekst.schuldendrempel)],
+      (⌈b.1 * indexatiefactor2027 / 100⌉ : ℚ) * 100 = b.2 ∧
+        (⌊b.1 * indexatiefactor2027 / 100⌋ : ℚ) * 100 = b.1) ∧
+      Box3.p2027Wettekst.schuldendrempelPartners = 2 * Box3.p2027Wettekst.schuldendrempel ∧
+      (⌊Winst.p2026.eiaMaximum * indexatiefactor2027 / 1000000⌋ : ℚ) * 1000000
+        = Winst.p2027.eiaMaximum := by
+  decide +kernel
+
+/-- The tax-free wealth of box 3 went from € 59.357 to € 60.280, and the exemptions for death-cover
+insurance and cash to € 9.043 and € 683: times 1,015548, rounded up.
+
+Before rounding: 60.279,88, 9.042,44 and 682,45 (art. 5.5, 5.10 a and d; Belastingplan 2027 art. LI
+lid 1). In 2026 art. 5.5 still got the full inflation correction (`heffingvrijVermogen_2026`); with
+1,0260 it would now be € 60.901. Amounts for partners are twice the single ones, also the € 336 of
+art. 6.20. The € 200 for green investments is set by law (Stb. 2025, 444, art. II). -/
+theorem box3_bedragen_2027 :
+    let p := Box3.vrijstellingen2026
+    let q := Box3.vrijstellingen2027
+    (∀ b ∈ [(Box3.p2026Wettekst.heffingvrijVermogen, Box3.p2027Wettekst.heffingvrijVermogen),
+        (p.uitvaartverzekering, q.uitvaartverzekering), (p.contantGeld, q.contantGeld)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2) ∧
+      (⌈Box3.p2026Wettekst.heffingvrijVermogen * tabelcorrectiefactor2027⌉ : ℚ) = 60901 ∧
+      q.contantGeldPartners = 2 * q.contantGeld ∧
+      q.groeneBeleggingenPartners = 2 * q.groeneBeleggingen ∧
+      PersoonsgebondenAftrek.p2027.drempelbedragPartners
+        = 2 * PersoonsgebondenAftrek.p2027.drempelbedrag := by
+  decide +kernel
+
+/-- The 2027 own-home figures: above a home value of € 1.370.000 the extra 2,35% starts, room rent
+is exempt up to € 6.927, and the Hillen deduction is 67,067%.
+
+1.350.000 × 1,015548 = 1.370.989,80, rounded down to a multiple of € 10.000 (art. 10.3 lid 2, 10.5
+lid 1). € 4.795 and € 7.535 are 0,35% and 0,55% of it (art. 10.3 lid 8). 6.633 × 106,91 / 102,38 =
+6.926,49, rounded up (art. 10.6). 71,867 − 4,8 = 67,067 (art. 10.6bis). -/
+theorem eigen_woning_2027 :
+    let p := EigenWoning.p2026
+    let q := EigenWoning.p2027
+    naarBenedenOpTienduizend (p.forfaitGrens5 * indexatiefactor2027) = q.forfaitGrens5 ∧
+      q.uitzendingGrens = q.forfaitGrens5 ∧
+      q.forfaitVastBedrag = q.forfaitGrens5 * q.forfaitPct4 ∧
+      q.uitzendingVastBedrag = q.uitzendingGrens * q.uitzendingPct ∧
+      (⌈p.kamerverhuurGrens * factorWoninghuren2027⌉ : ℚ) = q.kamerverhuurGrens ∧
+      q.hillenPct = p.hillenPct - pct 4.8 ∧ q.hillenPct = EigenWoning.hillenpercentage 1 := by
+  decide +kernel
+
+/-- The forfait percentage for most homes stays 0,35% in 2027, but the printed 0,35% of 2026 would
+give 0,30%.
+
+Rents rose less than home values, so 0,35% × ih × iw = 0,3432%, rounded down to 0,30% (art. 10.3 lid
+3 to 5, 10.5 lid 1). The law starts from the unrounded percentage, which is not published. For every
+unrounded 2026 percentage `q` below 0,40% the outcome is 0,35% exactly when `q` is at least
+0,35% / (ih · iw), about 0,35696%. -/
+theorem forfait_pct4_2027 :
+    naarBenedenOpVijfhonderdste
+        (EigenWoning.p2026.forfaitPct4 * factorWoninghuren2027 * factorWoningwaarden2027)
+      = pct 0.30 ∧
+      ∀ q < pct 0.40,
+        (naarBenedenOpVijfhonderdste (q * factorWoninghuren2027 * factorWoningwaarden2027)
+            = EigenWoning.p2027.forfaitPct4 ↔
+          pct 0.35 / (factorWoninghuren2027 * factorWoningwaarden2027) ≤ q) := by
+  refine ⟨by decide +kernel, fun q h1 => ?_⟩
+  have hc : factorWoninghuren2027 * factorWoningwaarden2027 = 1069100 / 1090347 := by
+    norm_num [factorWoninghuren2027, factorWoningwaarden2027]
+  have hp : EigenWoning.p2027.forfaitPct4 = ((7 : ℤ) : ℚ) / 2000 := by
+    norm_num [EigenWoning.p2027, EigenWoning.p2026, pct]
+  rw [mul_assoc, hc, hp, naarBenedenOpVijfhonderdste_eq_iff]
+  norm_num [pct] at h1 ⊢
+  rw [div_le_iff₀ (by norm_num)]
+  constructor
+  · rintro ⟨h, -⟩; linarith
+  · intro h; constructor <;> linarith
+
+/-- Three amounts did not move from 2026 to 2027, so inflation makes them worth less: the box 2
+bracket of € 68.843, the income of € 137.800 that counts for annuities and the € 123.428 for old
+capital insurance.
+
+Belastingplan 2027 stops art. 10.1 for art. 2.12 until 2031 (art. XLVIIIB) and art. 10.2b lid 1 for
+art. 3.127 lid 3 «bij het begin van de kalenderjaren 2027 tot en met 2032» (art. LVII). Art. 10.1
+does not list art. 5.32a. The percentages of four credits, the KIA and box 3 that hoofdstuk 10 does
+not replace stayed the same too. -/
+theorem vaste_cijfers_2027 :
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    let r := Box3.vrijstellingen2026
+    let s := Box3.vrijstellingen2027
+    Box2.p2027.grensEersteSchijf = Box2.p2026.grensEersteSchijf ∧
+      Inkomensvoorzieningen.ruimte2027.maximumInkomen
+        = Inkomensvoorzieningen.ruimte2026.maximumInkomen ∧
+      s.kapitaalverzekering = r.kapitaalverzekering ∧
+      s.kapitaalverzekeringPartners = r.kapitaalverzekeringPartners ∧
+      q.akAfbouwpercentage = p.akAfbouwpercentage ∧ q.iackPercentage = p.iackPercentage ∧
+      q.oukAfbouwpercentage = p.oukAfbouwpercentage ∧ q.groenPercentage = p.groenPercentage ∧
+      Winst.kia2027.percentage = Winst.kia2026.percentage ∧
+      Winst.kia2027.afbouwpercentage = Winst.kia2026.afbouwpercentage ∧
+      Box3.p2027Wettekst.tarief = Box3.p2026Wettekst.tarief := by
+  decide +kernel
+
+/-! ## 2027: the toeslagen -/
+
+/-- The Awir and kindgebonden budget amounts of 2027 follow the full inflation of 2,6%, rounded up
+to whole euros, but the wealth limits of the zorgtoeslag and the kindgebonden budget were cut by
+€ 29.908 first, so they fell.
+
+146.011 − 29.908 = 116.103 → € 119.122, and 184.633 − 29.908 = 154.725 → € 158.748 for partners
+(Stb. 2026, 326, art. IV and VI). The amount per child also got € 68 (€ 66 indexed, Wkb art. 3 lid
+7): 2.580 → 2.648 → € 2.716. The others: Awir art. 7 (€ 78.960 is twice € 39.480) and Wkb art. 2 lid
+4, 5, 6 and 8. The rounding is an observation. -/
+theorem toeslagen_bedragen_2027 :
+    let a := Toeslagen.Awir.p2026
+    let a' := Toeslagen.Awir.p2027
+    let z := Toeslagen.Zorgtoeslag.p2026
+    let z' := Toeslagen.Zorgtoeslag.p2027
+    let k := Toeslagen.KindgebondenBudget.p2026
+    let k' := Toeslagen.KindgebondenBudget.p2027
+    (∀ b ∈ [(a.vermogensgrens, a'.vermogensgrens),
+        (a.vrijgesteldInkomenKind, a'.vrijgesteldInkomenKind),
+        (z.vermogensgrens - 29908, z'.vermogensgrens),
+        (z.vermogensgrensPartners - 29908, z'.vermogensgrensPartners),
+        (k.vermogensgrens - 29908, k'.vermogensgrens),
+        (k.vermogensgrensPartners - 29908, k'.vermogensgrensPartners),
+        (k.verhoging12Tot16, k'.verhoging12Tot16), (k.verhoging16En17, k'.verhoging16En17),
+        (k.verhogingAlleenstaandeOuder, k'.verhogingAlleenstaandeOuder),
+        (k.verhogingDrempelPartners, k'.verhogingDrempelPartners)],
+      (⌈b.1 * tabelcorrectiefactor2027⌉ : ℚ) = b.2) ∧
+      a'.vermogensgrensPartners = 2 * a'.vermogensgrens ∧
+      (⌈(66 : ℚ) * tabelcorrectiefactor2027⌉ : ℚ) = 68 ∧
+      (⌈k.bedragPerKind * tabelcorrectiefactor2027⌉ : ℚ) + 68 = k'.bedragPerKind := by
+  decide +kernel
+
+/-- The rents of the huurtoeslag for 2027 are those of 2026 times 1,0287 for the highest rent that
+counts (€ 959,71) and times 1,038 for the others, rounded up to whole cents.
+
+Wht art. 13, 17 lid 2 and 20, indexed by art. 27 lid 1 and 3. This rounding is in the law: «naar
+boven afgerond op hele eurocenten» (Stcrt. 2026, 39507, toelichting, on art. 27 lid 5). -/
+theorem huurtoeslag_huren_2027 :
+    let p := Toeslagen.Huurtoeslag.p2026
+    let q := Toeslagen.Huurtoeslag.p2027
+    (⌈p.maximaleHuurgrens * factorHuurgrens2027 * 100⌉ : ℚ) / 100 = q.maximaleHuurgrens ∧
+      ∀ b ∈ [(p.maximaleHuurgrensJongeren, q.maximaleHuurgrensJongeren),
+          (p.kwaliteitskortingsgrens, q.kwaliteitskortingsgrens),
+          (p.aftoppingsgrensEenOfTwee, q.aftoppingsgrensEenOfTwee),
+          (p.aftoppingsgrensDrieOfMeer, q.aftoppingsgrensDrieOfMeer), (p.normhuur, q.normhuur)],
+        (⌈b.1 * factorHuurprijzen2027 * 100⌉ : ℚ) / 100 = b.2 := by
   decide +kernel
 
 end NlTax.Theorems.Indexatie
