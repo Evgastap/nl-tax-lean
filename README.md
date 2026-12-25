@@ -54,12 +54,12 @@ Where to start:
 
 ## What the theorems show
 
-A selection. The first two groups are about couples and the third compares 2027 with 2026. All
-other figures are exact 2026 amounts for one person, rounded to cents, and without toeslagen except
-in the toeslagen group. Box 3 figures use
-the forfait with the 1.37% bank rate, without the tegenbewijsregeling unless stated. Box 2, box 3
-and annuity figures are before credits, and the box 2 ones assume no personal deductions or earlier
-losses. None of the figures includes the income-related Zvw contribution.
+A selection. The first two groups are about couples and the third compares 2027 with 2026. All other
+figures are exact 2026 amounts for one person, rounded to cents, and without toeslagen except in the
+toeslagen group. Box 3 figures use the forfait with the 1.37% bank rate, without the
+tegenbewijsregeling unless stated. Box 2, box 3 and annuity figures are before credits, and the box
+2 ones assume no personal deductions or earlier losses. None of the figures includes the
+income-related Zvw contribution.
 
 ### Living together
 
