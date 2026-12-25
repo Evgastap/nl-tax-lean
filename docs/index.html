@@ -1552,7 +1552,11 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>For an old home sold on <code>d</code> with a gain <code>R &gt; 0</code>, no home bought in between, and a new home bought on <code>p</code> for <code>K ≥ R</code> with a loan of <code>K</code>: before the third anniversary <code>K − R</code> can count as eigenwoningschuld, from that day on <code>K</code> (art. 3.119a lid 2 and 3, art. 3.119aa lid 3).</p>
   <p class="meta"><a href="../NlTax/Theorems/Eigenwoningschuld.lean#L527">NlTax/Theorems/Eigenwoningschuld.lean, line 527</a></p>
   <details><summary>Lean statement <code>reserve_verval_klif</code></summary><pre><code>theorem reserve_verval_klif (d p : Kalenderdatum) (R K : Euro) (hR : 0 &lt; R) (hK : R ≤ K) :
-    let schuldOp</code></pre></details>
+    let schuldOp := fun p : Kalenderdatum =&gt;
+      schuldInVerbandMetEigenWoning K K 0 0
+        (reservelagenTotaal (reservelagenNaVerval p (reservelagenNaVervreemding [] d R))) 0
+    (d.volgnummer ≤ p.volgnummer ∧ p.volgnummer &lt; d.volgnummer + 30000 → schuldOp p = K - R) ∧
+    (d.volgnummer + 30000 ≤ p.volgnummer → schuldOp p = K)</code></pre></details>
 </article>
 <article class="thm" id="toerekening_onafhankelijk_van_betaaljaar">
   <h3>Paying mortgage interest early or late does not change the Hillen deduction: the costs that count for a year do not depend on when they were paid.</h3>
@@ -1580,14 +1584,22 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p class="meta"><a href="../NlTax/Theorems/Winst.lean#L244">NlTax/Theorems/Winst.lean, line 244</a></p>
   <details><summary>Lean statement <code>een_uur_tekort_kost_de_zelfstandigenaftrek</code></summary><pre><code>theorem een_uur_tekort_kost_de_zelfstandigenaftrek (winst : Euro) (tegoed : List Jaarbedrag)
     (hw : 0 ≤ winst) (ht : ∀ t ∈ tegoed, 0 ≤ t.bedrag) :
-    let kort : Ondernemer</code></pre></details>
+    let kort : Ondernemer := { winst := winst, uren := 1224, tegoed := tegoed }
+    let genoeg : Ondernemer := { winst := winst, uren := 1225, tegoed := tegoed }
+    belastbareWinst p2026 kort - belastbareWinst p2026 genoeg
+        = pct 87.3 * min winst (1200 + som (bruikbaarTegoed p2026 genoeg)) ∧
+      som (tegoedNaJaar p2026 kort) = som (bruikbaarTegoed p2026 genoeg)</code></pre></details>
 </article>
 <article class="thm" id="een_uur_meer_kost_bij_arbeidsongeschiktheid">
   <h3>For a starter with a disability benefit, one hour more can raise the belastbare winst by up to € 7.575,021.</h3>
   <p>With 1.224 hours he gets the startersaftrek bij arbeidsongeschiktheid, the first time up to € 12.000 of profit; with 1.225 hours only the zelfstandigenaftrek with the startersaftrek, € 3.323. So the first time, the extra hour pays only with a profit below € 3.323 (art. 3.76, 3.78a lid 1 and 4).</p>
   <p class="meta"><a href="../NlTax/Theorems/Winst.lean#L279">NlTax/Theorems/Winst.lean, line 279</a></p>
   <details><summary>Lean statement <code>een_uur_meer_kost_bij_arbeidsongeschiktheid</code></summary><pre><code>theorem een_uur_meer_kost_bij_arbeidsongeschiktheid (winst : Euro) :
-    let minder : Ondernemer</code></pre></details>
+    let minder : Ondernemer :=
+      { winst := winst, uren := 1224, onlangsBegonnen := true, arbeidsongeschikt := true }
+    let meer : Ondernemer := { minder with uren := 1225 }
+    belastbareWinst p2026 meer - belastbareWinst p2026 minder
+      = pct 87.3 * (min 12000 (max 0 winst) - 3323)</code></pre></details>
 </article>
 <article class="thm" id="vijfhonderdste_uur_speur_en_ontwikkelingswerk">
   <h3>The 500th hour of approved research and development (S&amp;O) is worth € 15.979 of deduction, whatever the profit, to someone who meets the hours test.</h3>
@@ -1616,7 +1628,11 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p class="meta"><a href="../NlTax/Theorems/Winst.lean#L375">NlTax/Theorems/Winst.lean, line 375</a></p>
   <details><summary>Lean statement <code>correctie_hangt_af_van_de_winst</code></summary><pre><code>theorem correctie_hangt_af_van_de_winst (o : Ondernemer) (ht : o.tegoedGeldig)
     (hn : 0 &lt; winstNaOndernemersaftrek p2026 o) :
-    let winst</code></pre></details>
+    let winst := o.winst + o.winstMedegerechtigde
+    let correctie := Box1.tariefsaanpassing Box1.tarief2026 (belastbareWinst p2026 o) (posten o)
+    belastbareWinst p2026 o + posten o = winst ∧
+      (0 &lt; correctie ↔ 78426 &lt; winst) ∧
+      correctie = pct 11.94 * min (voorZoverMeerDan winst 78426) (posten o)</code></pre></details>
 </article>
 <article class="thm" id="heffing_in_de_topschijf">
   <h3>In the top bracket the ondernemersaftrek saves 37,56 cents, not 49,50, per euro it takes off the belastbare winst; that is 32,79 cents per euro of deduction.</h3>
@@ -1811,7 +1827,12 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>With <code>x</code> unused since 2016, a jaarruimte of <code>x</code> and a premium of <code>x</code> in 2026, taking the reserve first leaves ruimte <code>x</code> for 2027, and taking the jaarruimte first leaves nothing; the deduction in 2026 is the same. For <code>0 ≤ x ≤ 42.753</code>, with the 2026 maximum in both years (art. 3.127 lid 2). The € 43.418 of 2027 is higher and changes nothing here.</p>
   <p class="meta"><a href="../NlTax/Theorems/Inkomensvoorzieningen.lean#L228">NlTax/Theorems/Inkomensvoorzieningen.lean, line 228</a></p>
   <details><summary>Lean statement <code>jaarruimte_eerst_verliest</code></summary><pre><code>theorem jaarruimte_eerst_verliest {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 42753) :
-    let onbenut : BedragPerJaar</code></pre></details>
+    let onbenut : BedragPerJaar := [(2016, x)]
+    let reserve := reserveringsruimte p2026 2026 onbenut
+    let aftrek := aftrekbareLijfrentepremie x x reserve
+    let ruimte2027 (uitReserve : Euro) := reserveringsruimte p2026 2027
+      (onbenutVolgendJaar 2026 onbenut uitReserve (onbenutteJaarruimte x aftrek uitReserve))
+    aftrek = x ∧ ruimte2027 (uitReserveringsruimte x reserve) = x ∧ ruimte2027 0 = 0</code></pre></details>
 </article>
 <article class="thm" id="staking_leeftijdssprong">
   <h3>With an AOW age of 67, the most staking profit an entrepreneur can turn into a lijfrente rises by € 143.713 when he turns 52 and by € 287.422 when he turns 62.</h3>
@@ -1830,7 +1851,13 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>That text takes earlier provisions off the profit, the law takes them off the maximum. With € 200.000 of profit, € 50.000 of provisions and a maximum of € 143.732, the law allows € 93.732 and the official text € 143.732. For profit <code>w ≥ 0</code>, provisions <code>v ≥ 0</code> and the maximum <code>M</code> of art. 3.129 lid 2: by the law the provisions cost nothing while <code>w + v ≤ M</code>. The official text allows more exactly when there are provisions and the profit is above both <code>v</code> and <code>M</code>, and then by at most <code>v</code>. It allows less exactly when profit and provisions are both above nil and below <code>M</code> (art. 3.129 lid 1 and 3).</p>
   <p class="meta"><a href="../NlTax/Theorems/Inkomensvoorzieningen.lean#L277">NlTax/Theorems/Inkomensvoorzieningen.lean, line 277</a></p>
   <details><summary>Lean statement <code>staking_lezing_fiscale_informatie</code></summary><pre><code>theorem staking_lezing_fiscale_informatie (s : Staking) {w v : Euro} (hw : 0 ≤ w) (hv : 0 ≤ v) :
-    let M</code></pre></details>
+    let M := maximumStakingslijfrente p2026 s
+    (w + v ≤ M → ruimteStakingslijfrente p2026 s w v = w) ∧
+      (ruimteStakingslijfrente p2026 s w v &lt; ruimteVolgensFiscaleInformatie p2026 s w v ↔
+        0 &lt; v ∧ M &lt; w ∧ v &lt; w) ∧
+      ruimteVolgensFiscaleInformatie p2026 s w v ≤ ruimteStakingslijfrente p2026 s w v + v ∧
+      (ruimteVolgensFiscaleInformatie p2026 s w v &lt; ruimteStakingslijfrente p2026 s w v ↔
+        0 &lt; v ∧ 0 &lt; w ∧ w &lt; M ∧ v &lt; M)</code></pre></details>
 </article>
 <article class="thm" id="saldo_spreiden">
   <h3>Premiums that cannot be deducted are worth more when spread over more years, because the limit of € 2.269 is per year: € 4.538 paid in one year counts for € 2.269, the same amount split over two years for all € 4.538.</h3>
@@ -1859,7 +1886,9 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <details><summary>Lean statement <code>dubbele_belasting_boven_ruimte</code></summary><pre><code>theorem dubbele_belasting_boven_ruimte {jaar : ℕ} (hj : 2010 ≤ jaar) {premie ruimte reserve : Euro}
     (hp : 0 ≤ premie) (hr : 0 ≤ ruimte + reserve) (termijnen : List Euro)
     (ht : ∀ t ∈ termijnen, 0 ≤ t) (hs : termijnen.sum = premie) :
-    let aftrek</code></pre></details>
+    let aftrek := aftrekbareLijfrentepremie premie ruimte reserve
+    (belasteTermijnen (saldoNietAfgetrokken [(jaar, premie - aftrek)]) termijnen).sum
+      = aftrek + max 0 (premie - (ruimte + reserve) - 2269)</code></pre></details>
 </article>
 <article class="thm" id="netto_afkoop_2026">
   <h3>In the top bracket, surrendering a lijfrente of just over € 5.513 leaves you less than surrendering one of € 5.513, and that stays so up to a value of about € 9.128.</h3>
@@ -1902,7 +1931,9 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
     (∀ (negatief bewijs : Euro) (c : ℕ),
       revisierenteMetTegenbewijs negatief bewijs c (c + 10) = min (revisierente negatief) bewijs ∧
         revisierenteMetTegenbewijs negatief bewijs c (c + 11) = revisierente negatief) ∧
-    let aftrek : BedragPerJaar</code></pre></details>
+    let aftrek : BedragPerJaar := (List.range&#x27; 2016 10).map fun jaar =&gt; (jaar, 4000)
+    revisierenteMetTegenbewijs 50000 (tegenbewijs aftrek 2026) 2016 2026 = 5200 ∧
+      revisierenteMetTegenbewijs 50000 (tegenbewijs aftrek 2027) 2016 2027 = 10000</code></pre></details>
 </article>
 <article class="thm" id="tegenbewijs_per_premiejaar_2026">
   <h3>With the counter-proof, a surrender in 2026 costs just over 22,5 cents of revisierente per euro of premium deducted in 2016, down to 1,25 cents for one of 2025 and nothing for one of 2026.</h3>
@@ -1929,7 +1960,13 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Every euro above that limit costs 20 cents, so there is no jump as with the small surrender. The limit is above € 51.440 exactly when the incomes of the two years before, each up to € 137.800, add up to more than € 102.880 (art. 3.133 lid 9 c, AWR art. 30i lid 2). Model choice, only for this &quot;exactly when&quot;: a year with income below the franchise counts at that income.</p>
   <p class="meta"><a href="../NlTax/Theorems/Inkomensvoorzieningen.lean#L469">NlTax/Theorems/Inkomensvoorzieningen.lean, line 469</a></p>
   <details><summary>Lean statement <code>arbeidsongeschikt_geen_klif</code></summary><pre><code>theorem arbeidsongeschikt_geen_klif (inkomenVorigJaar inkomenTweeJaarTerug : Euro) :
-    let grens</code></pre></details>
+    let grens := grensAfkoopArbeidsongeschikt p2026 inkomenVorigJaar inkomenTweeJaarTerug
+    (51440 ≤ grens ∧ grens ≤ 137800) ∧
+      (51440 &lt; grens ↔ 102880 &lt; min inkomenVorigJaar 137800 + min inkomenTweeJaarTerug 137800) ∧
+      (∀ ontvangen ≤ grens, revisierente (negatieveUitgavenArbeidsongeschikt ontvangen grens) = 0) ∧
+      ∀ extra : Euro, 0 ≤ extra →
+        revisierente (negatieveUitgavenArbeidsongeschikt (grens + extra) grens)
+          = pct 20 * extra</code></pre></details>
 </article>
 <article class="thm" id="inhaalpremie_terugname">
   <h3>If you used your whole jaarruimte and your employer later pays a catch-up premium into a scheme with an age-dependent premium, part of your deduction comes back as income, and revisierente is due on it.</h3>
@@ -1938,7 +1975,12 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <details><summary>Lean statement <code>inhaalpremie_terugname</code></summary><pre><code>theorem inhaalpremie_terugname (r : Ruimteparameters) (leeftijd : ℕ) {grondslag : Euro}
     (hg : grondslag ≠ 0) (rest : List Pensioenregeling) (b : Bool)
     (inkomen premie inhaalpremie nettopremie : Euro) (hi : 0 ≤ inhaalpremie) :
-    let vermindering (premie : Euro)</code></pre></details>
+    let vermindering (premie : Euro) := verminderingPensioenopbouw r
+      (.leeftijdsafhankelijkePremie leeftijd grondslag premie :: rest) nettopremie
+    0 &lt; jaarruimte r b inkomen (vermindering (premie + inhaalpremie)) →
+      negatieveUitgavenBijPensioenverbetering (jaarruimte r b inkomen (vermindering premie))
+          (jaarruimte r b inkomen (vermindering (premie + inhaalpremie)))
+        = pct 30 / maximumpercentagePremie leeftijd * inhaalpremie</code></pre></details>
 </article>
 </section>
 <section class="box" id="persoonsgebondenaftrek">
@@ -1981,7 +2023,12 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>From each limit on, the gezinshulp threshold is 1%, 2% or 3% of the whole income (art. 6.17 lid 3; the first two figures include the increase of art. 6.19).</p>
   <p class="meta"><a href="../NlTax/Theorems/PersoonsgebondenAftrek.lean#L223">NlTax/Theorems/PersoonsgebondenAftrek.lean, line 223</a></p>
   <details><summary>Lean statement <code>gezinshulp_een_euro_over_de_grens</code></summary><pre><code>theorem gezinshulp_een_euro_over_de_grens (g : Euro) (hg : 4839 ≤ g) :
-    let aftrek (aow : Bool) (inkomen : Euro) : Euro</code></pre></details>
+    let aftrek (aow : Bool) (inkomen : Euro) : Euro :=
+      aftrekZorgkosten p2026 { verzamelinkomen := inkomen, aowLeeftijd := aow } { gezinshulp := g }
+    aftrek false 39701 - aftrek false 39702 = 555.8445 ∧
+      aftrek true 39701 - aftrek true 39702 = 845.6691 ∧
+      aftrek false 59549 - aftrek false 59550 = 595.5675 ∧
+      aftrek false 79387 - aftrek false 79388 = 793.9575</code></pre></details>
 </article>
 <article class="thm" id="gezinshulp_marginaal_boven_79387">
   <h3>Above € 79.387 every extra euro of income takes 8,75 cents off the care deduction of a single person or of partners whose only care cost is gezinshulp, for as long as a deduction is left: 3 cents through the threshold for gezinshulp and 5,75 cents through the threshold for care costs (art. 6.17 lid 3, 6.20).</h3>
@@ -2028,7 +2075,11 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   
   <p class="meta"><a href="../NlTax/Theorems/PersoonsgebondenAftrek.lean#L314">NlTax/Theorems/PersoonsgebondenAftrek.lean, line 314</a></p>
   <details><summary>Lean statement <code>zorgkosten_bundelen</code></summary><pre><code>theorem zorgkosten_bundelen (h : Huishouden) {a b : Euro} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    let aftrek (kosten : Euro) : Euro</code></pre></details>
+    let aftrek (kosten : Euro) : Euro := aftrekZorgkosten p2026 h { medicijnen := kosten }
+    aftrek a + aftrek b ≤ aftrek (a + b) ∧
+      (0 &lt; aftrek a → 0 &lt; aftrek b →
+        aftrek (a + b) = aftrek a + aftrek b
+          + drempelZorgkosten p2026 h.partner h.verzamelinkomen)</code></pre></details>
 </article>
 <article class="thm" id="giften_bundelen">
   <h3>Giving the andere giften of two years in one year never lowers the deduction while the total is at most the threshold plus 10% of the income, and when each year passes the threshold alone it adds one threshold: 1% of the income, at least € 60 (art. 6.39 lid 1, 6.40; no cultural gifts, the same income in both years).</h3>
@@ -2130,21 +2181,34 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L145">NlTax/Theorems/Verliezen.lean, line 145</a></p>
   <details><summary>Lean statement <code>vroegste_jaar_eerst</code></summary><pre><code>theorem vroegste_jaar_eerst {z a b c verlies : Euro} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hl : 0 &lt; verlies) :
-    let r</code></pre></details>
+    let r := verrekenJaar p2026
+      ⟨2025, [⟨2022, z⟩, ⟨2023, a⟩, ⟨2024, b⟩, ⟨2025, c⟩], []⟩ (-verlies)
+    r.achterwaarts = [⟨2023, min verlies a⟩, ⟨2024, min (voorZoverMeerDan verlies a) b⟩,
+        ⟨2025, min (voorZoverMeerDan verlies (a + b)) c⟩] ∧
+      r.stand.verliezen = [⟨2026, voorZoverMeerDan verlies (a + b + c)⟩]</code></pre></details>
 </article>
 <article class="thm" id="terug_naar_jaar_zonder_belasting">
   <h3>A loss can be used up for nothing: € 10.000 of loss in 2026 goes back to a 2025 wage of € 10.000, on which no tax was due after the credits.</h3>
   <p>It saves nothing, and nothing of it is left for later years. Without that wage the whole loss would be carried forward (art. 3.150 lid 1 and 5, 8.8; 2025 figures).</p>
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L175">NlTax/Theorems/Verliezen.lean, line 175</a></p>
   <details><summary>Lean statement <code>terug_naar_jaar_zonder_belasting</code></summary><pre><code>theorem terug_naar_jaar_zonder_belasting :
-    let met</code></pre></details>
+    let met := verrekenJaar p2026 ⟨2025, [⟨2025, 10000⟩], []⟩ (-10000)
+    let zonder := verrekenJaar p2026 ⟨2025, [⟨2025, 0⟩], []⟩ (-10000)
+    som met.achterwaarts = 10000 ∧ som met.stand.verliezen = 0 ∧
+      verschuldigd jaar2025 (werknemerMetVerlies 10000 0) = 0 ∧
+      verschuldigd jaar2025 (werknemerMetVerlies 10000 (som met.achterwaarts)) = 0 ∧
+      som zonder.stand.verliezen = 10000</code></pre></details>
 </article>
 <article class="thm" id="aftrek_voor_verlies_in_laatste_jaar">
   <h3>Personal deductions go before an old loss, even in the last year of that loss: of a 2017 loss <code>v</code>, only what fits in the 2026 income after the persoonsgebonden aftrek is used, and the rest is gone in 2027 (art. 3.1, 3.150 lid 1, 6.2 lid 1).</h3>
   <p>The aftrek itself would not have been lost: what box 1 cannot take goes to box 3, box 2 and later years (art. 6.1 lid 1 b, 6.2 lid 2 and 3; not part of the claim).</p>
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L189">NlTax/Theorems/Verliezen.lean, line 189</a></p>
   <details><summary>Lean statement <code>aftrek_voor_verlies_in_laatste_jaar</code></summary><pre><code>theorem aftrek_voor_verlies_in_laatste_jaar {x a v : Euro} (hx : 0 ≤ x) (y : Euro) :
-    let inkomen</code></pre></details>
+    let inkomen := inkomenWerkEnWoning jaar2026
+      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x, persoonsgebondenAftrek := a }
+    let r := verrekenJaar p2026 ⟨2025, [], [⟨2017, v⟩]⟩ inkomen
+    r.verrekend = min (voorZoverMeerDan x a) v ∧
+      (verrekenJaar p2026 r.stand y).verrekend = 0</code></pre></details>
 </article>
 <article class="thm" id="verlies_eenmaal_gebruikt">
   <h3>No euro of a box 1 loss is used twice, and none is lost except by its term.</h3>
@@ -2218,7 +2282,10 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Exact amounts, as the law orders no rounding; with the table tax rounded down to whole euros the rise is gone.</p>
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L401">NlTax/Theorems/Verliezen.lean, line 401</a></p>
   <details><summary>Lean statement <code>verrekening_kan_geld_kosten</code></summary><pre><code>theorem verrekening_kan_geld_kosten :
-    let r</code></pre></details>
+    let r := verrekenJaar p2026 ⟨2025, [], [⟨2024, 1⟩]⟩ 38884
+    r.verrekend = 1 ∧
+      verschuldigd jaar2026 (werknemerMetVerlies 38884 r.verrekend)
+        - verschuldigd jaar2026 (werknemerMetVerlies 38884 0) = 0.1474</code></pre></details>
 </article>
 <article class="thm" id="kosten_verrekening_naar_38883">
   <h3>Losses that bring an employee&#x27;s income from <code>x</code> down to exactly € 38.883 change what is due by 52,3 cents minus 37,56% of the loss.</h3>
@@ -2250,7 +2317,12 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>With € 1.000.000 of investments in box 3, a loss of € 20.000 saves € 1.279,60 at once (6,398% of it, through the algemene heffingskorting) (art. 2.18 a, 3.148 lid 1, 8.10). The sentence «Een box 1-verlies heeft daardoor bijvoorbeeld geen invloed op uw toeslagen» on the Belastingdienst page «Box 1: uitleg en tarieven» is about the set-off in other years, not about the loss year.</p>
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L482">NlTax/Theorems/Verliezen.lean, line 482</a></p>
   <details><summary>Lean statement <code>verlies_verhoogt_korting_in_verliesjaar</code></summary><pre><code>theorem verlies_verhoogt_korting_in_verliesjaar :
-    let zonder : Aangifte</code></pre></details>
+    let zonder : Aangifte :=
+      { overigInkomenWerkEnWoning := 0, arbeidsinkomen := 0, vermogen := ⟨0, 1000000, 0⟩ }
+    let met : Aangifte := { zonder with overigInkomenWerkEnWoning := -20000 }
+    verliesUitWerkEnWoning (inkomenWerkEnWoning jaar2026 met) = 20000 ∧
+      verzamelinkomen jaar2026 zonder - verzamelinkomen jaar2026 met = 20000 ∧
+      verschuldigd jaar2026 zonder - verschuldigd jaar2026 met = 1279.6</code></pre></details>
 </article>
 <article class="thm" id="open_vraag_negatief_of_nihil">
   <h3>Whether the belastbaar inkomen of a loss year is negative (the model) or nil changes only the correction of art. 2.10 lid 2, and only when the grondslagverminderende posten <code>g</code> are more than € 78.426.</h3>
@@ -2258,7 +2330,10 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p class="meta"><a href="../NlTax/Theorems/Verliezen.lean#L497">NlTax/Theorems/Verliezen.lean, line 497</a></p>
   <details><summary>Lean statement <code>open_vraag_negatief_of_nihil</code></summary><pre><code>theorem open_vraag_negatief_of_nihil (a : Box1.AowPositie) (b : Bool) {x g : Euro} (hx : x ≤ 0)
     (hg : 0 ≤ g) :
-    let verschil</code></pre></details>
+    let verschil := Box1.gecombineerdeHeffingBox1 Box1.jaar2026 a b 0 g
+      - Box1.gecombineerdeHeffingBox1 Box1.jaar2026 a b x g
+    verschil = pct 11.94 * (voorZoverMeerDan g 78426 - voorZoverMeerDan (x + g) 78426) ∧
+      verschil ≤ pct 11.94 * (-x) ∧ (g ≤ 78426 → verschil = 0)</code></pre></details>
 </article>
 </section>
 <section class="box" id="toeslagen">
@@ -2467,8 +2542,8 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 </article>
 <article class="thm" id="belasting_2027_tegen_2026">
   <h3>With the same wage an employee pays at most € 183,39 more income tax and premiums in 2027 than in 2026, and at most € 316,73 less.</h3>
-  <p>He pays most extra at a wage of about € 25.844,84, where the arbeidskorting of 2026 reaches € 5.300, and saves most at about € 47.785,28, where that of 2027 stops building up. Exact: 568672926979/3100900000 and 9866099053/31150000. He is under the AOW age, has only a wage and no right to the IACK. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L166">NlTax/Theorems/Jaar2027.lean, line 166</a></p>
+  <p>He pays most extra at a wage of about € 25.844,84, where the arbeidskorting of 2026 reaches € 5.300, and saves most at about € 47.785,28, where the last part of the build-up of that of 2027 reaches its maximum. The phase-out has started € 1,28 earlier (<code>hoogste_arbeidskorting_2027_wordt_niet_gehaald</code>). Exact: 568672926979/3100900000 and 9866099053/31150000. He is under the AOW age, has only a wage and no right to the IACK. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L168">NlTax/Theorems/Jaar2027.lean, line 168</a></p>
   <details><summary>Lean statement <code>belasting_2027_tegen_2026</code></summary><pre><code>theorem belasting_2027_tegen_2026 {x : Euro} (hx : 0 ≤ x) :
     (meerBelasting (89310685 / 1869) ≤ meerBelasting x ∧
       meerBelasting x ≤ meerBelasting (801422685 / 31009)) ∧
@@ -2478,7 +2553,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="meer_belasting_in_2027_iff">
   <h3>An employee pays more income tax and premiums in 2027 than in 2026 exactly when his wage is between about € 12.105,61 and € 26.493,84 (276322685/22826 and 748636336/28257).</h3>
   <p>At every other wage he pays the same or less. Same employee and articles as <code>belasting_2027_tegen_2026</code>.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L180">NlTax/Theorems/Jaar2027.lean, line 180</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L182">NlTax/Theorems/Jaar2027.lean, line 182</a></p>
   <details><summary>Lean statement <code>meer_belasting_in_2027_iff</code></summary><pre><code>theorem meer_belasting_in_2027_iff {x : Euro} (hx : 0 ≤ x) :
     verschuldigd jaar2026 (werknemer x) &lt; verschuldigd jaar2027 (werknemer x) ↔
       276322685 / 22826 &lt; x ∧ x &lt; 748636336 / 28257</code></pre></details>
@@ -2486,7 +2561,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="huurder_750_heeft_meer_in_2027">
   <h3>A single renter who pays € 750 a month in both years and earns the same wage has more to spend in 2027, whatever the wage: at least € 13,69 (at € 23.425, where the huurtoeslag of 2026 starts to fall) and at most € 707,74 (at € 30.910, where the zorgtoeslag of 2027 does).</h3>
   <p>One person aged 21 or older and under the AOW age, only a wage, no savings; tax and premiums, zorgtoeslag and huurtoeslag, before rounding. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht art. 21.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L194">NlTax/Theorems/Jaar2027.lean, line 194</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L196">NlTax/Theorems/Jaar2027.lean, line 196</a></p>
   <details><summary>Lean statement <code>huurder_750_heeft_meer_in_2027</code></summary><pre><code>theorem huurder_750_heeft_meer_in_2027 {x : Euro} (hx : 0 ≤ x) :
     (13.69481 ≤ meerTeBesteden (alleenstaandeHuurder 750) x ∧
       meerTeBesteden (alleenstaandeHuurder 750) x ≤ 707.74459) ∧
@@ -2496,7 +2571,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="alleenstaande_zonder_huur_2027">
   <h3>A single person who does not rent has at most € 44,40 less to spend in 2027 than in 2026 at the same wage (at about € 25.844,84) and at most € 473,31 more (at € 30.910).</h3>
   <p>He has less exactly when the wage is between about € 20.308,64 and € 26.001,96. Under the AOW age, only a wage, no savings; tax and premiums and the zorgtoeslag before rounding. Exact: 137680944591/3100900000 less. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L212">NlTax/Theorems/Jaar2027.lean, line 212</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L214">NlTax/Theorems/Jaar2027.lean, line 214</a></p>
   <details><summary>Lean statement <code>alleenstaande_zonder_huur_2027</code></summary><pre><code>theorem alleenstaande_zonder_huur_2027 {x : Euro} (hx : 0 ≤ x) :
     (-137680944591 / 3100900000 ≤ meerTeBesteden (alleenstaandeHuurder 0) x ∧
       meerTeBesteden (alleenstaandeHuurder 0) x ≤ 473.30659) ∧
@@ -2508,7 +2583,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="ouder_750_in_2027">
   <h3>A single parent with two children under 12 and a rent of € 750 a month has as much or more to spend in 2027 as in 2026 exactly up to a wage of about € 135.834,22 (15756769/116).</h3>
   <p>It is at most € 1.009,12 more (at € 32.475, where the huurtoeslag of 2027 starts to fall), and above that wage at most € 86,36 less (at about € 141.928,63, where the kindgebonden budget of 2027 ends). Only a wage, no savings; tax and premiums with the IACK, zorgtoeslag, kindgebonden budget and huurtoeslag before rounding. The highest IACK is € 2.927, a model choice (<code>Indexatie.iack_maximum_2027</code>); with € 2.926 he has up to € 1 less in 2027. Wet IB art. 2.10, 8.10, 8.11, 8.14a; Wfsv art. 10; Wzt art. 2; Wkb art. 2; Wht art. 21.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L236">NlTax/Theorems/Jaar2027.lean, line 236</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L238">NlTax/Theorems/Jaar2027.lean, line 238</a></p>
   <details><summary>Lean statement <code>ouder_750_in_2027</code></summary><pre><code>theorem ouder_750_in_2027 {x : Euro} (hx : 0 ≤ x) :
     (0 ≤ meerTeBesteden (alleenstaandeOuder 750) x ↔ x ≤ 15756769 / 116) ∧
     (-3475823 / 40250 ≤ meerTeBesteden (alleenstaandeOuder 750) x ∧
@@ -2519,7 +2594,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="huurder_houdt_over_in_2027">
   <h3>In 2027 a single renter (rent at least € 600 a month) keeps 18,929 cents of each extra euro of wage from € 30.910 to € 39.337, a little less than the 19,072 cents of 2026 from € 29.736 to € 38.883.</h3>
   <p>In 2027 he pays 35,84% tax and premiums and loses 6,34% algemene heffingskorting, 13,76% zorgtoeslag and 27% huurtoeslag; the arbeidskorting gives 1,869% back. Aged 21 or older and under the AOW age, only a wage, no savings, before rounding. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht art. 21.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L321">NlTax/Theorems/Jaar2027.lean, line 321</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L323">NlTax/Theorems/Jaar2027.lean, line 323</a></p>
   <details><summary>Lean statement <code>huurder_houdt_over_in_2027</code></summary><pre><code>theorem huurder_houdt_over_in_2027 {R x y : Euro} (hR : 600 ≤ R) (hxy : x ≤ y) :
     (30910 ≤ x → y ≤ 39337 →
       besteedbaarVoorAfronding (alleenstaandeHuurder R) y regels2027
@@ -2533,7 +2608,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="lagere_vermogensgrens_in_2027">
   <h3>Whoever has no partner and more than € 119.122 in savings gets no zorgtoeslag and no kindgebonden budget in 2027, whatever the wage.</h3>
   <p>In 2026 savings up to € 146.011 were no obstacle: the wealth test of both toeslagen passes. All savings are bank deposits on 1 January. Wzt art. 3 lid 1; Wkb art. 1 lid 4; the lower limit is from Stb. 2026, 326, art. IV and VI.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L340">NlTax/Theorems/Jaar2027.lean, line 340</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L342">NlTax/Theorems/Jaar2027.lean, line 342</a></p>
   <details><summary>Lean statement <code>lagere_vermogensgrens_in_2027</code></summary><pre><code>theorem lagere_vermogensgrens_in_2027 (h : Werknemershuishouden) (hp : h.partner = none)
     (h0 : 119122 &lt; h.spaargeld) (x : Euro) :
     (zorgtoeslagVoorAfronding h x regels2027 = 0 ∧
@@ -2546,7 +2621,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="ouder_boven_de_lagere_vermogensgrens">
   <h3>A single parent with two children under 12, a wage of € 25.000 and € 119.123 in the bank gets € 10.126 a year in 2026 (€ 1.550 zorgtoeslag and € 8.576 kindgebonden budget) and nothing in 2027.</h3>
   <p>No childcare; with these savings there is no huurtoeslag in either year. The awards as paid, rounded (Wzt art. 3 lid 1; Wkb art. 1 lid 4; Awir art. 7 lid 3 and 14).</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L366">NlTax/Theorems/Jaar2027.lean, line 366</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L368">NlTax/Theorems/Jaar2027.lean, line 368</a></p>
   <details><summary>Lean statement <code>ouder_boven_de_lagere_vermogensgrens</code></summary><pre><code>theorem ouder_boven_de_lagere_vermogensgrens :
     toeslagen { alleenstaandeOuder 750 with spaargeld := 119123 } 25000 regels2026 = 10126 ∧
       toeslagen { alleenstaandeOuder 750 with spaargeld := 119123 } 25000 regels2027 = 0</code></pre></details>
@@ -2554,7 +2629,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="hoogste_arbeidskorting_2027_wordt_niet_gehaald">
   <h3>No wage gives the € 5.791 that the law prints as the highest arbeidskorting of 2027.</h3>
   <p>The most is € 5.790,97611, at a wage of exactly € 47.784: from there the arbeidskorting falls, € 1,28 before the third part would reach € 5.791. In 2026 the printed maximum of € 5.685 was reached. This is the amount of Wet IB art. 8.11 lid 2, first sentence, which someone under the AOW age gets in full.</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L377">NlTax/Theorems/Jaar2027.lean, line 377</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L379">NlTax/Theorems/Jaar2027.lean, line 379</a></p>
   <details><summary>Lean statement <code>hoogste_arbeidskorting_2027_wordt_niet_gehaald</code></summary><pre><code>theorem hoogste_arbeidskorting_2027_wordt_niet_gehaald (w : Euro) :
     (Heffingskortingen.arbeidskorting Heffingskortingen.p2027 w ≤ 5790.97611 ∧
       (Heffingskortingen.arbeidskorting Heffingskortingen.p2027 w = 5790.97611 ↔ w = 47784)) ∧
@@ -2565,7 +2640,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="tabel_2027_daalt_op_de_grenzen">
   <h3>The table of 2027 still drops a little where a new row starts: just above € 39.337 the tax is € 0,70 lower than at € 39.337, and just above € 80.819 it is € 0,46 lower than at € 80.819.</h3>
   <p>The law prints € 3.221 and € 18.992, whole euros below the tax at those incomes. At € 39.338 the tax is still lower than at € 39.337. Before premiums and credits (Wet IB art. 2.10 lid 1).</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L411">NlTax/Theorems/Jaar2027.lean, line 411</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L413">NlTax/Theorems/Jaar2027.lean, line 413</a></p>
   <details><summary>Lean statement <code>tabel_2027_daalt_op_de_grenzen</code></summary><pre><code>theorem tabel_2027_daalt_op_de_grenzen {ε : Euro} (h0 : 0 &lt; ε) :
     (ε ≤ 41482 → Box1.belastingWerkEnWoning Box1.tarief2027 (39337 + ε)
       = Box1.belastingWerkEnWoning Box1.tarief2027 39337 - 0.7003 + pct 38.02 * ε) ∧
@@ -2577,7 +2652,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 <article class="thm" id="box2_hele_euro_meer_in_2027">
   <h3>In box 2 one whole euro more of income never lowers the tax in 2027.</h3>
   <p>In 2026 it did: € 68.844 is taxed € 16.866,31 and € 68.843 is taxed € 16.866,535. In 2027 the table drops by only € 0,105 at € 68.843, less than the 23,5 cents or more that a whole extra euro costs (Wet IB art. 2.12).</p>
-  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L427">NlTax/Theorems/Jaar2027.lean, line 427</a></p>
+  <p class="meta"><a href="../NlTax/Theorems/Jaar2027.lean#L429">NlTax/Theorems/Jaar2027.lean, line 429</a></p>
   <details><summary>Lean statement <code>box2_hele_euro_meer_in_2027</code></summary><pre><code>theorem box2_hele_euro_meer_in_2027 {x y : Euro} (h : x + 1 ≤ y) :
     Box2.belastingAanmerkelijkBelang Box2.p2027 x ≤ Box2.belastingAanmerkelijkBelang Box2.p2027 y ∧
       Box2.belastingAanmerkelijkBelang Box2.p2026 68844
@@ -4161,7 +4236,11 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>If that one dies in the next year, the € 20.500 passes to the survivor. Exact claim: with everything on the partner who dies after a year with a nil result, the survivor has 20.500 of losses. With the 50/50 split each has 10.000 (art. 5.2 lid 2 and 3, 5.65, 5.67 lid 1 and 3).</p>
   <p class="meta"><a href="../NlTax/Theorems/WerkelijkRendementExtra.lean#L537">NlTax/Theorems/WerkelijkRendementExtra.lean, line 537</a></p>
   <details><summary>Lean statement <code>verlies_overlijden_voorbeeld</code></summary><pre><code>theorem verlies_overlijden_voorbeeld :
-    let j1</code></pre></details>
+    let j1 := jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ (-10500) (-10500) 1
+    let doodsjaar := jaar pAangenomen j1.1.2 0
+    let half := jaarPartners pAangenomen ⟨0⟩ ⟨0⟩ (-10500) (-10500) aandeelZonderKeuze
+    (j1.2.2.naOverlijdenPartner doodsjaar.2 20500 true).teVerrekenenVerliezen = 20500 ∧
+      half.1.2.teVerrekenenVerliezen = 10000 ∧ half.2.2.teVerrekenenVerliezen = 10000</code></pre></details>
 </article>
 <article class="thm" id="verzamelinkomen_voor_verliezen">
   <h3>Under the new box 3 a gain that your carried losses absorb costs no tax, but it still counts in full in your verzamelinkomen.</h3>
@@ -4213,7 +4292,10 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Either both cuts (Belastingplan 2026 art. XLI lid 2 and the btw law art. II lid 2) are taken off 1 + 75% × (1,029 − 1) (art. 10.1 lid 2), or that formula is applied to the combined factor 1,015312.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L199">NlTax/Theorems/Indexatie.lean, line 199</a></p>
   <details><summary>Lean statement <code>indexatiefactorEersteSchijf2026_samenloop</code></summary><pre><code>theorem indexatiefactorEersteSchijf2026_samenloop :
-    let basis</code></pre></details>
+    let basis := 1 + 75 / 100 * (tabelcorrectiefactor2026 - 1)
+    indexatiefactorEersteSchijf2026 = basis - (basis - factorEersteSchijfBelastingplan2026)
+        - (basis - factorEersteSchijfBtwCultuur2026) ∧
+      indexatiefactorEersteSchijf2026 = 1 + 75 / 100 * (indexatiefactor2026 - 1)</code></pre></details>
 </article>
 <article class="thm" id="tariefsaanpassing_2026">
   <h3>The 2026 correction percentage for deductions, 11,94%, is the top rate minus the second rate, 49,50% − 37,56%, also for people born before 1946.</h3>
@@ -4377,28 +4459,48 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>996 / 11.965 = 8,32428%, 4.304 / 13.880 = 31,00865% and 385 / 19.747 = 1,94966%. Art. 10.7 lid 2: the a-percentage is the a-amount «te delen door het volgens het vierde lid berekende bedrag» (the first threshold of b). Lid 3 and 5: the b- and c-percentages divide the difference of two maxima by the difference of two thresholds (lid 4, 6 and 7). Lid 8: «rekenkundig afgerond op drie decimalen». The law uses the unrounded minimum-wage amounts, so this is a consistency check.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L419">NlTax/Theorems/Indexatie.lean, line 419</a></p>
   <details><summary>Lean statement <code>arbeidskorting_percentages_2026</code></summary><pre><code>theorem arbeidskorting_percentages_2026 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2026
+    p.akPercentageA = rekenkundigOpDrieDecimalen (p.akMaximumA / p.akGrensB) ∧
+      p.akPercentageB
+        = rekenkundigOpDrieDecimalen ((p.akMaximumB - p.akMaximumA) / (p.akGrensC - p.akGrensB)) ∧
+      p.akPercentageC = rekenkundigOpDrieDecimalen
+        ((p.akMaximumC - p.akMaximumB) / (p.akAfbouwgrens - p.akGrensC))</code></pre></details>
 </article>
 <article class="thm" id="arbeidskorting_percentages_2025">
   <h3>The 2025 arbeidskorting percentages follow the same way.</h3>
   <p>980 / 12.169 → 8,053%; 4.240 / 14.119 → 30,030%; 379 / 16.783 → 2,258% (art. 10.7 lid 2, 3, 5 and 8, text of 2025).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L432">NlTax/Theorems/Indexatie.lean, line 432</a></p>
   <details><summary>Lean statement <code>arbeidskorting_percentages_2025</code></summary><pre><code>theorem arbeidskorting_percentages_2025 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2025
+    p.akPercentageA = rekenkundigOpDrieDecimalen (p.akMaximumA / p.akGrensB) ∧
+      p.akPercentageB
+        = rekenkundigOpDrieDecimalen ((p.akMaximumB - p.akMaximumA) / (p.akGrensC - p.akGrensB)) ∧
+      p.akPercentageC = rekenkundigOpDrieDecimalen
+        ((p.akMaximumC - p.akMaximumB) / (p.akAfbouwgrens - p.akGrensC))</code></pre></details>
 </article>
 <article class="thm" id="minimumloonbedragen_2026">
   <h3>Four 2026 credit thresholds follow from twelve times the minimum wage of 1 January 2026, € 2.294,40, rounded to whole euros in the taxpayer&#x27;s favour.</h3>
   <p>Up: 29.735,42 → 29.736 and 45.591,96 → 45.592; down: 11.965,75 → 11.965 and 25.845,04 → 25.845. Art. 10.6b lid 3: «[...] wordt gesteld op 108% van het twaalfvoud van het in artikel 8, eerste lid, onderdeel b, van de Wet minimumloon en minimumvakantiebijslag bedoelde bedrag.» Art. 10.7 lid 4: «43,46% van het twaalfvoud [...]»; lid 6: «93,87% van het twaalfvoud [...]»; lid 7: «93,87% van 239,57% van het twaalfvoud [...], verminderd met € 16.325.» No rounding is named; the direction is an observation. The minimum wage of 1 July 2025 (€ 2.245,80) would give € 29.106 for the first.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L450">NlTax/Theorems/Indexatie.lean, line 450</a></p>
   <details><summary>Lean statement <code>minimumloonbedragen_2026</code></summary><pre><code>theorem minimumloonbedragen_2026 :
-    let m</code></pre></details>
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2026
+    (⌈108 / 100 * m⌉ : ℚ) = Heffingskortingen.p2026.ahkAfbouwgrens ∧
+      (⌊4346 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2026.akGrensB ∧
+      (⌊9387 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2026.akGrensC ∧
+      (⌈9387 / 10000 * (23957 / 10000 * m) - 16325⌉ : ℚ)
+        = Heffingskortingen.p2026.akAfbouwgrens</code></pre></details>
 </article>
 <article class="thm" id="minimumloonbedragen_2025">
   <h3>The same four thresholds for 2025 follow from twelve times € 2.191,80 with the 2025 figures of hoofdstuk 10.</h3>
   <p>108%, 46,27%, 99,95%, 225% and € 16.079 give 28.405,73, 12.169,75, 26.288,45 and 43.070,01, rounded to the printed 28.406, 12.169, 26.288 and 43.071 (art. 10.6b lid 3; 10.7 lid 4, 6, 7).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L464">NlTax/Theorems/Indexatie.lean, line 464</a></p>
   <details><summary>Lean statement <code>minimumloonbedragen_2025</code></summary><pre><code>theorem minimumloonbedragen_2025 :
-    let m</code></pre></details>
+    let m := 12 * minimumloonPerMaand2025
+    (⌈108 / 100 * m⌉ : ℚ) = Heffingskortingen.p2025.ahkAfbouwgrens ∧
+      (⌊4627 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2025.akGrensB ∧
+      (⌊9995 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2025.akGrensC ∧
+      (⌈9995 / 10000 * (225 / 100 * m) - 16079⌉ : ℚ)
+        = Heffingskortingen.p2025.akAfbouwgrens</code></pre></details>
 </article>
 <article class="thm" id="aftrekbedrag_10_7_lid7_2026">
   <h3>The fixed amount that the top arbeidskorting threshold subtracts went from € 16.079 to € 16.325: times 1,015312, rounded down, which also favours the taxpayer.</h3>
@@ -4412,7 +4514,26 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>With the unrounded amounts in the denominator and the printed maxima in the numerator, art. 10.7 lid 3 would give 31,010% for 2026 and 30,031% for 2025, not the printed 31,009% and 30,030%. For lid 2 and 5 and art. 10.6b lid 2 both ways give the printed percentage.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L489">NlTax/Theorems/Indexatie.lean, line 489</a></p>
   <details><summary>Lean statement <code>arbeidskorting_percentageB_ongerond</code></summary><pre><code>theorem arbeidskorting_percentageB_ongerond :
-    let m</code></pre></details>
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2026
+    let n := 12 * minimumloonPerMaand2025
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2025
+    rekenkundigOpDrieDecimalen ((p.akMaximumB - p.akMaximumA)
+        / (9387 / 10000 * m - 4346 / 10000 * m)) = pct 31.010 ∧
+      pct 31.010 ≠ p.akPercentageB ∧
+      rekenkundigOpDrieDecimalen ((q.akMaximumB - q.akMaximumA)
+        / (9995 / 10000 * n - 4627 / 10000 * n)) = pct 30.031 ∧
+      pct 30.031 ≠ q.akPercentageB ∧
+      rekenkundigOpDrieDecimalen (p.akMaximumA / (4346 / 10000 * m)) = p.akPercentageA ∧
+      rekenkundigOpDrieDecimalen ((p.akMaximumC - p.akMaximumB)
+        / (9387 / 10000 * (23957 / 10000 * m) - 16325 - 9387 / 10000 * m)) = p.akPercentageC ∧
+      rekenkundigOpDrieDecimalen (p.ahkBedrag
+        / (Box1.tarief2026.grensTweedeSchijf - 108 / 100 * m)) = p.ahkAfbouwpercentage ∧
+      rekenkundigOpDrieDecimalen (q.akMaximumA / (4627 / 10000 * n)) = q.akPercentageA ∧
+      rekenkundigOpDrieDecimalen ((q.akMaximumC - q.akMaximumB)
+        / (9995 / 10000 * (225 / 100 * n) - 16079 - 9995 / 10000 * n)) = q.akPercentageC ∧
+      rekenkundigOpDrieDecimalen (q.ahkBedrag
+        / (Box1.tarief2025.grensTweedeSchijf - 108 / 100 * n)) = q.ahkAfbouwpercentage</code></pre></details>
 </article>
 <article class="thm" id="heffingvrijVermogen_2026">
   <h3>The heffingvrij vermogen went from € 57.684 to € 59.357: times the full inflation correction 1,029 (59.356,836), rounded up.</h3>
@@ -4668,7 +4789,16 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Before rounding: 39.336,41, 41.762,38 and 79.645,37. The act prints the tables with the indexation in them (Belastingplan 2027 art. I and XLVIII) and explains no step. The € 1.173 is a reconstruction: the € 1.143 that Belastingplan 2025 art. III onderdeel A had for 2027 (Stcrt. 2025, 40487, art. IX), times 1,0260 and rounded up. The same step gives the € 80.578 of an earlier version of the bill, when the factor was 1,01248 (Kamerstukken II, 37 022, nr. 22).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L925">NlTax/Theorems/Indexatie.lean, line 925</a></p>
   <details><summary>Lean statement <code>schijfgrenzen_2027</code></summary><pre><code>theorem schijfgrenzen_2027 :
-    let stap : ℚ</code></pre></details>
+    let stap : ℚ := ⌈1143 * tabelcorrectiefactor2027⌉
+    (⌈Box1.tarief2026.grensEersteSchijf * indexatiefactorEersteSchijf2027⌉ : ℚ)
+        = Box1.tarief2027.grensEersteSchijf ∧
+      (⌈Box1.tarief2026Voor1946.grensEersteSchijf * indexatiefactor2027⌉ : ℚ)
+        = Box1.tarief2027Voor1946.grensEersteSchijf ∧
+      stap = 1173 ∧
+      (⌈Box1.tarief2026.grensTweedeSchijf * indexatiefactor2027⌉ : ℚ) + stap
+        = Box1.tarief2027.grensTweedeSchijf ∧
+      Box1.tarief2027Voor1946.grensTweedeSchijf = Box1.tarief2027.grensTweedeSchijf ∧
+      (⌈Box1.tarief2026.grensTweedeSchijf * 1.01248⌉ : ℚ) + stap = 80578</code></pre></details>
 </article>
 <article class="thm" id="kolomIII_2027">
   <h3>Each 2027 kolom III amount, in box 1 and in box 2, is the tax at the start of its row rounded down to whole euros, so the tax still drops a little at each boundary.</h3>
@@ -4692,42 +4822,96 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>For example 3.115 → 3.163,43 → € 3.164, and 5.685 → 5.773,39 → 5.774 + 17 = € 5.791 (art. 10.1 lid 1; Belastingplan 2027 art. LI lid 1). Art. L gives the order for the arbeidskorting: «te vermenigvuldigen met 1,015548 en vervolgens te verhogen met het in artikel I, onderdeel J, onder 1, vermelde bedrag». <code>naar_beneden_2027</code> and <code>iack_maximum_2027</code> have the two amounts of the IACK.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L967">NlTax/Theorems/Indexatie.lean, line 967</a></p>
   <details><summary>Lean statement <code>heffingskortingen_bedragen_2027</code></summary><pre><code>theorem heffingskortingen_bedragen_2027 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    (∀ b ∈ [(p.ahkBedrag, q.ahkBedrag), (p.jgkBedrag, q.jgkBedrag), (p.oukBedrag, q.oukBedrag),
+        (p.oukAfbouwgrens, q.oukAfbouwgrens), (p.aokBedrag, q.aokBedrag)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2) ∧
+      ∀ b ∈ [(p.akMaximumA, q.akMaximumA), (p.akMaximumB, q.akMaximumB),
+          (p.akMaximumC, q.akMaximumC)],
+        (⌈b.1 * indexatiefactor2027⌉ : ℚ) + 17 = b.2</code></pre></details>
 </article>
 <article class="thm" id="iack_maximum_2027">
   <h3>The highest IACK of 2027 is € 2.927 in the official explanation and in this model, one euro more than the two printed amounts give.</h3>
   <p>The regulation prints € 3.079 (3.032 × 1,015548 = 3.079,14) and a cut of € 153 (151 × 1,015548 = 153,35) (Stcrt. 2026, 43889, art. I onderdeel AC and VIII onderdeel A). That leaves € 2.926, but its explanation says: «Het maximumkortingsbedrag voor de IACK per 1 januari 2027 bedraagt daarmee (na afronding) € 2.927.» No source prints the steps. From the printed 2026 amount, 3.079,14 minus 153 and then rounded up also ends at € 2.927. That is one calculation that fits, not the official one: the law starts from a lower amount with cents, which is not published (<code>naar_beneden_2027</code>).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L987">NlTax/Theorems/Indexatie.lean, line 987</a></p>
   <details><summary>Lean statement <code>iack_maximum_2027</code></summary><pre><code>theorem iack_maximum_2027 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    (⌊p.iackMaximum * indexatiefactor2027⌋ : ℚ) = 3079 ∧
+      (⌊(151 : ℚ) * indexatiefactor2027⌋ : ℚ) = 153 ∧
+      (3079 : ℚ) - 153 = 2926 ∧ q.iackMaximum = 2926 + 1 ∧
+      (⌈p.iackMaximum * indexatiefactor2027 - 153⌉ : ℚ) = q.iackMaximum</code></pre></details>
 </article>
 <article class="thm" id="heffingskortingen_percentages_2027">
   <h3>The 2027 credit percentages follow from the printed 2027 amounts, rounded half up to three decimals.</h3>
   <p>3.164 / (80.819 − 30.910) = 6,33954% → 6,340% (art. 10.6b lid 2); 1.029 / 12.438 → 8,273%, 4.371 / 14.427 → 30,297% and 391 / 20.919 → 1,869% (art. 10.7 lid 2, 3, 5 and 8). With 108% of the minimum wage before rounding, € 30.909,60, the first would be 6,339%.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1002">NlTax/Theorems/Indexatie.lean, line 1002</a></p>
   <details><summary>Lean statement <code>heffingskortingen_percentages_2027</code></summary><pre><code>theorem heffingskortingen_percentages_2027 :
-    let q</code></pre></details>
+    let q := Heffingskortingen.p2027
+    let top := Box1.tarief2027.grensTweedeSchijf
+    q.ahkAfbouwpercentage
+        = rekenkundigOpDrieDecimalen (q.ahkBedrag / (top - q.ahkAfbouwgrens)) ∧
+      q.akPercentageA = rekenkundigOpDrieDecimalen (q.akMaximumA / q.akGrensB) ∧
+      q.akPercentageB
+        = rekenkundigOpDrieDecimalen ((q.akMaximumB - q.akMaximumA) / (q.akGrensC - q.akGrensB)) ∧
+      q.akPercentageC = rekenkundigOpDrieDecimalen
+        ((q.akMaximumC - q.akMaximumB) / (q.akAfbouwgrens - q.akGrensC)) ∧
+      rekenkundigOpDrieDecimalen (q.ahkBedrag
+          / (top - 108 / 100 * (12 * Toeslagen.Awir.minimumloonPerMaandJanuari2027)))
+        = pct 6.339</code></pre></details>
 </article>
 <article class="thm" id="minimumloonbedragen_2027">
   <h3>Four 2027 credit thresholds follow from twelve times the minimum wage of 1 January 2027, € 2.385,00, with the percentages and the directions of rounding of 2026.</h3>
   <p>Up: 30.909,60 → 30.910 and 47.783,90 → 47.784; down: 12.438,25 → 12.438 and 26.865,59 → 26.865 (art. 10.6b lid 3; 10.7 lid 4, 6 and 7). The minimum wage rose by 3,9%, so these thresholds rose more than the 1,5548% of the other amounts. In lid 7 the € 16.325 became € 16.578.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1023">NlTax/Theorems/Indexatie.lean, line 1023</a></p>
   <details><summary>Lean statement <code>minimumloonbedragen_2027</code></summary><pre><code>theorem minimumloonbedragen_2027 :
-    let m</code></pre></details>
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2027
+    (⌈108 / 100 * m⌉ : ℚ) = Heffingskortingen.p2027.ahkAfbouwgrens ∧
+      (⌊4346 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2027.akGrensB ∧
+      (⌊9387 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2027.akGrensC ∧
+      (⌈9387 / 10000 * (23957 / 10000 * m) - 16578⌉ : ℚ)
+        = Heffingskortingen.p2027.akAfbouwgrens</code></pre></details>
 </article>
 <article class="thm" id="aftrekposten_bedragen_2027">
   <h3>The 2027 amounts for businesses, annuities and care costs are those of 2026 times 1,015548, rounded up to whole euros.</h3>
   <p>For example the S&amp;O-aftrek 15.979 → 16.227,44 → € 16.228 (art. 3.77) and the limit for the costs of home help 39.701 → 40.318,27 → € 40.319 (art. 6.17 lid 3). Art. 10.1 lid 1; Belastingplan 2027 art. LI lid 1. The other amounts of these articles are in <code>naar_beneden_2027</code> and <code>grote_stappen_2027</code>. The rounding is an observation.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1041">NlTax/Theorems/Indexatie.lean, line 1041</a></p>
   <details><summary>Lean statement <code>aftrekposten_bedragen_2027</code></summary><pre><code>theorem aftrekposten_bedragen_2027 :
-    let w</code></pre></details>
+    let w := Winst.p2026
+    let w&#x27; := Winst.p2027
+    let v := Inkomensvoorzieningen.p2026
+    let v&#x27; := Inkomensvoorzieningen.p2027
+    let a := PersoonsgebondenAftrek.p2026
+    let a&#x27; := PersoonsgebondenAftrek.p2027
+    ∀ b ∈ [(w.soAftrek, w&#x27;.soAftrek), (w.soAftrekStarter, w&#x27;.soAftrekStarter),
+        (w.kia.beginAfbouw, w&#x27;.kia.beginAfbouw), (w.kia.bovengrens, w&#x27;.kia.bovengrens),
+        (v.maximumReserveringsruimte, v&#x27;.maximumReserveringsruimte),
+        (v.maximumStakingA, v&#x27;.maximumStakingA), (v.maximumStakingB, v&#x27;.maximumStakingB),
+        (v.maximumStakingC, v&#x27;.maximumStakingC), (v.grensKleineAfkoop, v&#x27;.grensKleineAfkoop),
+        (v.grensArbeidsongeschikt, v&#x27;.grensArbeidsongeschikt),
+        (a.gezinshulpGrens1, a&#x27;.gezinshulpGrens1), (a.gezinshulpGrens2, a&#x27;.gezinshulpGrens2),
+        (a.gezinshulpGrens3, a&#x27;.gezinshulpGrens3), (a.drempelgrens, a&#x27;.drempelgrens),
+        (a.drempelgrensPartners, a&#x27;.drempelgrensPartners),
+        (a.drempelgrensHoog, a&#x27;.drempelgrensHoog)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2</code></pre></details>
 </article>
 <article class="thm" id="naar_beneden_2027">
   <h3>Six 2027 amounts come out one euro lower than the printed 2026 amount, indexed and rounded up, would give.</h3>
   <p>The IACK threshold € 6.336, the IACK maximum before its cut € 3.079, the € 16.578 of art. 10.7 lid 7, the KIA limit € 72.797 and fixed amount € 20.384 (art. 3.41) and the care cost threshold € 168 (art. 6.20). The law starts from the 2026 amounts with cents («op twee decimalen rekenkundig afgeronde bedragen», Stcrt. 2026, 43889, toelichting), which are not published. A 2026 amount 90 cents lower rounds up to the same printed 2026 amount and gives the printed 2027 one.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1069">NlTax/Theorems/Indexatie.lean, line 1069</a></p>
   <details><summary>Lean statement <code>naar_beneden_2027</code></summary><pre><code>theorem naar_beneden_2027 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    let a := PersoonsgebondenAftrek.p2026
+    let a&#x27; := PersoonsgebondenAftrek.p2027
+    ∀ b ∈ [(p.iackGrens, q.iackGrens), (p.iackMaximum, 3079), (16325, 16578),
+        (Winst.kia2026.eindePercentage, Winst.kia2027.eindePercentage),
+        (Winst.kia2026.vastBedrag, Winst.kia2027.vastBedrag),
+        (a.drempelbedrag, a&#x27;.drempelbedrag)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2 + 1 ∧
+        (⌊b.1 * indexatiefactor2027⌋ : ℚ) = b.2 ∧
+        (⌈b.1 - 0.9⌉ : ℚ) = b.1 ∧ (⌈(b.1 - 0.9) * indexatiefactor2027⌉ : ℚ) = b.2</code></pre></details>
 </article>
 <article class="thm" id="grote_stappen_2027">
   <h3>Some amounts move in larger steps: the KIA threshold and the one for selling business goods go from € 2.900 to € 3.000, the box 3 debt threshold from € 3.800 to € 3.900 (€ 7.800 for partners) and the maximum for energy investments from € 153 to € 155 million.</h3>
@@ -4749,14 +4933,30 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Before rounding: 60.279,88, 9.042,44 and 682,45 (art. 5.5, 5.10 a and d; Belastingplan 2027 art. LI lid 1). In 2026 art. 5.5 still got the full inflation correction (<code>heffingvrijVermogen_2026</code>); with 1,0260 it would now be € 60.901. Amounts for partners are twice the single ones, also the € 336 of art. 6.20. The € 200 for green investments is set by law (Stb. 2025, 444, art. II).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1111">NlTax/Theorems/Indexatie.lean, line 1111</a></p>
   <details><summary>Lean statement <code>box3_bedragen_2027</code></summary><pre><code>theorem box3_bedragen_2027 :
-    let p</code></pre></details>
+    let p := Box3.vrijstellingen2026
+    let q := Box3.vrijstellingen2027
+    (∀ b ∈ [(Box3.p2026Wettekst.heffingvrijVermogen, Box3.p2027Wettekst.heffingvrijVermogen),
+        (p.uitvaartverzekering, q.uitvaartverzekering), (p.contantGeld, q.contantGeld)],
+      (⌈b.1 * indexatiefactor2027⌉ : ℚ) = b.2) ∧
+      (⌈Box3.p2026Wettekst.heffingvrijVermogen * tabelcorrectiefactor2027⌉ : ℚ) = 60901 ∧
+      q.contantGeldPartners = 2 * q.contantGeld ∧
+      q.groeneBeleggingenPartners = 2 * q.groeneBeleggingen ∧
+      PersoonsgebondenAftrek.p2027.drempelbedragPartners
+        = 2 * PersoonsgebondenAftrek.p2027.drempelbedrag</code></pre></details>
 </article>
 <article class="thm" id="eigen_woning_2027">
   <h3>The 2027 own-home figures: above a home value of € 1.370.000 the extra 2,35% starts, room rent is exempt up to € 6.927, and the Hillen deduction is 67,067%.</h3>
   <p>1.350.000 × 1,015548 = 1.370.989,80, rounded down to a multiple of € 10.000 (art. 10.3 lid 2, 10.5 lid 1). € 4.795 and € 7.535 are 0,35% and 0,55% of it (art. 10.3 lid 8). 6.633 × 106,91 / 102,38 = 6.926,49, rounded up (art. 10.6). 71,867 − 4,8 = 67,067 (art. 10.6bis). The law starts from the unrounded 2026 threshold, which is not published (<code>forfaitgrens_2027_ongerond</code>).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1131">NlTax/Theorems/Indexatie.lean, line 1131</a></p>
   <details><summary>Lean statement <code>eigen_woning_2027</code></summary><pre><code>theorem eigen_woning_2027 :
-    let p</code></pre></details>
+    let p := EigenWoning.p2026
+    let q := EigenWoning.p2027
+    naarBenedenOpTienduizend (p.forfaitGrens5 * indexatiefactor2027) = q.forfaitGrens5 ∧
+      q.uitzendingGrens = q.forfaitGrens5 ∧
+      q.forfaitVastBedrag = q.forfaitGrens5 * q.forfaitPct4 ∧
+      q.uitzendingVastBedrag = q.uitzendingGrens * q.uitzendingPct ∧
+      (⌈p.kamerverhuurGrens * factorWoninghuren2027⌉ : ℚ) = q.kamerverhuurGrens ∧
+      q.hillenPct = p.hillenPct - pct 4.8 ∧ q.hillenPct = EigenWoning.hillenpercentage 1</code></pre></details>
 </article>
 <article class="thm" id="forfaitgrens_2027_ongerond">
   <h3>Every unrounded 2026 threshold from € 1.350.000 up to about € 1.358.872,25 gives the printed € 1.370.000 for 2027.</h3>
@@ -4784,21 +4984,59 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <p>Belastingplan 2027 stops art. 10.1 for art. 2.12 until 2031 (art. XLVIIIB) and art. 10.2b lid 1 for art. 3.127 lid 3 «bij het begin van de kalenderjaren 2027 tot en met 2032» (art. LVII). Art. 10.1 does not list art. 5.32a. The percentages of four credits, the KIA and box 3 that hoofdstuk 10 does not replace stayed the same too.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1193">NlTax/Theorems/Indexatie.lean, line 1193</a></p>
   <details><summary>Lean statement <code>vaste_cijfers_2027</code></summary><pre><code>theorem vaste_cijfers_2027 :
-    let p</code></pre></details>
+    let p := Heffingskortingen.p2026
+    let q := Heffingskortingen.p2027
+    let r := Box3.vrijstellingen2026
+    let s := Box3.vrijstellingen2027
+    Box2.p2027.grensEersteSchijf = Box2.p2026.grensEersteSchijf ∧
+      Inkomensvoorzieningen.ruimte2027.maximumInkomen
+        = Inkomensvoorzieningen.ruimte2026.maximumInkomen ∧
+      s.kapitaalverzekering = r.kapitaalverzekering ∧
+      s.kapitaalverzekeringPartners = r.kapitaalverzekeringPartners ∧
+      q.akAfbouwpercentage = p.akAfbouwpercentage ∧ q.iackPercentage = p.iackPercentage ∧
+      q.oukAfbouwpercentage = p.oukAfbouwpercentage ∧ q.groenPercentage = p.groenPercentage ∧
+      Winst.kia2027.percentage = Winst.kia2026.percentage ∧
+      Winst.kia2027.afbouwpercentage = Winst.kia2026.afbouwpercentage ∧
+      Box3.p2027Wettekst.tarief = Box3.p2026Wettekst.tarief</code></pre></details>
 </article>
 <article class="thm" id="toeslagen_bedragen_2027">
   <h3>The Awir and kindgebonden budget amounts of 2027 follow the full inflation of 2,6%, rounded up to whole euros, but the wealth limits of the zorgtoeslag and the kindgebonden budget were cut by € 29.908 first, so they fell.</h3>
   <p>146.011 − 29.908 = 116.103 → € 119.122, and 184.633 − 29.908 = 154.725 → € 158.748 for partners (Stb. 2026, 326, art. IV and VI). The amount per child also got € 68 (€ 66 indexed, Wkb art. 3 lid 7): 2.580 → 2.648 → € 2.716. The others: Awir art. 7 (€ 78.960 is twice € 39.480) and Wkb art. 2 lid 4, 5, 6 and 8. The rounding is an observation.</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1220">NlTax/Theorems/Indexatie.lean, line 1220</a></p>
   <details><summary>Lean statement <code>toeslagen_bedragen_2027</code></summary><pre><code>theorem toeslagen_bedragen_2027 :
-    let a</code></pre></details>
+    let a := Toeslagen.Awir.p2026
+    let a&#x27; := Toeslagen.Awir.p2027
+    let z := Toeslagen.Zorgtoeslag.p2026
+    let z&#x27; := Toeslagen.Zorgtoeslag.p2027
+    let k := Toeslagen.KindgebondenBudget.p2026
+    let k&#x27; := Toeslagen.KindgebondenBudget.p2027
+    (∀ b ∈ [(a.vermogensgrens, a&#x27;.vermogensgrens),
+        (a.vrijgesteldInkomenKind, a&#x27;.vrijgesteldInkomenKind),
+        (z.vermogensgrens - 29908, z&#x27;.vermogensgrens),
+        (z.vermogensgrensPartners - 29908, z&#x27;.vermogensgrensPartners),
+        (k.vermogensgrens - 29908, k&#x27;.vermogensgrens),
+        (k.vermogensgrensPartners - 29908, k&#x27;.vermogensgrensPartners),
+        (k.verhoging12Tot16, k&#x27;.verhoging12Tot16), (k.verhoging16En17, k&#x27;.verhoging16En17),
+        (k.verhogingAlleenstaandeOuder, k&#x27;.verhogingAlleenstaandeOuder),
+        (k.verhogingDrempelPartners, k&#x27;.verhogingDrempelPartners)],
+      (⌈b.1 * tabelcorrectiefactor2027⌉ : ℚ) = b.2) ∧
+      a&#x27;.vermogensgrensPartners = 2 * a&#x27;.vermogensgrens ∧
+      (⌈(66 : ℚ) * tabelcorrectiefactor2027⌉ : ℚ) = 68 ∧
+      (⌈k.bedragPerKind * tabelcorrectiefactor2027⌉ : ℚ) + 68 = k&#x27;.bedragPerKind</code></pre></details>
 </article>
 <article class="thm" id="huurtoeslag_huren_2027">
   <h3>The rents of the huurtoeslag for 2027 are those of 2026 times 1,0287 for the highest rent that counts (€ 959,71) and times 1,038 for the others, rounded up to whole cents.</h3>
   <p>Wht art. 13, 17 lid 2 and 20, indexed by art. 27 lid 1 and 3. This rounding is in the law: «naar boven afgerond op hele eurocenten» (Stcrt. 2026, 39507, toelichting, on art. 27 lid 5).</p>
   <p class="meta"><a href="../NlTax/Theorems/Indexatie.lean#L1247">NlTax/Theorems/Indexatie.lean, line 1247</a></p>
   <details><summary>Lean statement <code>huurtoeslag_huren_2027</code></summary><pre><code>theorem huurtoeslag_huren_2027 :
-    let p</code></pre></details>
+    let p := Toeslagen.Huurtoeslag.p2026
+    let q := Toeslagen.Huurtoeslag.p2027
+    (⌈p.maximaleHuurgrens * factorHuurgrens2027 * 100⌉ : ℚ) / 100 = q.maximaleHuurgrens ∧
+      ∀ b ∈ [(p.maximaleHuurgrensJongeren, q.maximaleHuurgrensJongeren),
+          (p.kwaliteitskortingsgrens, q.kwaliteitskortingsgrens),
+          (p.aftoppingsgrensEenOfTwee, q.aftoppingsgrensEenOfTwee),
+          (p.aftoppingsgrensDrieOfMeer, q.aftoppingsgrensDrieOfMeer), (p.normhuur, q.normhuur)],
+        (⌈b.1 * factorHuurprijzen2027 * 100⌉ : ℚ) / 100 = b.2</code></pre></details>
 </article>
 </section>
 
