@@ -1,7 +1,7 @@
 import NlTax.Box3.Forfaitair
 
 /-!
-# Box 3 in 2026: the actual return (tegenbewijsregeling, art. 5.25 to 5.34 Wet IB 2001)
+# Box 3 in 2026 and 2027: the actual return (tegenbewijsregeling, art. 5.25 to 5.34 Wet IB 2001)
 
 A taxpayer who shows that the actual return on all box 3 assets and debts was lower than the deemed
 return pays tax on the actual return instead, floored at nil (art. 5.25 lid 1 and 2). The actual
@@ -21,9 +21,9 @@ In this file
    5.32a).
 
 Left out
-* Costs. In 2026 no costs are deductible, only interest paid. Novelle 37 053 A art. II onderdeel C,
-  adopted on 15 December 2026, adds costs for real estate (art. 5.25a and 5.25b) from a date set by
-  royal decree.
+* Costs. No costs are deductible, only interest paid. Stb. 2026, 489, art. II onderdeel C, adds
+  costs for real estate (art. 5.25a and 5.25b), but from a date set by royal decree (art. VII lid
+  3). No decree was published on 24 December 2026.
 
 Left out (the caller passes values that already reflect them)
 * which items are regular benefits, stortingen and onttrekkingen, and their values (art. 5.27 lid 3,
@@ -59,7 +59,7 @@ structure WerkelijkRendementInvoer where
   of real estate (art. 5.27 lid 1 i, `voordeelEigenGebruik`). -/
   reguliereVoordelen : Euro := 0
   /-- Interest owed and paid in the year, as a positive amount (art. 5.27 lid 2, timing 5.34 lid 2).
-  Costs are not deductible in 2026. -/
+  Costs are not deductible (see the header). -/
   negatieveReguliereVoordelen : Euro := 0
   /-- Value of bezittingen minus schulden at the start of the year (art. 5.28 lid 1). -/
   saldoBegin : Euro := 0

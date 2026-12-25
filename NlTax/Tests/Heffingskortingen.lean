@@ -1,7 +1,8 @@
 import NlTax.Heffingskortingen
+import NlTax.Inkomstenbelasting
 
 /-!
-# Tests for the heffingskortingen (tax year 2026, some 2025 and four court cases)
+# Tests for the heffingskortingen (tax years 2026 and 2027, some 2025 and four court cases)
 
 Every check is proved by the kernel (`decide +kernel`). Exact values are the statute. A rounded
 official figure is reproduced only with the practice helpers `heleEuroOmhoog` and `heleEuroOmlaag`
@@ -18,10 +19,22 @@ Sources (accessed 19 December 2026 unless a date is given)
   (lh991z62fd), Belastingdienst.
 * Witte maandloontabel 2026, Nederland, standaard, Belastingdienst.
 * Toelichting C-biljet 2025 (IB 316 - 1T51FD), Belastingdienst.
+* For 2027, accessed 24 December 2026: Fiscale informatie 2027, hoofdstuk 21; the tables algemene
+  heffingskorting, arbeidskorting and inkomensafhankelijke combinatiekorting 2027; and Voorlopige
+  aanslag 2027: gebruikte tarieven en heffingskortingen, Belastingdienst.
 * Besluit heffingskortingen, Stcrt. 2024, 38558.
 * Hof Arnhem-Leeuwarden 11 May 2021, ECLI:NL:GHARL:2021:4512, and 20 February 2024,
   ECLI:NL:GHARL:2024:1290; Rechtbank Noord-Nederland 29 August 2023, ECLI:NL:RBNNE:2023:3585;
   Rechtbank Zeeland-West-Brabant 18 September 2025, ECLI:NL:RBZWB:2025:6274.
+
+Official figures of 2027 the law does not give
+* Fiscale informatie 2027 §21.3.1 starts the third row of the arbeidskorting at «€ 5.500». Art. 8.11
+  lid 2 b says € 5.400, as the table arbeidskorting 2027 does.
+* The table of the IACK and Fiscale informatie 2027 §21.6.2 end the build-up at € 31.891 and print
+  € 1.465 at AOW age. Both fit a maximum of € 2.926, not the € 2.927 they print.
+* The table algemene heffingskorting 2027 has «€ 80.919» for AOW age, a misprint for € 80.819.
+* The income limits «€ 11.480», «€ 32.714» and «€ 37.090» of Fiscale informatie 2027 §21.8 lie a few
+  euros above what the statute gives, as those of 2026 do.
 -/
 
 namespace NlTax.Heffingskortingen.Tests
@@ -72,6 +85,13 @@ the table. -/
 example : algemeneHeffingskorting p2026 (29736 + 3115 / pct 6.398) = 0
     ∧ 0 < algemeneHeffingskorting p2026 78423 := by decide +kernel
 
+/-- 2027. Table: t/m 30.910 → 3.164; 30.911 t/m 80.819 → 3.164 − 6,340% × (vi − 30.910); from
+80.820 → 0. The credit reaches nil at exactly 30.910 + 3.164 / 6,340% = 80.815,3627... -/
+example : algemeneHeffingskorting p2027 30910 = 3164
+    ∧ algemeneHeffingskorting p2027 50000 = 3164 - pct 6.340 * (50000 - 30910)
+    ∧ algemeneHeffingskorting p2027 (30910 + 3164 / pct 6.340) = 0
+    ∧ 0 < algemeneHeffingskorting p2027 80815 := by decide +kernel
+
 /-! ## Arbeidskorting 2026, below AOW age (Fiscale informatie 2026, tabel)
 
 Table: t/m 11.965 → 8,324% × ai; t/m 25.845 → 996 + 31,009% × (ai − 11.965); t/m 45.592 → 5.300 +
@@ -104,6 +124,22 @@ example : arbeidskorting p2026 132920 = 0
     ∧ arbeidskorting p2026 (45592 + 5685 / pct 6.51) = 0
     ∧ 0 < arbeidskorting p2026 132919 := by decide +kernel
 
+/-- 2027. Table: t/m 12.438 → 8,273% × ai; t/m 26.865 → 1.029 + 30,297% × (ai − 12.438); t/m
+47.784 → 5.400 + 1,869% × (ai − 26.865); t/m 136.740 → 5.791 − 6,510% × (ai − 47.784); from 136.741
+→ 0. The credit reaches nil at exactly 47.784 + 5.791 / 6,51% = 136.739,4531... -/
+example : arbeidskorting p2027 5000 = pct 8.273 * 5000
+    ∧ arbeidskorting p2027 20000 = 1029 + pct 30.297 * (20000 - 12438)
+    ∧ arbeidskorting p2027 30000 = 5400 + pct 1.869 * (30000 - 26865)
+    ∧ arbeidskorting p2027 60000 = 5791 - pct 6.510 * (60000 - 47784)
+    ∧ arbeidskorting p2027 (47784 + 5791 / pct 6.51) = 0
+    ∧ 0 < arbeidskorting p2027 136739 := by decide +kernel
+
+/-- At 47.784 the build-up of 2027 ends at 5.790,98, two cents short of the printed maximum of
+5.791, and from there the credit falls. Rounded up it is the 5.791. -/
+example : arbeidskorting p2027 47784 = 5790.97611
+    ∧ heleEuroOmhoog (arbeidskorting p2027 47784) = 5791
+    ∧ arbeidskorting p2027 47785 = 5790.9297 := by decide +kernel
+
 /-- No arbeidskorting on nil or negative arbeidsinkomen. -/
 example : arbeidskorting p2026 0 = 0 ∧ arbeidskorting p2026 (-10000) = 0 := by decide +kernel
 
@@ -125,6 +161,17 @@ example : inkomensafhankelijkeCombinatiekorting p2026 32711 true = 3031.044
     ∧ inkomensafhankelijkeCombinatiekorting p2026 32719 true = 3031.96
     ∧ inkomensafhankelijkeCombinatiekorting p2026 32720 true = 3032 := by decide +kernel
 
+/-- 2027: nothing t/m 6.336, then 11,45% above it, and 2.927 from 31.899,32. The page on the
+voorlopige aanslag 2027 prints «vanaf € 31.899». Not reproduced: the table of 2027 gives 2.927 from
+31.891, where the statute gives 2.926,05. That limit fits a maximum of 3.079 − 153 = 2.926 (see
+`p2027`), which is reached at 31.890,59. -/
+example : inkomensafhankelijkeCombinatiekorting p2027 6336 true = 0
+    ∧ inkomensafhankelijkeCombinatiekorting p2027 20000 true = 1564.528
+    ∧ inkomensafhankelijkeCombinatiekorting p2027 31891 true = 2926.0475
+    ∧ inkomensafhankelijkeCombinatiekorting p2027 31899 true = 2926.9635
+    ∧ inkomensafhankelijkeCombinatiekorting p2027 31900 true = 2927
+    ∧ ⌈6336 + 2926 / pct 11.45⌉ = 31891 := by decide +kernel
+
 /-! ## Ouderenkorting, alleenstaande ouderenkorting, jonggehandicaptenkorting 2026
 
 From Fiscale informatie 2026 and "Heffingskortingen voor AOW-gerechtigden". -/
@@ -144,6 +191,12 @@ example :
     (kortingen p2026 jong).alleenstaandeOuderen = 0
     ∧ (kortingen p2026 oud).alleenstaandeOuderen = 540 := by decide +kernel
 example : jonggehandicaptenkorting p2026 true = 923 := by decide +kernel
+/-- 2027: ouderenkorting 2.100 t/m 46.718 and nil from exactly 60.718, alleenstaande ouderenkorting
+549, jonggehandicaptenkorting 938 (Fiscale informatie 2027 §21.4 and §21.5). -/
+example : ouderenkorting p2027 46718 = 2100
+    ∧ ouderenkorting p2027 60717 = 0.15 ∧ ouderenkorting p2027 60718 = 0
+    ∧ alleenstaandeOuderenkorting p2027 true = 549
+    ∧ jonggehandicaptenkorting p2027 true = 938 := by decide +kernel
 /-- Someone with a Wajong who reached the AOW age by the end of the year has no
 jonggehandicaptenkorting (art. 8.16a lid 1), also when the AOW age is reached during the year. -/
 example : jonggehandicaptenkortingGeldt true .nietBereikt = true
@@ -152,11 +205,13 @@ example : jonggehandicaptenkortingGeldt true .nietBereikt = true
 
 /-! ## Split percentages (Fiscale informatie 2026 §21.9.1) -/
 
-/-- The published combined percentage is 35,75% (17,85% without the AOW premium) in 2026 and
-35,82% in 2025. -/
+/-- The published combined percentage is 35,75% (17,85% without the AOW premium) in 2026, 35,82%
+in 2025 and 35,84% (17,94%) in 2027. -/
 example : gecombineerdHeffingspercentage p2026 = pct 35.75
     ∧ gecombineerdHeffingspercentage p2026 - p2026.premieAow = pct 17.85
-    ∧ gecombineerdHeffingspercentage p2025 = pct 35.82 := by decide +kernel
+    ∧ gecombineerdHeffingspercentage p2025 = pct 35.82
+    ∧ gecombineerdHeffingspercentage p2027 = pct 35.84
+    ∧ gecombineerdHeffingspercentage p2027 - p2027.premieAow = pct 17.94 := by decide +kernel
 
 /-- Toelichting C-biljet 2025, p. 71-72, in the parts for (qualifying and other) non-residents: the
 income-tax share of the total credits is 45,59% for those who reached the AOW age before 2025,
@@ -227,6 +282,23 @@ example :
     ∧ deelAfgerond f1 5220 + deelAfgerond f2 5220 = 2612
     ∧ deelAfgerond f1 5599 + deelAfgerond f2 5599 = 2802 := by decide +kernel
 
+/-- 2027, practice with the 2027 rates (8,19/35,84): the published AOW-age amounts 1.585, 516, 2.705
+and 2.900 and the percentages 3,174%, 4,142%, 15,165%, 0,935%, 3,259% and 5,732% (the tables of 2027
+and Fiscale informatie 2027 §21.2, §21.3 and §21.6). Not reproduced: the 1.465 of the IACK. The same
+steps make 1.466 of a maximum of 2.927, and 1.465 of one of 2.926. -/
+example :
+    let f1 := p2027.tariefEersteSchijf / gecombineerdHeffingspercentage p2027
+    let f2 := (p2027.premieAnw + p2027.premieWlz) / gecombineerdHeffingspercentage p2027
+    deelAfgerond f1 3164 + deelAfgerond f2 3164 = 1585
+    ∧ deelAfgerond f1 1029 + deelAfgerond f2 1029 = 516
+    ∧ deelAfgerond f1 5400 + deelAfgerond f2 5400 = 2705
+    ∧ deelAfgerond f1 5791 + deelAfgerond f2 5791 = 2900
+    ∧ deelAfgerond f1 2927 + deelAfgerond f2 2927 = 1466
+    ∧ deelAfgerond f1 2926 + deelAfgerond f2 2926 = 1465
+    ∧ [pct 6.340, pct 8.273, pct 30.297, pct 1.869, pct 6.510, pct 11.45].map
+        (fun q => percentageDeelAfgerond f1 q + percentageDeelAfgerond f2 q)
+      = [3.174, 4.142, 15.165, 0.935, 3.259, 5.732].map pct := by decide +kernel
+
 /-- Statute and practice: 923 without its AOW part is 460,85; the Rekenvoorschriften give
 210 + 252 = 462 (their page prints the second factor as 0,27093, a misprint for 0,27273). This is
 the arithmetic of the split only: someone to whom the ouderenkorting applies has no
@@ -268,6 +340,17 @@ example :
     ib = 29808 / 715 ∧ vv = 101752 / 2145
     ∧ heleEuroOmhoog ib = 42 ∧ heleEuroOmhoog vv = 48
     ∧ heleEuroOmhoog ib + heleEuroOmhoog vv = 90 := by decide +kernel
+
+/-- Fiscale informatie 2027 §21.9.1, the same case with the rates of 2027, again published as
+42 + 48 = 90. Statute: 42,05 + 47,32 = 89,37. Each part rounded up would now be 43 + 48 = 91: the
+page rounds the first part to the nearest euro. -/
+example :
+    let k : Kortingen := ⟨0, 184, 0, 0, 0, 0, 0⟩
+    let ib := heffingskortingInkomstenbelasting p2027 k
+    let vv := heffingskortingVolksverzekeringen p2027 k ⟨120 / 360, 120 / 360, 120 / 360⟩
+    ib = 2691 / 64 ∧ vv = 9085 / 192
+    ∧ heleEuroRekenkundig ib = 42 ∧ heleEuroOmhoog ib = 43 ∧ heleEuroOmhoog vv = 48 := by
+  decide +kernel
 
 /-! ## Year of reaching the AOW age
 
@@ -326,6 +409,13 @@ example :
     let k := gecombineerdeHeffingskortingVoorMaximum p2026 q
     verhogingMinstverdienendePartner true true (toetsniveau p2026 q) k 0 20000 5000 0 = 3115
     ∧ verhogingMinstverdienendePartner false true (toetsniveau p2026 q) k 0 20000 5000 0 = 0 := by
+  decide +kernel
+
+/-- Fiscale informatie 2027 §21.8.2, the same example: € 3.164. -/
+example :
+    let q : Persoon := { verzamelinkomen := 0, arbeidsinkomen := 0 }
+    verhogingMinstverdienendePartner true true (toetsniveau p2027 q)
+      (gecombineerdeHeffingskortingVoorMaximum p2027 q) 0 20000 5000 0 = 3164 := by
   decide +kernel
 
 /-- The figures of 2017 that the first case below needs. The other fields play no part: no
@@ -495,6 +585,41 @@ example :
     ∧ exact 32162 < 3115 ∧ 3115 < exact 32163 ∧ praktijk 32167 = 3115 ∧ praktijk 32168 = 3116
     ∧ praktijk 32166 = 3115 ∧ praktijk 32165 = 3114 := by
   decide +kernel
+
+/-- The income limits of 2027 (Fiscale informatie 2027 §21.8): «€ 11.480», «€ 32.714» and, for a
+partner with the AOW age, «€ 37.090». Statute, read as above: nothing is due up to 11.477,49, and
+3.164 is due from 32.709,65. A partner with the AOW age all year, no work and the ouderenkorting
+owes 3.164 from 37.079,08. -/
+example :
+    let exact := fun y : ℚ => verschuldigd p2027 { verzamelinkomen := y, arbeidsinkomen := y }
+      (gecombineerdHeffingspercentage p2027 * y)
+    let metAow := fun y : ℚ => verschuldigd p2027
+      { verzamelinkomen := y, arbeidsinkomen := 0, aow := .bereiktVoorHetJaar } (pct 17.94 * y)
+    exact 11477 = 0 ∧ 0 < exact 11478 ∧ exact 32709 < 3164 ∧ 3164 < exact 32710
+    ∧ metAow 37079 < 3164 ∧ 3164 < metAow 37080 := by
+  decide +kernel
+
+/-- Own example: the whole assessment for 2027 of an employee below AOW age with only a wage. At
+45.000 the levy of 16.250,75 minus 2.270,69 of algemene heffingskorting and 5.738,94 of
+arbeidskorting leaves 8.241,12 (2026: 8.385,76). At 60.000: 21.953,75 − 1.319,69 − 4.995,74 =
+15.638,32 (2026: 15.905,95). With a right to the IACK the first owes 2.927 less. -/
+example :
+    let loon (y : Euro) (kind : Bool) : Inkomstenbelasting.Aangifte :=
+      { overigInkomenWerkEnWoning := y, arbeidsinkomen := y, iackRecht := kind }
+    Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027 (loon 45000 false) = 8241.11595
+    ∧ Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027 (loon 60000 false) = 15638.3207
+    ∧ Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027 (loon 45000 true)
+        = 8241.11595 - 2927 := by decide +kernel
+
+/-- Own example: the same employee with € 150.000 in the bank on 1 January, with the box 3
+percentages for provisional assessments. Box 3 adds 410,20 of tax (the example of the page Box
+3-inkomen op mijn voorlopige aanslag 2027), and its income of 1.139,44 lowers the algemene
+heffingskorting by 72,24. -/
+example :
+    Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027Voorlopig
+        { overigInkomenWerkEnWoning := 45000, arbeidsinkomen := 45000,
+          vermogen := ⟨150000, 0, 0⟩ }
+      = 8241.11595 + pct 36 * 1139.444 + pct 6.340 * 1139.444 := by decide +kernel
 
 /-- Income tax and premium computed separately (art. 2.7 and Wfsv art. 9) add up to the total
 (derived; the total is the 547,42685 above): wage 20.000, income tax 1.620 and premium 5.530,

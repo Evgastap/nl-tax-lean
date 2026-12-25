@@ -16,6 +16,7 @@ import NlTax.Toeslagen.Zorgtoeslag
 import NlTax.Toeslagen.KindgebondenBudget
 import NlTax.Toeslagen.Huurtoeslag
 import NlTax.Toeslagen.Kinderopvangtoeslag
+import NlTax.Toeslagen.Partnerbegrip
 import NlTax.Toeslagen
 import NlTax.Tests.Tarief
 import NlTax.Tests.EigenWoning
@@ -44,4 +45,6 @@ import NlTax.Theorems.Inkomensvoorzieningen
 import NlTax.Theorems.Verliezen
 import NlTax.Theorems.PersoonsgebondenAftrek
 import NlTax.Theorems.Toeslagen
+import NlTax.Theorems.Loon2027
+import NlTax.Theorems.Jaar2027
 import NlTax.Audit

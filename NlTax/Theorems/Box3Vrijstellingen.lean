@@ -13,7 +13,8 @@ bezittingen, which both sets share.
 In this file
 1. Without exempt items, the exemption step changes nothing.
 2. Death-cover insurance is all or nothing at € 8.904 per holder.
-3. What the exemption for green investments saves.
+3. What the exemption for green investments saves, with the amounts of 2026. In 2027 only € 200 is
+   exempt (partners € 400).
 4. The korting voor groene beleggingen and its split between partners.
 5. The market-value cap on a let home is a cliff at exactly 10%.
 6. A round trip around 1 January is undone exactly.

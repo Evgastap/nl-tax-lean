@@ -1,20 +1,23 @@
 import NlTax.Toeslagen.Awir
 
 /-!
-# Kindgebonden budget 2026 (Wkb), with the 2026 kinderbijslag (AKW)
+# Kindgebonden budget (Wkb), with the 2026 kinderbijslag (AKW)
 
 The kindgebonden budget is an amount per child for parents with a low or middle income, on top of
 the kinderbijslag, which every parent gets whatever the income.
 
 In this file
-* The figures of 2026 (`p2026`).
+* The figures of 2026 and 2027 (`p2026`, `p2027`).
 * The yearly amount for one situation (art. 2 lid 2 to 8): `kindgebondenBudgetJaarbedrag`.
 * Children as facts (`Kind`): for which months there is a right, and when the higher amounts for
   older children start (art. 2 lid 1 and 3 to 5).
 * The award for a household, month by month: `kindgebondenBudget`.
 * The kinderbijslag per quarter, which changes on 1 July (AKW art. 12 lid 3).
-* Results: the maximum, what a single parent loses with a new partner, and the incomes at which the
-  budget for one child ends. For two children see `NlTax.Theorems.Toeslagen`.
+* Results for 2026: the maximum, what a single parent loses with a new partner, and the incomes at
+  which the budget for one child ends. For two children see `NlTax.Theorems.Toeslagen`. Results for
+  2027 are in the last section.
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 
 Left out
 * Children abroad (art. 2 lid 12 to 14, woonlandfactor), residence (art. 1 lid 5), and advances.
@@ -24,7 +27,8 @@ Left out
   school condition at 16 and 17, and country percentages (art. 12 lid 2).
 
 Open legal questions
-* The drempelinkomen of € 29.736 against € 29.735,424 in the law (`Awir.drempelinkomen2026`).
+* The drempelinkomen of € 29.736 against € 29.735,424 in the law (`Awir.drempelinkomen2026`), and
+  in 2027 € 30.910 against € 30.909,60 (`Awir.drempelinkomen2027`).
 * The law does not say that the amount stops at nil; the Handboek Toeslagen does
   (`kindgebondenBudgetJaarbedrag`).
 * In the month of the 16th birthday the € 724 still applies, and the € 964 from the next month. We
@@ -95,6 +99,26 @@ def p2026 : Parameters where
   vermogensgrens := 146011
   vermogensgrensPartners := 184633
 
+/-- The 2027 figures (Mededeling, Stcrt. 2026, 43045, onderdeel X).
+
+Art. 2 lid 2: «in onderdeel a: € 2.716 en» «in onderdeel b: € 2.716.» Lid 4: «bedraagt € 743.» Lid
+5: «bedraagt € 990.» Lid 6: «bedraagt € 3.505.» Lid 8: «bedragen € 9.650.» Art. 3 lid 5: «met ingang
+van 1 januari 2027 8,05%;». Art. 1 lid 4: «bedragen € 119.122, respectievelijk € 158.748», after the
+cut of € 29.908 in Stb. 2026, 326, art. VI. The kinderbijslag of 2027 was not published on
+24 December 2026, so this file has none. -/
+@[artikel "Wet op het kindgebonden budget" "1 lid 4, 2, 3 lid 5 (bedragen per 2027-01-01)"]
+def p2027 : Parameters where
+  berekeningsjaar := 2027
+  bedragPerKind := 2716
+  verhoging12Tot16 := 743
+  verhoging16En17 := 990
+  verhogingAlleenstaandeOuder := 3505
+  drempelinkomen := drempelinkomen2027
+  verhogingDrempelPartners := 9650
+  afbouwpercentage := pct 8.05
+  vermogensgrens := 119122
+  vermogensgrensPartners := 158748
+
 /-! ## The amount for one situation (art. 2 lid 2 to 8) -/
 
 /-- The amounts per child added up, for `kinderen` children, of whom `kinderen12Tot16` are 12 to 15
@@ -111,7 +135,7 @@ def somBedragen (p : Parameters) (kinderen kinderen12Tot16 kinderen16En17 : ℕ)
 
 /-- The kindgebonden budget for a whole year in one situation: with or without a partner, the
 children, and the income that counts (with a partner the joint income). A parent without a partner
-gets € 3.416 more (lid 6), which falls with income like the rest.
+gets € 3.416 more (2027: € 3.505; lid 6), which falls with income like the rest.
 
 Art. 2 lid 7: «Bij een toetsingsinkomen van de ouder die geen partner heeft, van meer dan het
 drempelinkomen wordt de som van de bedragen waarop recht bestaat op grond van het tweede, vierde,
@@ -294,16 +318,15 @@ lemma jaarbedrag_partners (n a b : ℕ) (hn : n ≠ 0) (x : Euro) :
     drempelinkomen2026, hn]
   norm_num
 
-/-- The yearly amount never rises with income. -/
-lemma jaarbedrag_antitoon (metPartner : Bool) (n a b : ℕ) :
-    Antitone (kindgebondenBudgetJaarbedrag p2026 metPartner n a b) := by
+/-- The yearly amount never rises with income, in any year in which the afbouwpercentage is not
+negative. -/
+lemma jaarbedrag_antitoon (p : Parameters) (hr : 0 ≤ p.afbouwpercentage) (metPartner : Bool)
+    (n a b : ℕ) : Antitone (kindgebondenBudgetJaarbedrag p metPartner n a b) := by
   intro x y hxy
-  have hr : (0 : ℚ) ≤ pct 7.60 := by norm_num [pct]
-  by_cases hn : n = 0
-  · simp [kindgebondenBudgetJaarbedrag, hn]
-  cases metPartner
-  · simpa only [jaarbedrag_alleenstaande n a b hn] using afbouw_antitoon hr hxy
-  · simpa only [jaarbedrag_partners n a b hn] using afbouw_antitoon hr hxy
+  simp only [kindgebondenBudgetJaarbedrag]
+  split_ifs
+  · exact le_rfl
+  all_goals exact afbouw_antitoon hr hxy
 
 /-! ## Results -/
 
@@ -322,8 +345,9 @@ theorem maximum_partners {n a b : ℕ} (hn : n ≠ 0) {x : Euro} (hx : x ≤ 391
   rw [jaarbedrag_partners n a b hn, max_eq_left (by linarith : x - 39141 ≤ 0), mul_zero, sub_zero]
   exact max_eq_right (by positivity)
 
-/-- A single parent with an income up to € 29.736 who gets a partner without income loses exactly
-€ 3.416 a year, whatever the number and age of the children (art. 2 lid 6). -/
+/-- A single parent with an income up to € 29.736 who gets a toeslagpartner without income loses
+exactly € 3.416 of kindgebonden budget a year, whatever the number and age of the children (art. 2
+lid 6). -/
 theorem partner_kost_alleenstaande_ouderkop {n a b : ℕ} (hn : n ≠ 0) {x : Euro}
     (hx : x ≤ 29736) :
     kindgebondenBudgetJaarbedrag p2026 false n a b x
@@ -336,20 +360,84 @@ and 8, Awir art. 14). -/
 theorem daalt_met_inkomen (metPartner : Bool) (n a b : ℕ) {x y : Euro} (hxy : x ≤ y) :
     tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 metPartner n a b y)
       ≤ tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 metPartner n a b x) :=
-  tegemoetkoming_monotoon (jaarbedrag_antitoon metPartner n a b hxy)
+  tegemoetkoming_monotoon (jaarbedrag_antitoon p2026 (by decide +kernel) metPartner n a b hxy)
 
 /-- A single parent with one child under 12 gets kindgebonden budget (at least € 24) up to an income
 of € 108.321, and nothing from € 108.322. -/
 theorem eindinkomen_alleenstaande_een_kind {x : Euro} :
     (x ≤ 108321 → 24 ≤ tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 false 1 0 0 x)) ∧
       (108322 ≤ x → tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 false 1 0 0 x) = 0) :=
-  eindinkomen (jaarbedrag_antitoon false 1 0 0) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) false 1 0 0) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- Partners with one child under 12 get kindgebonden budget (at least € 24) up to a joint income
 of € 72.779, and nothing from € 72.780. -/
 theorem eindinkomen_partners_een_kind {x : Euro} :
     (x ≤ 72779 → 24 ≤ tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 true 1 0 0 x)) ∧
       (72780 ≤ x → tegemoetkoming (kindgebondenBudgetJaarbedrag p2026 true 1 0 0 x) = 0) :=
-  eindinkomen (jaarbedrag_antitoon true 1 0 0) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) true 1 0 0) (by decide +kernel)
+    (by decide +kernel) x
+
+/-! ## Helpers: the 2027 formula with its figures filled in -/
+
+/-- The yearly amount for a parent without a partner in 2027. -/
+lemma jaarbedrag_alleenstaande_2027 (n a b : ℕ) (hn : n ≠ 0) (x : Euro) :
+    kindgebondenBudgetJaarbedrag p2027 false n a b x
+      = max 0 (n * 2716 + a * 743 + b * 990 + 3505 - pct 8.05 * max 0 (x - 30910)) := by
+  simp [kindgebondenBudgetJaarbedrag, somBedragen, verminderdTotNihil, voorZoverMeerDan, p2027,
+    drempelinkomen2027, hn]
+
+/-- The yearly amount for a parent with a partner in 2027. -/
+lemma jaarbedrag_partners_2027 (n a b : ℕ) (hn : n ≠ 0) (x : Euro) :
+    kindgebondenBudgetJaarbedrag p2027 true n a b x
+      = max 0 (n * 2716 + a * 743 + b * 990 - pct 8.05 * max 0 (x - 40560)) := by
+  simp [kindgebondenBudgetJaarbedrag, somBedragen, verminderdTotNihil, voorZoverMeerDan, p2027,
+    drempelinkomen2027, hn]
+  norm_num
+
+/-! ## Results for 2027 -/
+
+/-- In 2027 a single parent with an income up to € 30.910 gets the full amounts: € 2.716 per child,
+€ 743 or € 990 more per older child, plus € 3.505 (art. 2 lid 2 to 7). -/
+theorem maximum_alleenstaande_ouder_2027 {n a b : ℕ} (hn : n ≠ 0) {x : Euro} (hx : x ≤ 30910) :
+    kindgebondenBudgetJaarbedrag p2027 false n a b x = n * 2716 + a * 743 + b * 990 + 3505 := by
+  rw [jaarbedrag_alleenstaande_2027 n a b hn, max_eq_left (by linarith : x - 30910 ≤ 0), mul_zero,
+    sub_zero]
+  exact max_eq_right (by positivity)
+
+/-- In 2027 partners with a joint income up to € 40.560 get the full amounts, without the € 3.505
+(art. 2 lid 2 to 5 and 8). -/
+theorem maximum_partners_2027 {n a b : ℕ} (hn : n ≠ 0) {x : Euro} (hx : x ≤ 40560) :
+    kindgebondenBudgetJaarbedrag p2027 true n a b x = n * 2716 + a * 743 + b * 990 := by
+  rw [jaarbedrag_partners_2027 n a b hn, max_eq_left (by linarith : x - 40560 ≤ 0), mul_zero,
+    sub_zero]
+  exact max_eq_right (by positivity)
+
+/-- In 2027 a single parent with an income up to € 30.910 who gets a toeslagpartner without income
+loses exactly € 3.505 of kindgebonden budget a year, whatever the number and age of the children
+(art. 2 lid 6). -/
+theorem partner_kost_alleenstaande_ouderkop_2027 {n a b : ℕ} (hn : n ≠ 0) {x : Euro}
+    (hx : x ≤ 30910) :
+    kindgebondenBudgetJaarbedrag p2027 false n a b x
+      - kindgebondenBudgetJaarbedrag p2027 true n a b x = 3505 := by
+  rw [maximum_alleenstaande_ouder_2027 hn hx, maximum_partners_2027 hn (by linarith)]
+  ring
+
+/-- In 2027 a single parent with one child under 12 gets kindgebonden budget (at least € 24) up to
+an income of € 107.897, and nothing from € 107.898. That is € 424 of income less than in 2026,
+because the amount falls by 8,05 instead of 7,60 cents per euro (art. 2 lid 7, 3 lid 5). -/
+theorem eindinkomen_alleenstaande_een_kind_2027 {x : Euro} :
+    (x ≤ 107897 → 24 ≤ tegemoetkoming (kindgebondenBudgetJaarbedrag p2027 false 1 0 0 x)) ∧
+      (107898 ≤ x → tegemoetkoming (kindgebondenBudgetJaarbedrag p2027 false 1 0 0 x) = 0) :=
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) false 1 0 0) (by decide +kernel)
+    (by decide +kernel) x
+
+/-- In 2027 partners with one child under 12 get kindgebonden budget (at least € 24) up to a joint
+income of € 74.007, and nothing from € 74.008. -/
+theorem eindinkomen_partners_een_kind_2027 {x : Euro} :
+    (x ≤ 74007 → 24 ≤ tegemoetkoming (kindgebondenBudgetJaarbedrag p2027 true 1 0 0 x)) ∧
+      (74008 ≤ x → tegemoetkoming (kindgebondenBudgetJaarbedrag p2027 true 1 0 0 x) = 0) :=
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) true 1 0 0) (by decide +kernel)
+    (by decide +kernel) x
 
 end NlTax.Toeslagen.KindgebondenBudget

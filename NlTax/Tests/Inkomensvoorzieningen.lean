@@ -10,7 +10,8 @@ practice, not law. "Own example" marks our own arithmetic.
 `jaarruimte r true x v` is the jaarruimte of someone below the age limit (`true`) with last year's
 income `x` and a pension reduction `v`.
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [Tool lijfrente] Hulpmiddel lijfrentepremie, version 1.100.45.01: the test cases in its source.
   https://www.belastingdienst.nl/common/js/iah/lijfrentepremie.js
 * [Tool revisierente] Hulpmiddel revisierente, version 1.13.13.03: the test cases in its source.
@@ -25,7 +26,7 @@ Sources (Belastingdienst unless another publisher is named, accessed 19 December
 * [Afkoop] Waarover betaalt u belasting? (about surrendering a lijfrente).
 * [Staking] Extra lijfrentepremieaftrek bij stakende ondernemers 2026.
 * [FI 2026] Fiscale informatie 2026: par. 2.4.3 (payments), 4.2.1 and 4.3 (revisierente) and 15.2.3
-  (stakingslijfrente).
+  (stakingslijfrente). [FI 2027]: the same paragraphs, and 15.2.2 (jaarruimte).
 * [Bijlage 1148485] Annex to a parliamentary paper, blg-1148485.
   https://zoek.officielebekendmakingen.nl/blg-1148485.pdf
 * [Stcrt 2016] Stcrt. 2016, 2495, par. 4.
@@ -37,7 +38,9 @@ Official figures that do not follow from the law
 * [MvT pensioenen] uses the maximum of the bill, € 38.000. With the € 42.753 in force, Nico can
   deduct 57.753, not 53.000.
 * [FI 2026] par. 4.2.1 gives € 47.000 as the limit at disability, where the law takes the higher of
-  € 51.440 and the average.
+  € 51.440 and the average. [FI 2027] has the same example.
+* [FI 2027] prints a maximum reserveringsruimte of € 43.287 (par. 15.2.2) and the limit at
+  disability of 2026, € 51.440 (par. 4.2.1). The law says € 43.418 and € 52.240.
 * [Afkoop] uses the limit of 2025 (€ 50.664) for a surrender in 2026.
 
 Not found: an official example that applies the maximum of art. 3.129 with earlier provisions. The
@@ -65,15 +68,18 @@ def vanaf (jaar : ℕ) (bedragen : List Euro) : BedragPerJaar :=
 
 /-! ## Figures -/
 
--- The nettofactor is 100% - 49,50% = 50,5% in 2026 and 2025 (art. 5.16 lid 4; KG:070:2023:6).
-example : ruimte2026.nettofactor = pct 50.5 ∧ ruimte2025.nettofactor = pct 50.5 := by
+-- The nettofactor is 100% - 49,50% = 50,5% in 2025, 2026 and 2027 (art. 5.16 lid 4;
+-- KG:070:2023:6).
+example : ruimte2025.nettofactor = pct 50.5 ∧ ruimte2026.nettofactor = pct 50.5 ∧
+    ruimte2027.nettofactor = pct 50.5 := by
   decide +kernel
 
--- Own example: the highest jaarruimte of each year, 2016 to 2026.
+-- Own example: the highest jaarruimte of each year, 2016 to 2027.
 example : [ruimte2016, ruimte2017, ruimte2018, ruimte2019, ruimte2020, ruimte2021, ruimte2022,
-      ruimte2023, ruimte2024, ruimte2025, ruimte2026].map (fun r => jaarruimte r true 200000 0)
+      ruimte2023, ruimte2024, ruimte2025, ruimte2026, ruimte2027].map
+        (fun r => jaarruimte r true 200000 0)
     = [12354.174, 12597.33, 12361.818, 12677.294, 12985.987, 13235.761, 13569.857,
-      34549.2, 36076.5, 35797.5, 35588.4] := by decide +kernel
+      34549.2, 36076.5, 35797.5, 35588.4, 35372.4] := by decide +kernel
 
 /-! ## Jaarruimte and reserveringsruimte (art. 3.127) -/
 
@@ -126,6 +132,13 @@ example : jaarruimte ruimte2025 true 18476 0 = 0.3 ∧
 example : jaarruimte ruimte2025 true 50000 0 = 9457.5 ∧
     jaarruimteHulpmiddel ruimte2025 50000 0 = 9458 ∧
     reserveringsruimte p2025 2025 (vanaf 2015 (List.replicate 10 11000)) = 42108 := by
+  decide +kernel
+
+-- [FI 2027] par. 15.2.2: «Hebt u uw jaarruimte in 2017 tot en met 2026 niet helemaal gebruikt?
+-- [...] Dan mag u deze in 2027 nog gebruiken.» So of eleven unused years of 1.000 from 2016 on, ten
+-- count. With 11.000 a year the maximum applies: 43.418 by law, where the page prints 43.287.
+example : reserveringsruimte p2027 2027 (vanaf 2016 (List.replicate 11 1000)) = 10000 ∧
+    reserveringsruimte p2027 2027 (vanaf 2016 (List.replicate 11 11000)) = 43418 := by
   decide +kernel
 
 -- [Tool lijfrente] case 39, 2025: the pension franchise is for 70% part-time, the one of art. 3.127
@@ -198,6 +211,11 @@ example : [62 * 12, 62 * 12 - 1, 52 * 12, 52 * 12 - 1].map (fun leeftijd =>
       maximumStakingslijfrente p2026 { leeftijd, aowLeeftijd := 67 * 12 })
     = [574867, 287445, 287445, 143732] := by decide +kernel
 
+-- [FI 2027] par. 15.2.3, 2027, for the same four ages: 583.806, 291.915 and 145.967.
+example : [62 * 12, 62 * 12 - 1, 52 * 12, 52 * 12 - 1].map (fun leeftijd =>
+      maximumStakingslijfrente p2027 { leeftijd, aowLeeftijd := 67 * 12 })
+    = [583806, 291915, 291915, 145967] := by decide +kernel
+
 -- [Stcrt 2016]: staking profit 110.000, of which 98.000 goes into a lijfrente; 12.000 stays taxed.
 example : 110000 - min 98000 (ruimteStakingslijfrente p2026
     { leeftijd := 50 * 12, aowLeeftijd := 67 * 12 } 110000 0) = 12000 := by decide +kernel
@@ -257,6 +275,11 @@ example :
     revisierente (Afkoop.negatieveUitgaven p { waarde := 5364 }) = 0 ∧
       revisierente (Afkoop.negatieveUitgaven p { waarde := 5365 }) = 1073 := by decide +kernel
 
+-- [FI 2027] par. 4.2.1: no revisierente «als de afkoopsom die u krijgt niet meer is dan € 5.599».
+-- One of 5.600 costs 1.120.
+example : revisierente (Afkoop.negatieveUitgaven p2027 { waarde := 5599 }) = 0 ∧
+    revisierente (Afkoop.negatieveUitgaven p2027 { waarde := 5600 }) = 1120 := by decide +kernel
+
 -- [KG 2024:4]: a lijfrenterekening of 2018, surrendered in 2024 with 118.000 on it. Negatieve
 -- uitgaven 118.000, revisierente 23.600. The counter-proof is open; the source gives no amount for
 -- it.
@@ -290,6 +313,10 @@ example : revisierenteHulpmiddel 2026 35000 2019 (vanaf 2019 (List.replicate 8 1
     revisierenteHulpmiddel 2025 40000 2017 (vanaf 2017 (List.replicate 9 20000)) = 8000 := by
   decide +kernel
 
+-- Own example: case 17 one year later. The interest over 2027 is 5,5%; at 5% it would be 6.561.
+example : revisierenteHulpmiddel 2027 50000 2017 (vanaf 2017 (List.replicate 10 5000)) = 6676 := by
+  decide +kernel
+
 -- [Tool revisierente], cases 7 to 13, surrenders in 2023 and 2024.
 example : revisierenteHulpmiddel 2023 40000 2013 (vanaf 2013 (List.replicate 11 1000)) = 1015 ∧
     revisierenteHulpmiddel 2023 50000 2013 (vanaf 2013
@@ -320,6 +347,11 @@ example : (46000 + 48000) / 2 = (47000 : ℚ) ∧
     grensAfkoopArbeidsongeschikt p2026 46000 48000 = 51440 ∧
     negatieveUitgavenArbeidsongeschikt 25000 51440 = 0 ∧
     negatieveUitgavenArbeidsongeschikt 45000 51440 = 0 := by decide +kernel
+
+-- [FI 2027] par. 4.2.1, the same example with an income of 46.000 in 2026 and 48.000 in 2025: again
+-- «Het in 2027 maximaal op te nemen bedrag bedraagt hierdoor € 47.000.» By law it is 52.240.
+example : grensAfkoopArbeidsongeschikt p2027 46000 48000 = 52240 ∧
+    negatieveUitgavenArbeidsongeschikt 45000 52240 = 0 := by decide +kernel
 
 -- [FI 2026] par. 4.3, [Afkoop]: a contract of 1 January 2016 surrendered in 2026 may use the
 -- counter-proof (here one of nil), one of 2013 may not; one of 1 January 2018 may «voor 1 januari

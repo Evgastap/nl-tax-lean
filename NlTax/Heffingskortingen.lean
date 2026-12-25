@@ -17,7 +17,15 @@ In this file, in the order of the statute
    premium (art. 2.7 lid 3, Wfsv art. 9 lid 2).
 6. The increase for the lower-earning partner born before 1963 (art. 8.9).
 
+`p2025`, `p2026` and `p2027` hold the figures. Quotes and amounts in the other docstrings are those
+of 2026, unless another year is named.
+
 Left out
+* What counts as arbeidsinkomen (art. 8.1 lid 1 e and lid 2). Through 2026 a WIA, WAO or Wajong
+  benefit counted when the employer paid it out together with a wage. From 2027 it does not
+  (Uitvoeringsregeling loonbelasting 2011 art. 9.4, as changed by Stcrt. 2026, 25913). The benefits
+  of art. 8.1 lid 2 still count: those of the Wet arbeid en zorg, and those of the Ziektewet while
+  the employment lasts.
 * Part-year and non-resident taxpayers (art. 2.7 lid 1 derde volzin and lid 2, art. 8.9a).
 * Double-tax relief; the art. 8.9 lid 2 reduction is an input.
 * The minimum of art. 8.11 lid 2, second sentence (the arbeidskorting granted in the wage tax):
@@ -26,8 +34,8 @@ Left out
   tests reproduce the Belastingdienst's whole-euro practice.
 
 Open legal questions (the model's choice first)
-* Art. 8.11 lid 2 c: the € 5.685 cap applies to c plus the sum of a and b after its own € 5.300
-  cap, or before it (`arbeidskortingABC`).
+* Art. 8.11 lid 2 c: the cap (2026: € 5.685) applies to c plus the sum of a and b after its own cap
+  (€ 5.300), or before it (`arbeidskortingABC`).
 * Art. 8.14a (IACK): with several partners in one year the taxpayer must earn less than each of
   them (`iackRecht`). Partners with equal incomes born on the same day: neither gets it.
 * Art. 2.7 lid 3 and Wfsv art. 9 lid 2: each offset stops at nil.
@@ -169,7 +177,7 @@ jonggehandicaptenkorting bedraagt € 909.» (8.16a lid 2); ouderenkorting € 2
 € 45.308 (8.17 lid 2); «De alleenstaande ouderenkorting bedraagt € 531.» (8.18 lid 2); green 0,1%
 (8.19 lid 2). First-bracket rate 8,17% (art. 2.10 lid 1, 2025 text). AOW 17,90% and Anw 0,10%
 (Regeling premiepercentages 2025, Stcrt. 2024, 38722, art. I and II), Wlz 9,65% (Stcrt. 2018,
-70642 art. 1). Kept for comparison; the model year is 2026. -/
+70642 art. 1). Kept for comparison. -/
 @[artikel "Wet IB 2001" "8.10-8.19 en 2.10 lid 1 (tekst 1-1-2025); Wfsv 11 (regelingen 2025)"]
 def p2025 : Parameters where
   ahkBedrag := 3068
@@ -195,6 +203,51 @@ def p2025 : Parameters where
   aokBedrag := 531
   groenPercentage := pct 0.1
   tariefEersteSchijf := pct 8.17
+  premieAow := pct 17.90
+  premieAnw := pct 0.10
+  premieWlz := pct 9.65
+
+/-- The 2027 figures (Bijstellingsregeling, Stcrt. 2026, 43889, art. I onderdelen AA tot en met AF).
+Algemene heffingskorting: «wordt ‘€ 3.115’ vervangen door ‘€ 3.164’», «‘6,340%’», «‘€ 30.910’»
+(8.10 lid 2). Arbeidskorting: «‘8,273%’», «‘€ 1.029’»; «‘30,297%’», «‘€ 12.438’», «‘€ 5.400’»;
+«‘1,869%’», «‘€ 26.865’», «‘€ 5.791’»; phase-out from «‘€ 47.784’» (8.11 lid 2). The three maxima
+hold the € 17 extra of Belastingplan 2027 (Stb. 2026, 484, art. I onderdeel J). IACK from
+«‘€ 6.336’» (8.14a); jonggehandicaptenkorting «€ 938»; ouderenkorting «€ 2.100» and «€ 46.718»;
+alleenstaande ouderenkorting «€ 549». First-bracket rate 8,19% (art. 2.10 lid 1); premiums: Stcrt.
+2026, 42053, and Stcrt. 2018, 70642.
+
+The maximum of the IACK is € 2.927, not the € 3.079 the regulation writes into art. 8.14a lid 2:
+Belastingplan 2024 (Stb. 2023, 499), art. IV onderdeel B, then lowers it, in 2027 by € 153 (Stcrt.
+2026, 43889, art. VIII onderdeel A).
+Model choice: 3.079 − 153 is 2.926. The regulation's own note says «Het maximumkortingsbedrag voor
+de IACK per 1 januari 2027 bedraagt daarmee (na afronding) € 2.927», and the Belastingdienst uses
+that. No consolidated text was online on 24 December 2026. -/
+@[artikel "Wet IB 2001" "8.10-8.19 en 2.10 lid 1 (tekst 1-1-2027); Wfsv 11 (regelingen 2027)",
+  modelkeuze "maximum IACK 2.927 volgens de toelichting; 3.079 - 153 geeft 2.926"]
+def p2027 : Parameters where
+  ahkBedrag := 3164
+  ahkAfbouwgrens := 30910
+  ahkAfbouwpercentage := pct 6.340
+  akPercentageA := pct 8.273
+  akMaximumA := 1029
+  akGrensB := 12438
+  akPercentageB := pct 30.297
+  akMaximumB := 5400
+  akGrensC := 26865
+  akPercentageC := pct 1.869
+  akMaximumC := 5791
+  akAfbouwgrens := 47784
+  akAfbouwpercentage := pct 6.51
+  iackGrens := 6336
+  iackPercentage := pct 11.45
+  iackMaximum := 2927
+  jgkBedrag := 938
+  oukBedrag := 2100
+  oukAfbouwgrens := 46718
+  oukAfbouwpercentage := pct 15
+  aokBedrag := 549
+  groenPercentage := pct 0.1
+  tariefEersteSchijf := pct 8.19
   premieAow := pct 17.90
   premieAnw := pct 0.10
   premieWlz := pct 9.65
@@ -277,9 +330,9 @@ def premieplichtIngezetene (a : AowStatus) : Premieplicht :=
 /-- The algemene heffingskorting, which everyone gets, for a given verzamelinkomen.
 
 «De algemene heffingskorting bedraagt € 3.115, verminderd, doch niet verder dan tot nihil, met
-6,398% van het gedeelte van het verzamelinkomen dat meer bedraagt dan € 29.736.» (lid 2) It reaches
-nil at 29.736 + 3.115 / 6,398% = 78.423,09, a little before the € 78.426 that the Belastingdienst
-tables print. -/
+6,398% van het gedeelte van het verzamelinkomen dat meer bedraagt dan € 29.736.» (lid 2) In
+2026 it reaches nil at 29.736 + 3.115 / 6,398% = 78.423,09, a little before the € 78.426 that the
+Belastingdienst tables print. -/
 @[artikel "Wet IB 2001" "8.10"]
 def algemeneHeffingskorting (p : Parameters) (verzamelinkomen : Euro) : Euro :=
   verminderdTotNihil p.ahkBedrag
@@ -292,7 +345,8 @@ def algemeneHeffingskorting (p : Parameters) (verzamelinkomen : Euro) : Euro :=
 def arbeidskortingA (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
   min (p.akPercentageA * arbeidsinkomen) p.akMaximumA
 
-/-- Onderdeel a and b together: a second percentage starts at € 11.965, and the sum is capped.
+/-- Onderdeel a and b together: a second percentage starts (2026: at € 11.965), and the sum is
+capped.
 
 «b. 31,009% van het arbeidsinkomen voor zover dat meer bedraagt dan € 11.965, waarbij de som van de
 bedragen berekend op de voet van de onderdelen a en b niet meer bedraagt dan € 5.300». -/
@@ -301,7 +355,8 @@ def arbeidskortingAB (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
   min (arbeidskortingA p arbeidsinkomen
         + p.akPercentageB * voorZoverMeerDan arbeidsinkomen p.akGrensB) p.akMaximumB
 
-/-- Onderdeel a, b and c together: a third percentage starts at € 25.845, and the sum is capped.
+/-- Onderdeel a, b and c together: a third percentage starts (2026: at € 25.845), and the sum is
+capped.
 
 «c. 1,950% van het arbeidsinkomen voor zover dat meer bedraagt dan € 25.845, waarbij de som van de
 bedragen berekend op de voet van de onderdelen a, b en c niet meer bedraagt dan € 5.685».
@@ -314,13 +369,13 @@ def arbeidskortingABC (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
         + p.akPercentageC * voorZoverMeerDan arbeidsinkomen p.akGrensC) p.akMaximumC
 
 /-- The arbeidskorting for someone with the given arbeidsinkomen: it builds up in three steps
-(onderdeel a, b and c) and shrinks again above € 45.592.
+(onderdeel a, b and c) and shrinks again above a limit (2026: € 45.592, 2027: € 47.784).
 
 «De arbeidskorting bedraagt: a. [...] vermeerderd met: b. [...] alsmede vermeerderd met: c. [...] en
 verminderd, doch niet verder dan tot nihil, met: d. 6,51% van het arbeidsinkomen voor zover dat meer
 bedraagt dan € 45.592.» (lid 2, eerste volzin)
 Model choices: the second sentence of lid 2 (at least the arbeidskorting granted in the wage tax,
-up to an arbeidsinkomen of € 45.592) is left out, as it needs the payroll tables. A negative
+up to that same limit) is left out, as it needs the payroll tables. A negative
 arbeidsinkomen gives nil. -/
 @[artikel "Wet IB 2001" "8.11 lid 1 en lid 2 eerste volzin"]
 def arbeidskorting (p : Parameters) (arbeidsinkomen : Euro) : Euro :=
@@ -396,8 +451,8 @@ def iackRechtMetGoedkeuring (p : Parameters) (arbeidsinkomen : Euro) (kind : Boo
 right to it (`iackRecht`).
 
 «De inkomensafhankelijke combinatiekorting bedraagt 11,45% van het arbeidsinkomen, voor zover dat
-bij de belastingplichtige meer beloopt dan € 6.239, doch niet meer dan € 3.032.» The maximum is
-reached at 6.239 + 3.032 / 11,45% = 32.719,35. -/
+bij de belastingplichtige meer beloopt dan € 6.239, doch niet meer dan € 3.032.» In 2026 the
+maximum is reached at 6.239 + 3.032 / 11,45% = 32.719,35. -/
 @[artikel "Wet IB 2001" "8.14a lid 2"]
 def inkomensafhankelijkeCombinatiekorting (p : Parameters) (arbeidsinkomen : Euro)
     (recht : Bool) : Euro :=

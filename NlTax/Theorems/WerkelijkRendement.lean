@@ -4,8 +4,8 @@ import NlTax.Theorems.Box3
 /-!
 # Theorems: the future box 3 (Wet werkelijk rendement box 3)
 
-Not in force: adopted by the Eerste Kamer on 15 December 2026, not found in the Staatsblad, intended
-for 1 January 2029. The figures are the adopted ones (`pAangenomen`): heffingsvrij resultaat
+Not in force: published on 21 December 2026 (Stb. 2026, 488) without a start date, and intended for
+1 January 2029. The figures are the adopted ones (`pAangenomen`): heffingsvrij resultaat
 € 1.800, loss threshold € 500, and 35,5% up to € 60.000 of taxable income and 38,5% above. Every
 year is one of a single person without persoonsgebonden aftrek. "The new box 3" below means this
 law.

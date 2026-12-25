@@ -223,7 +223,8 @@ theorem onbenutte_ruimte_vervalt (y : ℕ) (x : Euro) :
 /-- Using this year's jaarruimte before old unused ruimte can throw ruimte away. With `x` unused
 since 2016, a jaarruimte of `x` and a premium of `x` in 2026, taking the reserve first leaves ruimte
 `x` for 2027, and taking the jaarruimte first leaves nothing; the deduction in 2026 is the same. For
-`0 ≤ x ≤ 42.753`, with the 2026 maximum in 2027 too (art. 3.127 lid 2). -/
+`0 ≤ x ≤ 42.753`, with the 2026 maximum in both years (art. 3.127 lid 2). The € 43.418 of 2027 is
+higher and changes nothing here. -/
 theorem jaarruimte_eerst_verliest {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 42753) :
     let onbenut : BedragPerJaar := [(2016, x)]
     let reserve := reserveringsruimte p2026 2026 onbenut

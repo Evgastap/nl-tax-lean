@@ -8,7 +8,8 @@ Official worked examples and published court cases, checked by the Lean kernel. 
 round here: where a source prints whole euros, the exact amount is checked and the difference is
 named. "Own example" marks our own arithmetic.
 
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [Cultuur] Voorbeelden berekening giften aan een culturele ANBI.
 * [Giften] Zijn giften aan goede doelen aftrekbaar?
   https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/gift-aftrekken
@@ -31,7 +32,8 @@ Official figures that do not follow from the law
 * [C-biljet 2025] has an eigenwoningforfait of € 1.500 for a WOZ value of € 400.000; the 2025 table
   gives € 1.400.
 * [FI 2026] uses 42,148% for an income of € 29.000, but the algemene heffingskorting falls only
-  above € 29.736. That rate is checked at € 35.000.
+  above € 29.736. That rate is checked at € 35.000. [FI 2027] does the same with 42,18% at
+  € 30.000, below the € 30.910 of that year; it is checked at € 36.000.
 * The gift worksheet of [FI 2025], [FI 2026] and [FI 2027] contradicts art. 6.39a lid 3; the example
   under "The worksheet" shows the difference.
 -/
@@ -49,8 +51,10 @@ theorem maximum_met_culturele_gift :
   decide +kernel
 
 -- [Cultuur], [FI 2026]: a periodieke gift of 6.000 to a cultural institution. «Berekening
--- aftrekbare giften: € 6.000 plus € 1.250 verhoging is € 7.250.» (The income plays no part.)
-example : aftrekGiften p2026 35000 { periodiek := 6000, periodiekCultureel := 6000 } = 7250 := by
+-- aftrekbare giften: € 6.000 plus € 1.250 verhoging is € 7.250.» (The income plays no part.) [FI
+-- 2027] prints the same for 2027.
+example : aftrekGiften p2026 35000 { periodiek := 6000, periodiekCultureel := 6000 } = 7250 ∧
+    aftrekGiften p2027 35000 { periodiek := 6000, periodiekCultureel := 6000 } = 7250 := by
   decide +kernel
 
 /-- [Cultuur]: income 40.000, periodiek 4.000 and andere giften 2.400, all cultural. «€ 6.000 plus
@@ -69,8 +73,9 @@ example : aftrekGiften p2026 35000 { andere := 425, andereCultureel := 300 } = 1
 example : aftrekGiften p2026 35000 { andere := 4000, andereCultureel := 500 } = 3625 := by
   decide +kernel
 
--- [Giften], [FI 2026]: a periodieke cultural gift of 500 counts for 625.
-example : aftrekGiften p2026 35000 { periodiek := 500, periodiekCultureel := 500 } = 625 := by
+-- [Giften], [FI 2026], [FI 2027]: a periodieke cultural gift of 500 counts for 625.
+example : aftrekGiften p2026 35000 { periodiek := 500, periodiekCultureel := 500 } = 625 ∧
+    aftrekGiften p2027 35000 { periodiek := 500, periodiekCultureel := 500 } = 625 := by
   decide +kernel
 
 -- [Periodiek]: income 27.000, gifts 450: threshold 270, deduction 180.
@@ -100,9 +105,13 @@ example : giftenInNatura true (2000 + 240000) (2000 + 200000) = 202000 := by dec
 example : giftenInNatura false 10001 0 = 0 ∧ giftenInNatura false 10000 0 = 10000 ∧
     giftenInNatura true 20000 0 = 20000 := by decide +kernel
 
--- Own example: gifts under an obligation from before 4 October 2022 do not use up the maximum.
-example : aftrekPeriodiekeGiften p2026
-    { periodiek := 2000000, periodiekOudeVerplichting := 300000 } = 1800000 := by decide +kernel
+-- Own example: gifts under an obligation from before 4 October 2022 do not use up the maximum in
+-- 2026. In 2027 they fall under it, also when there are no other gifts.
+example :
+    let g : Giften := { periodiek := 2000000, periodiekOudeVerplichting := 300000 }
+    aftrekPeriodiekeGiften p2026 g = 1800000 ∧ aftrekPeriodiekeGiften p2027 g = 1500000 ∧
+      aftrekPeriodiekeGiften p2027 { periodiekOudeVerplichting := 2000000 } = 1500000 := by
+  decide +kernel
 
 -- Own example: the € 60 applies up to an income of 6.000, also with no or a negative income; then
 -- nothing is deductible, because the maximum is nil.
@@ -181,6 +190,14 @@ example : dieetkosten p2026 [[.tarwevrij], [.koemelkeiwitvrijSojaEiwitvrij]] = 1
     dieetkosten p2026 [[.energieverrijktEiwitverrijkt, .energieverrijktEiwitverrijkt]] = 1050 := by
   decide +kernel
 
+-- [FI 2027]: the same three cases and amounts for 2027.
+example :
+    dieetkosten p2027 [[.koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrij,
+      .koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrijTarwevrij]] = 1500 ∧
+    dieetkosten p2027 [[.tarwevrij], [.koemelkeiwitvrijSojaEiwitvrij]] = 1450 ∧
+    dieetkosten p2027 [[.energieverrijktEiwitverrijkt, .energieverrijktEiwitverrijkt]] = 1050 := by
+  decide +kernel
+
 -- [FI 2025]: the same three cases with the 2025 amounts: 2.000, 2.150 and 650.
 example :
     dieetkosten p2025 [[.koemelkeiwitvrijKippeneiEiwitvrijSojaEiwitvrij,
@@ -194,10 +211,8 @@ example :
 example : naarTijdsgelang 3 (kledingEnBeddengoed p2026 660) = 82.5 ∧
     naarTijdsgelang 3 (kledingEnBeddengoed p2026 661) = 206.25 := by decide +kernel
 
--- Own example, transport: 100 km by car and 12,50 parking, with the statute's € 0,23 and the
--- approved € 0,25.
-example : vervoerskosten p2026 100 12.5 0 = 35.5 ∧
-    vervoerskosten p2026Goedgekeurd 100 12.5 0 = 37.5 ∧
+-- Own example, transport: 100 km by car and 12,50 parking, at € 0,23 in 2025 and € 0,25 in 2026.
+example : vervoerskosten p2025 100 12.5 0 = 35.5 ∧ vervoerskosten p2026 100 12.5 0 = 37.5 ∧
     reiskostenZiekenbezoek 10 35.5 = 0 ∧ reiskostenZiekenbezoek 10.1 35.5 = 35.5 ∧
     vervoerBijLoopbeperking p2026 225 = 700 := by decide +kernel
 
@@ -213,16 +228,31 @@ example : drempelZorgkosten p2026 false 9680 = 166 ∧ drempelZorgkosten p2026 t
     drempelZorgkosten p2026 false 60000 = 1342.149 ∧
     drempelZorgkosten p2025 false 50635 = 835.4775 := by decide +kernel
 
+-- The threshold of 2027 in [FI 2027]: «€ 168» up to 9.831, for partners «€ 336» up to 19.662, and
+-- «€ 862 + 5,75% van het bedrag boven € 52.211». The 862 is 861,4815 rounded up.
+example : drempelZorgkosten p2027 false 9831 = 168 ∧ drempelZorgkosten p2027 true 19662 = 336 ∧
+    drempelZorgkosten p2027 false 52211 = 861.4815 ∧
+    heleEuroOmhoog (drempelZorgkosten p2027 false 52211) = 862 ∧
+    drempelZorgkosten p2027 false 60000 = 861.4815 + pct 5.75 * (60000 - 52211) := by
+  decide +kernel
+
 -- The threshold for gezinshulp jumps at each limit, because the percentage takes the whole income.
 example : drempelGezinshulp p2026 39701 = 0 ∧ drempelGezinshulp p2026 39702 = 397.02 ∧
     drempelGezinshulp p2026 59549 = 595.49 ∧ drempelGezinshulp p2026 59550 = 1191 ∧
     drempelGezinshulp p2026 79387 = 1587.74 ∧ drempelGezinshulp p2026 79388 = 2381.64 := by
   decide +kernel
 
+-- 2027, the limits of [FI 2027]: 40.319, 60.475 and 80.622.
+example : drempelGezinshulp p2027 40319 = 0 ∧ drempelGezinshulp p2027 40320 = 403.2 ∧
+    drempelGezinshulp p2027 60475 = 604.75 ∧ drempelGezinshulp p2027 60476 = 1209.52 ∧
+    drempelGezinshulp p2027 80622 = 1612.44 ∧ drempelGezinshulp p2027 80623 = 2418.69 := by
+  decide +kernel
+
 -- The income limit of the increase, taken from the table of art. 2.10a, is the figure of the
 -- Belastingdienst page "Verhoging specifieke zorgkosten": «Uw gezamenlijke drempelinkomen is niet
--- hoger dan € 41.123» (2026) and «[...] niet hoger dan € 40.502» (2025).
-example : p2026.verhogingsgrens = 41123 ∧ p2025.verhogingsgrens = 40502 := by decide +kernel
+-- hoger dan € 41.123» (2026) and «[...] niet hoger dan € 40.502» (2025). [FI 2027] prints € 41.763.
+example : p2025.verhogingsgrens = 40502 ∧ p2026.verhogingsgrens = 41123 ∧
+    p2027.verhogingsgrens = 41763 := by decide +kernel
 
 -- The increase: 113% when one full-year partner had the AOW age, also if it is the other one; a
 -- part-year partner's age does not count; nothing above 41.123.
@@ -235,17 +265,17 @@ example :
 
 /-! ## Weekenduitgaven voor gehandicapten -/
 
--- Own example: four days and 200 km: 52 + 46 = 98 with the regulation's € 0,23, 102 with the
--- approved € 0,25.
-example : weekenduitgaven p2026 4 200 = 98 ∧ weekenduitgaven p2026Goedgekeurd 4 200 = 102 := by
-  decide +kernel
+-- Own example: four days and 200 km: 52 + 46 = 98 in 2025, 52 + 50 = 102 in 2026 (€ 0,25 per
+-- kilometre) and 56 + 50 = 106 in 2027 (€ 14 per day).
+example : weekenduitgaven p2025 4 200 = 98 ∧ weekenduitgaven p2026 4 200 = 102 ∧
+    weekenduitgaven p2027 4 200 = 106 := by decide +kernel
 
 -- Own example: two halves, each rounded up, can exceed the whole: one day is 13, each partner
--- deducts 7. With kilometres the excess can be almost 2: two days and 87 km are 46,01, each partner
+-- deducts 7. With kilometres the excess can be 1,75: two days and 81 km are 46,25, each partner
 -- deducts 24.
 example : weekenduitgavenHelft (weekenduitgaven p2026 1 0) = 7 ∧
-    weekenduitgaven p2026 2 87 = 46.01 ∧
-    weekenduitgavenHelft (weekenduitgaven p2026 2 87) = 24 := by decide +kernel
+    weekenduitgaven p2026 2 81 = 46.25 ∧
+    weekenduitgavenHelft (weekenduitgaven p2026 2 81) = 24 := by decide +kernel
 
 /-! ## Onderhoudsverplichtingen -/
 
@@ -295,6 +325,24 @@ example :
       = 2107.4 ∧
     verschuldigd jaar2026 (werknemer 29000 0) - verschuldigd jaar2026 (werknemer 29000 5000)
       = 1787.5 := by decide +kernel
+
+/-- [FI 2027] par. 1.5.1, the same example for 2027: «38,02 % van € 5.000 = € 1.901» on 85.000 and
+«35,84% van € 5.000 = € 1.792» on 14.000, before credits. Exact 1.900,5436 for the first: the fixed
+amount of € 18.992 in the third row is 46 cents below the tax at the end of the second. In the whole
+assessment he saves 1.952,24, because an income of 80.000 still has some algemene heffingskorting.
+«42,18% van € 5.000 = € 2.109» holds at 36.000, not at the 30.000 of the page. -/
+example :
+    gecombineerdeInkomensheffing jaar2027 (werknemer 85000 0)
+        - gecombineerdeInkomensheffing jaar2027 (werknemer 85000 5000) = 1900.5436 ∧
+      heleEuroRekenkundig 1900.5436 = 1901 ∧
+      gecombineerdeInkomensheffing jaar2027 (werknemer 14000 0)
+        - gecombineerdeInkomensheffing jaar2027 (werknemer 14000 5000) = 1792 ∧
+      verschuldigd jaar2027 (werknemer 85000 0) - verschuldigd jaar2027 (werknemer 85000 5000)
+        = 1952.2376 ∧
+      verschuldigd jaar2027 (werknemer 36000 0) - verschuldigd jaar2027 (werknemer 36000 5000)
+        = 2109 ∧
+      verschuldigd jaar2027 (werknemer 30000 0) - verschuldigd jaar2027 (werknemer 30000 5000)
+        = 1792 := by decide +kernel
 
 -- [KG]: a remainder of 10.000 and a box 1 income of 30.000 in 2018, 2019 and 2020.
 -- It goes to the first year that can still be corrected: 20.000 is left of the income and nothing

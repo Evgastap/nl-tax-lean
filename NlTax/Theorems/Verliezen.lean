@@ -30,8 +30,8 @@ Claims that turn out to be false
 
 Left out
 * Partners: a loss is personal, and the module has no partner rules.
-* The tax that a 2026 loss saves in 2023, 2024 or 2027: the model has no tables for those years. The
-  example of going back uses 2025.
+* The tax that a 2026 loss saves in 2023 or 2024: the model has no tables for those years. The
+  example of going back uses 2025, and no theorem here uses 2027.
 * What `NlTax.Box1.Verliezen` leaves out, such as death, a former bv and non-residents.
 * The minimum arbeidskorting from the wage tax (art. 8.11 lid 2, second sentence), which can change
   the results for wages up to € 45.592.

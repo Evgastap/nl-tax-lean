@@ -1,14 +1,15 @@
 import NlTax.Box1.Tarief
 
 /-!
-# Annuities in 2026: lijfrente premiums, payments and surrender (afdeling 3.5, 3.7, 3.8 Wet IB 2001)
+# Annuities: lijfrente premiums, payments and surrender (afdeling 3.5, 3.7, 3.8 Wet IB 2001)
 
 A lijfrente is an annuity someone buys for his old age. The premium can be deducted up to a limit,
 the payments are taxed later, and breaking the conditions costs tax and a penalty of 20%, the
 revisierente.
 
 In this file
-1. The figures of the year (`p2026`, `p2025`) and of older years (`ruimte2016` to `ruimte2026`).
+1. The figures of the year (`p2027`, `p2026`, `p2025`) and the jaarruimte of older years
+   (`ruimte2016` to `ruimte2027`).
 2. The jaarruimte: 30% of last year's income above the franchise, minus the pension build-up
    (art. 3.127 lid 1, 3 and 4, 10a.25).
 3. The reserveringsruimte: unused jaarruimte of the ten years before (art. 3.127 lid 2).
@@ -19,6 +20,8 @@ In this file
    Belastingdienst calls the saldomethode (art. 3.107a, 10a.6).
 7. Breaking the conditions, for example by a surrender: the negatieve uitgaven (art. 3.133, 3.137).
 8. The revisierente, and the counter-proof that can lower it (AWR art. 30i).
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 
 Place in the assessment
 * `uitgavenVoorInkomensvoorzieningen` is subtracted in box 1 and the negatieve uitgaven are added
@@ -106,6 +109,17 @@ def ruimte2025 : Ruimteparameters where
   franchise := 18475
   factorPensioenaangroei := 6.27
   nettofactor := 1 - Box1.tarief2025.percentageDerdeSchijf
+
+/-- 2027. The franchise: «In het derde lid wordt ‘€ 19.172’ vervangen door ‘€ 19.892’» (Stcrt. 2026,
+43889, art. I onderdeel P). The maximum income stays € 137.800: art. 10.2b lid 1 does not apply
+«bij het begin van de kalenderjaren 2027 tot en met 2032» (Stb. 2026, 484, art. LVII). -/
+@[artikel "Wet IB 2001" "3.127 lid 1 en 3, 10a.25 lid 1, 5.16 lid 4 (tekst per 2027-01-01)"]
+def ruimte2027 : Ruimteparameters where
+  percentage := pct 30
+  maximumInkomen := 137800
+  franchise := 19892
+  factorPensioenaangroei := 6.27
+  nettofactor := 1 - Box1.tarief2027.percentageDerdeSchijf
 
 /-! The years 2016 to 2024, from the text of art. 3.127 in force in each year. Unused ruimte of an
 old year keeps the figures of that year. The columns are those of `Ruimteparameters`: percentage,
@@ -214,6 +228,23 @@ def p2025 : Parameters where
   grensKleineAfkoop := 5429
   grensArbeidsongeschikt := 50664
 
+/-- The 2027 figures, in force on 1 January 2027 (Stcrt. 2026, 43889, art. I onderdelen P, Q en R).
+
+Art. 3.127 lid 2: «wordt ‘€ 42.753’ vervangen door ‘€ 43.418’». Art. 3.129 lid 2: «‘€ 583.806’»,
+«‘€ 291.915’» and «‘€ 145.967’». Art. 3.133 lid 2 d: «wordt ‘€ 5.513’ vervangen door ‘€ 5.599’»; lid
+9 c: «wordt ‘€ 51.440’ vervangen door ‘€ 52.240’». -/
+@[artikel "Wet IB 2001"
+  "3.127 lid 2, 3.129 lid 2, 3.133 lid 2 d en lid 9 c (tekst per 2027-01-01)"]
+def p2027 : Parameters where
+  ruimte := ruimte2027
+  ruimteVorigJaar := ruimte2026
+  maximumReserveringsruimte := 43418
+  maximumStakingA := 583806
+  maximumStakingB := 291915
+  maximumStakingC := 145967
+  grensKleineAfkoop := 5599
+  grensArbeidsongeschikt := 52240
+
 /-! ## 2. The jaarruimte (art. 3.127 lid 1, 3 and 4, 10a.25) -/
 
 /-- The four kinds of income of the PREVIOUS year that count for the jaarruimte.
@@ -260,8 +291,9 @@ figures then: the stakingswinst comes off.
 
 Art. 3.127 lid 5: an entrepreneur who stops may use the income and pension figures «van het
 kalenderjaar zelf» instead of those of the year before (pass them to `jaarruimte`). «Alsdan wordt
-voor de toepassing van het eerste en tweede lid in het volgende kalenderjaar de premiegrondslag
-verminderd met de daarin begrepen stakingswinst.»
+voor de toepassing van het eerste lid in het volgende kalenderjaar de premiegrondslag verminderd met
+de daarin begrepen stakingswinst.» Until Stb. 2026, 376, art. I onderdeel C, it said «het eerste en
+tweede lid»; the change works back to 1 January 2023 and moves no amount.
 Model choice: the stakingswinst comes off the income, so before the maximum, as the notes to the
 2014 tax form say. Above the maximum the order matters (`stakingswinst_voor_of_na_maximum`). -/
 @[artikel "Wet IB 2001" "3.127 lid 5",
@@ -776,10 +808,15 @@ def revisierente (negatieveUitgaven : Euro) : Euro := pct 20 * negatieveUitgaven
 /-- The yearly percentage of the belastingrente for income tax in a quarter, from 2013.
 
 AWR art. 30hb: «Het percentage van de belastingrente bedraagt een bij algemene maatregel van bestuur
-vast te stellen percentage, [...]». The figures are from the Belastingdienst («Overzicht percentages
-belastingrente»). After 2026 the function keeps 5%. -/
-@[artikel "AWR" "30hb",
-  modelkeuze "percentages uit het overzicht van de Belastingdienst; na 2026 ongewijzigd 5%"]
+vast te stellen percentage, [...]». The figures through 2026 are from the Belastingdienst
+(«Overzicht percentages belastingrente»). That list had no row for 2027 on 25 December 2026, so
+5,5% comes from the decree: «het percentage van de herfinancieringsrente die door de Europese
+Centrale Bank is vastgesteld voor haar meest recente basisherfinancieringstransactie die heeft
+plaatsgevonden vóór 1 november van het aan het betreffende kalenderjaar voorafgaande kalenderjaar,
+vermeerderd met 3 procentpunt», rounded to half points. The rate of the ECB was 2,65% from
+16 September 2026, and 2,65 + 3 = 5,65. After 2027 the function keeps 5,5%. -/
+@[artikel "AWR" "30hb; Besluit belasting- en invorderingsrente 1 lid 1",
+  modelkeuze "t/m 2026 uit het overzicht van de Belastingdienst; na 2027 ongewijzigd 5,5%"]
 def belastingrentepercentage (jaar kwartaal : ℕ) : ℚ :=
   if jaar < 2014 ∨ (jaar = 2014 ∧ kwartaal = 1) then pct 3
   else if jaar = 2020 ∧ kwartaal = 3 then pct 0.01
@@ -787,7 +824,8 @@ def belastingrentepercentage (jaar kwartaal : ℕ) : ℚ :=
   else if jaar = 2023 then pct 6
   else if jaar = 2024 then pct 7.5
   else if jaar = 2025 then pct 6.5
-  else pct 5
+  else if jaar = 2026 then pct 5
+  else pct 5.5
 
 /-- The simple interest over one whole calendar year. -/
 @[artikel "AWR" "30fc lid 2, 30hb"]

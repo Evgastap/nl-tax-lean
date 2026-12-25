@@ -5,16 +5,17 @@ import NlTax.Basic
 
 In this file
 * The tables of Wet IB 2001 art. 2.10 and 2.10a, as printed, kolom III included, with the
-  correction for grondslagverminderende posten of lid 2 and 3. Tables for 2026 and 2025.
+  correction for grondslagverminderende posten of lid 2 and 3. Tables for 2025, 2026 and 2027.
 * The premie voor de volksverzekeringen: Wfsv art. 8, 10 and 11 and Regeling Wfsv art. 2.4 to
   2.7. Premium percentages for 2025, 2026 and 2027.
 * Tax plus premium before credits, the box 1 part of art. 8.1 lid 1 b.
 
 Every amount is exact. The only rounding is the one the law orders: Regeling Wfsv art. 2.6
 rounds the blended premium percentage down to hundredths of a percent. Kolom III holds whole
-euros below the exact tax at each boundary, so the tax drops a little at 38.883 and 78.426 (and
-at 41.123 under art. 2.10a): a sum of brackets is not the statute. Tests that reproduce rounded
-official figures use the practice helpers of `NlTax.Basic`.
+euros below the exact tax at each boundary, so the tax drops a little there: in 2026 at 38.883 and
+78.426 (and at 41.123 under art. 2.10a), in 2027 at 39.337 and 80.819 (and at 41.763). A sum of
+brackets is not the statute. Tests that reproduce rounded official figures use the practice helpers
+of `NlTax.Basic`.
 
 Model choices (each repeated in the docstring where it applies)
 1. A belastbaar inkomen of nil or less gives nil tax under the table.
@@ -28,10 +29,9 @@ Model choices (each repeated in the docstring where it applies)
    AOW age is reached in the same year, the art. 2.6 blend runs over the whole calendar year.
 
 Left out
-* The 2027 tables: adopted, but not in the Staatsblad on 19 December 2026 (the tests carry them).
 * The exceptions to premie-inkomen of Regeling Wfsv art. 2.3 and the Besluit uitbreiding en
   beperking kring verzekerden volksverzekeringen 1999; gemoedsbezwaarden (Wfsv art. 64).
-* A premium percentage that changes during the year (Wfsv art. 11 lid 4): none for 2025 or 2026.
+* A premium percentage that changes during the year (Wfsv art. 11 lid 4): none for 2025 to 2027.
 * Withholding (Wfsv art. 8 lid 2), te conserveren inkomen (art. 2.8, 2.9), non-residents
   (afdeling 7.2; same table), double-tax relief, credits (hoofdstuk 8, another module).
 
@@ -161,6 +161,43 @@ def tarief2025Voor1946 : Tariefparameters where
   percentageTweedeSchijf := pct 37.48
   percentageDerdeSchijf := pct 49.50
   percentageTariefsaanpassing := pct 12.02
+
+/-- The table of art. 2.10 lid 1 and the percentage of lid 2, in force on 1 January 2027: the table
+from Belastingplan 2027 (Stb. 2026, 484, art. I onderdeel A), the percentage of lid 2 from the
+Bijstellingsregeling (Stcrt. 2026, 43889, art. I onderdeel A).
+
+«– | € 39.337 | – | 8,19%»
+«€ 39.337 | € 80.819 | € 3.221 | 38,02%»
+«€ 80.819 | – | € 18.992 | 49,50%»
+Lid 2: «wordt ‘11.94%’ telkens vervangen door ‘11,48%’» -/
+@[artikel "Wet IB 2001" "2.10 lid 1-2 (2027)"]
+def tarief2027 : Tariefparameters where
+  grensEersteSchijf := 39337
+  grensTweedeSchijf := 80819
+  bedragTweedeSchijf := 3221
+  bedragDerdeSchijf := 18992
+  percentageEersteSchijf := pct 8.19
+  percentageTweedeSchijf := pct 38.02
+  percentageDerdeSchijf := pct 49.50
+  percentageTariefsaanpassing := pct 11.48
+
+/-- The table of art. 2.10a lid 1 (born before 1 January 1946) and the percentage of lid 2, in
+force on 1 January 2027 (Stb. 2026, 484, art. I onderdeel B; Stcrt. 2026, 43889, art. I
+onderdeel A).
+
+«– | € 41.763 | – | 8,19%»
+«€ 41.763 | € 80.819 | € 3.420 | 38,02%»
+«€ 80.819 | – | € 18.269 | 49,50%» -/
+@[artikel "Wet IB 2001" "2.10a lid 1-2 (2027)"]
+def tarief2027Voor1946 : Tariefparameters where
+  grensEersteSchijf := 41763
+  grensTweedeSchijf := 80819
+  bedragTweedeSchijf := 3420
+  bedragDerdeSchijf := 18269
+  percentageEersteSchijf := pct 8.19
+  percentageTweedeSchijf := pct 38.02
+  percentageDerdeSchijf := pct 49.50
+  percentageTariefsaanpassing := pct 11.48
 
 /-- The tax on the belastbaar inkomen uit werk en woning `x` under the table, art. 2.10 lid 1
 (or 2.10a lid 1 when `p` is that table).
@@ -334,8 +371,7 @@ def premies2025 : Premieparameters where
   anw := pct 0.10
   wlz := pct 9.65
 
-/-- Premium percentages for 2027. These are law (Stcrt. 2026, 42053); the 2027 tax tables are not
-yet, so there is no `tarief2027`.
+/-- Premium percentages for 2027.
 
 Stcrt. 2026, 42053, art. I, onderdeel A: «1. Het premiepercentage voor de algemene
 ouderdomsverzekering, bedoeld in artikel 11, eerste lid, van de Wet financiering sociale
@@ -375,6 +411,13 @@ def jaar2025 : Jaarparameters where
   tarief := tarief2025
   tariefVoor1946 := tarief2025Voor1946
   premies := premies2025
+
+/-- Box 1 parameters for 2027, all in force on 1 January 2027. -/
+@[modelkeuze "bundel van de box 1-parameters van 2027"]
+def jaar2027 : Jaarparameters where
+  tarief := tarief2027
+  tariefVoor1946 := tarief2027Voor1946
+  premies := premies2027
 
 /-- The table that applies: art. 2.10a for a taxpayer born before 1 January 1946, else art. 2.10.
 

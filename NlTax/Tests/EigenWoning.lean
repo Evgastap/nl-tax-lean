@@ -12,17 +12,18 @@ The functions give exact amounts. Where the published figure is rounded, a pract
 rounding is not law, and the Belastingdienst is not consistent: one page rounds the Hillen deduction
 up, another to the nearest euro.
 
-Official figures that do not follow from the 2026 text as modelled:
-* the 24 months of prepaid interest in [FI 2026] par. 10.4.4, where the statute gives 25;
+Official figures that do not follow from the law as modelled:
+* the «€ 4.950» of [FI 2027] par. 10.3.1 for a home above € 1.370.000. Art. 3.112 lid 1 says
+  € 4.795, as [Forfait] does;
+* the 24 months of prepaid interest in [FI 2026] and [FI 2027] par. 10.4.4, where the statute gives
+  25;
 * how [FI 2026] par. 10.4.2 spreads a closing commission above the maximum;
 * a balance in [Besluit 2025] that lies above the repayment curve
   (`NlTax.Theorems.EigenWoning.decree_2025_balance_305227_fails_repayment_test`);
 * the year by which a mistake must be repaired in [FI 2026] and [FI 2027] par. 10.5.3.
 
-Left out: the rate correction in the 2027 example of [Hillen], because its 2027 figures are not in
-the Staatsblad yet.
-
-Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026)
+Sources (Belastingdienst unless another publisher is named, accessed 19 December 2026; the figures
+for 2027 on 24 December 2026)
 * [FI 2026] Fiscale informatie 2026, hoofdstuk 10 Eigen woning en restschuld vroegere eigen woning
   and hoofdstuk 12 Eigen woning met overwaarde verkocht: de bijleenregeling. [FI 2025] and [FI
   2027]: hoofdstuk 10 of those editions.
@@ -46,11 +47,6 @@ namespace NlTax.EigenWoning.Tests
 
 open NlTax NlTax.EigenWoning
 
-/-- The 2026 figures with the Hillen percentage of 2027 (67,067%), for official 2027 examples of the
-Hillen deduction. No other figure enters those examples. -/
-@[modelkeuze "cijfers 2026 met het Hillenpercentage van 2027, voor officiële voorbeelden over 2027"]
-def p2027Hillen : Parameters := { p2026 with hillenPct := hillenpercentage 1 }
-
 /-- A debt against its curve on one 31 December, without any excuse. -/
 @[modelkeuze "invoer: schuld en curve op 31 december, zonder verontschuldiging"]
 def stand (schuld maximaleSchuld : Euro) : Eindejaarstoets :=
@@ -58,8 +54,9 @@ def stand (schuld maximaleSchuld : Euro) : Eindejaarstoets :=
 
 /-! ## Eigenwoningforfait (art. 3.112 and 3.115) -/
 
-/-- [Forfait], 2026: «€ 280.000 x 0,0035 = € 980.» Exact. -/
-example : eigenwoningforfait p2026 280000 = 980 := by decide +kernel
+/-- [Forfait], 2026 and 2027: «€ 280.000 x 0,0035 = € 980.» Exact. -/
+example : eigenwoningforfait p2026 280000 = 980 ∧ eigenwoningforfait p2027 280000 = 980 := by
+  decide +kernel
 
 /-- [Deel van het jaar]: WOZ value 276.000, registered from 15 September, so 107 of 365 days. «Het
 eigenwoningforfait voor het hele jaar is: € 966» and «U vult in op uw aangifte: € 283 (€ 966 : 365 x
@@ -110,10 +107,19 @@ example : forfaitUitzending p2026 1350000 = 7425 ∧
 example : eigenwoningforfait p2025 1330000 = 4655 ∧ forfaitUitzending p2025 1330000 = 7315 := by
   decide +kernel
 
+/-- 2027: no jump at 1.370.000 either, with the «€ 4.795 + 2,35% van de waarde van de woning boven
+€ 1.370.000» of [Forfait] and, during temporary absence, the «€ 7.535» of [FI 2027] par. 10.2.6. The
+«€ 4.950» of [FI 2027] par. 10.3.1 would make a jump of 155. -/
+example : eigenwoningforfait p2027 1370000 = 4795 ∧
+    eigenwoningforfait p2027 1370001 = 4795.0235 ∧ forfaitUitzending p2027 1370000 = 7535 := by
+  decide +kernel
+
 /-! ## Letting the home or a room (art. 3.113, 3.114): derived -/
 
 example : tijdelijkeVerhuur p2026 1000 = 700 := by decide +kernel
 example : kamerverhuurvrijstelling p2026 6633 ∧ ¬ kamerverhuurvrijstelling p2026 6633.01 := by
+  decide +kernel
+example : kamerverhuurvrijstelling p2027 6927 ∧ ¬ kamerverhuurvrijstelling p2027 6927.01 := by
   decide +kernel
 
 /-! ## The Hillen deduction (art. 3.123a) -/
@@ -140,7 +146,7 @@ example : aftrekGeenOfGeringeEigenwoningschuld p2025 1500 1200 = 230 := by decid
 
 /-- The phase-out of art. 10.6bis: 71,867% in 2026, 67,067% in 2027 (also printed in [Hillen] and
 [FI 2027]), 4,667% in 2040, nothing from 2041. The years 2028, 2031 and 2035 are derived. -/
-example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = pct 67.067 ∧
+example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = p2027.hillenPct ∧
     hillenpercentage 2 = pct 62.267 ∧ hillenpercentage 5 = pct 47.867 ∧
     hillenpercentage 9 = pct 28.667 ∧ hillenpercentage 14 = pct 4.667 ∧ hillenpercentage 15 = 0 :=
     by decide +kernel
@@ -148,16 +154,16 @@ example : hillenpercentage 0 = p2026.hillenPct ∧ hillenpercentage 1 = pct 67.0
 /-- [Hillen], 2027: forfait 1.200, costs 1.000. «Uw aftrek voor geen of een kleine eigenwoningschuld
 is € 135 (= € 200 x 67,067%). Dat betekent dat we het verschil van € 65 bij uw 'inkomen uit werk en
 woning' optellen.» Exact 134,134, so this page rounds up. -/
-example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1200 1000 = 134.134 ∧
-    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1200 1000) = 135 := by
+example : aftrekGeenOfGeringeEigenwoningschuld p2027 1200 1000 = 134.134 ∧
+    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027 1200 1000) = 135 := by
   decide +kernel
 
 /-- [FI 2027] par. 10.4.5: forfait 1.500, costs 1.200. «U krijgt dan een aftrek vanwege geen of een
 kleine eigenwoningschuld van € 300 x 67,067% = € 201.» Exact 201,201. This page rounds to the
 nearest euro; rounding up would give 202. -/
-example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200 = 201.201 ∧
-    heleEuroRekenkundig (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200) = 201 ∧
-    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200) = 202 := by
+example : aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200 = 201.201 ∧
+    heleEuroRekenkundig (aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200) = 201 ∧
+    heleEuroOmhoog (aftrekGeenOfGeringeEigenwoningschuld p2027 1500 1200) = 202 := by
   decide +kernel
 
 /-- [Hillen], 2027, the own-home part of the example with a wage of 80.000, forfait 4.000 and costs
@@ -165,7 +171,7 @@ example : aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 1500 1200 = 201.201 �
 en woning' optellen.» and «€ 80.000 + € 164 = € 80.164». Exact 335,335. The rate cap counts the
 gross costs of 3.500 (art. 2.10 lid 3 d). -/
 example :
-    let aftrek := aftrekGeenOfGeringeEigenwoningschuld p2027Hillen 4000 3500
+    let aftrek := aftrekGeenOfGeringeEigenwoningschuld p2027 4000 3500
     aftrek = 335.335 ∧ heleEuroOmhoog aftrek = 336 ∧
       80000 + (belastbareInkomsten 4000 3500 - (heleEuroOmhoog aftrek : ℚ)) = 80164 ∧
       aftrekbareKostenVoorTariefsaanpassing 3500 = 3500 := by
@@ -213,7 +219,7 @@ example : aftrekGeenOfGeringeEigenwoningschuldPartner p2026 1500 1200 180 120 = 
 /-- [FI 2026] par. 10.4.4 (art. 3.120 lid 3 a and lid 4): 24.000 of interest paid in August 2026 for
 15 August 2026 to 14 August 2028. «U betaalde over 24 maanden, waarvan 5 maanden in 2026. U mag in
 2025 5/24 x € 24.000 = € 5.000 aftrekken.» («2025» is a misprint for 2026.) «In 2027 is dit € 9.500
-en in 2028 € 9.500.» Exact with 24 months.
+en in 2028 € 9.500.» Exact with 24 months. [FI 2027] has the same amounts one year later.
 
 The statute counts part months as whole ones, and the period touches 25 calendar months. With 25 the
 amounts are 4.800 and 9.600. -/

@@ -1,25 +1,28 @@
 import NlTax.Toeslagen.Awir
 
 /-!
-# Zorgtoeslag 2026 (Wet op de zorgtoeslag, Wzt)
+# Zorgtoeslag (Wet op de zorgtoeslag, Wzt)
 
 The zorgtoeslag pays part of the premium for basic health insurance. The law compares two amounts:
 the standaardpremie, a fixed average premium, and the normpremie, the part of it that someone with
 this income is held to pay himself. The zorgtoeslag is the difference.
 
 In this file
-* The figures of 2026 (`p2026`).
+* The figures of 2026 and 2027 (`p2026`, `p2027`).
 * The normpremie and the yearly amount for one situation (art. 2): `zorgtoeslagJaarbedrag`.
 * The award for a household, month by month: `zorgtoeslag`. Partners have one zorgtoeslag together.
-* Results: the maximum, 13,73 cents less per euro of income, the incomes at which it ends, and that
-  partners never get more than two singles.
+* Results for 2026: the maximum, 13,73 cents less per euro of income, the incomes at which it ends,
+  and that partners never get more than two singles. Results for 2027 are in the last section.
+
+Quotes and amounts in the docstrings are those of 2026, unless another year is named.
 
 Left out
 * People insured abroad (art. 4a, woonlandfactor), detainees (Zvw art. 24), and advances.
 * Who is insured and who has a partner in which month: the caller says so.
 
 Open legal questions, answered in `NlTax.Toeslagen.Awir`
-* The drempelinkomen of € 29.736 against € 29.735,424 in the law (`Awir.drempelinkomen2026`).
+* The drempelinkomen of € 29.736 against € 29.735,424 in the law (`Awir.drempelinkomen2026`), and
+  in 2027 € 30.910 against € 30.909,60 (`Awir.drempelinkomen2027`).
 * With a partner all year only the joint wealth limit applies (`Awir.binnenVermogensgrens`).
 * A twelfth per month, and the € 24 test after rounding (`Awir.jaarbedrag`, `Awir.tegemoetkoming`).
 -/
@@ -72,6 +75,23 @@ def p2026 : Parameters where
   percentageBovenDrempel := pct 13.730
   vermogensgrens := 146011
   vermogensgrensPartners := 184633
+
+/-- The 2027 figures.
+
+Regeling standaardpremie 2027 (Stcrt. 2026, 41699), art. 1: «De standaardpremie, bedoeld in de Wet
+op de zorgtoeslag, bedraagt voor het berekeningsjaar 2027 € 2.286,–.» The percentages: 1,930% and
+4,307%, and 13,760% above the drempelinkomen (Stb. 2025, 412, the row for 2027). The wealth limits
+fell by € 29.908 before they were indexed (Stb. 2026, 326, art. IV): «‘€ 119.122’» and «‘€ 158.748’»
+(Stcrt. 2026, 40523, art. I). -/
+@[artikel "Wet op de zorgtoeslag" "2 lid 3, 3 lid 1, 4 (2027); Besluit percentages 1"]
+def p2027 : Parameters where
+  standaardpremie := 2286
+  drempelinkomen := drempelinkomen2027
+  percentageAlleenstaande := pct 1.930
+  percentagePartners := pct 4.307
+  percentageBovenDrempel := pct 13.760
+  vermogensgrens := 119122
+  vermogensgrensPartners := 158748
 
 /-! ## The amount for one situation (art. 2) -/
 
@@ -189,14 +209,16 @@ lemma jaarbedrag_partners (x : Euro) :
   norm_num [pct]
   ring_nf
 
-/-- The yearly amount never rises with income. -/
-lemma jaarbedrag_antitoon (metPartner : Bool) :
-    Antitone (zorgtoeslagJaarbedrag p2026 metPartner true) := by
+/-- The yearly amount never rises with income, in any year in which the percentage above the
+drempelinkomen is not negative. -/
+lemma jaarbedrag_antitoon (p : Parameters) (hr : 0 ≤ p.percentageBovenDrempel)
+    (metPartner : Bool) : Antitone (zorgtoeslagJaarbedrag p metPartner true) := by
   intro x y hxy
-  have hr : (0 : ℚ) ≤ pct 13.730 := by norm_num [pct]
-  cases metPartner
-  · simpa only [jaarbedrag_alleenstaande] using afbouw_antitoon hr hxy
-  · simpa only [jaarbedrag_partners] using afbouw_antitoon hr hxy
+  have h : voorZoverMeerDan x p.drempelinkomen ≤ voorZoverMeerDan y p.drempelinkomen :=
+    max_le_max le_rfl (by linarith)
+  have := mul_le_mul_of_nonneg_left h hr
+  cases metPartner <;> simp only [zorgtoeslagJaarbedrag, normpremie] <;>
+    exact max_le_max le_rfl (by simp; linarith)
 
 /-! ## Results -/
 
@@ -232,22 +254,24 @@ theorem afbouw {x : Euro} (hx : 29736 ≤ x) :
 theorem daalt_met_inkomen {x y : Euro} (hxy : x ≤ y) :
     zorgtoeslagAlleenstaande p2026 y ≤ zorgtoeslagAlleenstaande p2026 x ∧
       zorgtoeslagPartners p2026 y ≤ zorgtoeslagPartners p2026 x :=
-  ⟨tegemoetkoming_monotoon (jaarbedrag_antitoon false hxy),
-    tegemoetkoming_monotoon (jaarbedrag_antitoon true hxy)⟩
+  ⟨tegemoetkoming_monotoon (jaarbedrag_antitoon p2026 (by decide +kernel) false hxy),
+    tegemoetkoming_monotoon (jaarbedrag_antitoon p2026 (by decide +kernel) true hxy)⟩
 
 /-- A single person gets zorgtoeslag (at least € 24) up to an income of € 40.857, and nothing from
 € 40.858. This is the official end income. -/
 theorem eindinkomen_alleenstaande {x : Euro} :
     (x ≤ 40857 → 24 ≤ zorgtoeslagAlleenstaande p2026 x) ∧
       (40858 ≤ x → zorgtoeslagAlleenstaande p2026 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon false) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) false) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- Partners get zorgtoeslag (at least € 24) up to a joint income of € 51.142, and nothing from
 € 51.143. This is the official end income. -/
 theorem eindinkomen_partners {x : Euro} :
     (x ≤ 51142 → 24 ≤ zorgtoeslagPartners p2026 x) ∧
       (51143 ≤ x → zorgtoeslagPartners p2026 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon true) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) true) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- Two people with incomes of nil or more never get more zorgtoeslag as partners than as two
 singles. This is about the yearly amounts before rounding (art. 2 lid 1 to 3). With a negative
@@ -258,5 +282,61 @@ theorem partners_niet_meer_dan_twee_alleenstaanden {a b : Euro} (ha : 0 ≤ a) (
   rw [jaarbedrag_partners, jaarbedrag_alleenstaande, jaarbedrag_alleenstaande]
   simp only [pct, max_def]
   split_ifs <;> linarith
+
+/-! ## Helpers: the 2027 formula with its figures filled in -/
+
+/-- The yearly amount without a partner in 2027. -/
+lemma jaarbedrag_alleenstaande_2027 (x : Euro) :
+    zorgtoeslagJaarbedrag p2027 false true x
+      = max 0 (1689.437 - pct 13.760 * max 0 (x - 30910)) := by
+  simp only [zorgtoeslagJaarbedrag, normpremie, voorZoverMeerDan, p2027, drempelinkomen2027]
+  norm_num [pct]
+  ring_nf
+
+/-- The yearly amount with an insured partner in 2027. -/
+lemma jaarbedrag_partners_2027 (x : Euro) :
+    zorgtoeslagJaarbedrag p2027 true true x
+      = max 0 (3240.7063 - pct 13.760 * max 0 (x - 30910)) := by
+  simp only [zorgtoeslagJaarbedrag, normpremie, voorZoverMeerDan, p2027, drempelinkomen2027]
+  norm_num [pct]
+  ring_nf
+
+/-! ## Results for 2027 -/
+
+/-- In 2027 a single person with an income up to € 30.910 gets the maximum: € 1.689,437 a year,
+awarded as € 1.689 (art. 2 lid 1 to 3). -/
+theorem maximum_alleenstaande_2027 {x : Euro} (hx : x ≤ 30910) :
+    zorgtoeslagJaarbedrag p2027 false true x = 1689.437 ∧
+      zorgtoeslagAlleenstaande p2027 x = 1689 := by
+  have h : zorgtoeslagJaarbedrag p2027 false true x = 1689.437 := by
+    rw [jaarbedrag_alleenstaande_2027, max_eq_left (by linarith : x - 30910 ≤ 0)]
+    norm_num
+  exact ⟨h, by rw [zorgtoeslagAlleenstaande, h]; decide +kernel⟩
+
+/-- In 2027 partners with a joint income up to € 30.910 get the maximum: € 3.240,7063 a year
+together, awarded as € 3.241 (art. 2 lid 1 to 3). -/
+theorem maximum_partners_2027 {x : Euro} (hx : x ≤ 30910) :
+    zorgtoeslagJaarbedrag p2027 true true x = 3240.7063 ∧
+      zorgtoeslagPartners p2027 x = 3241 := by
+  have h : zorgtoeslagJaarbedrag p2027 true true x = 3240.7063 := by
+    rw [jaarbedrag_partners_2027, max_eq_left (by linarith : x - 30910 ≤ 0)]
+    norm_num
+  exact ⟨h, by rw [zorgtoeslagPartners, h]; decide +kernel⟩
+
+/-- In 2027 a single person gets zorgtoeslag (at least € 24) up to an income of € 43.017, and
+nothing from € 43.018. This is the official end income. -/
+theorem eindinkomen_alleenstaande_2027 {x : Euro} :
+    (x ≤ 43017 → 24 ≤ zorgtoeslagAlleenstaande p2027 x) ∧
+      (43018 ≤ x → zorgtoeslagAlleenstaande p2027 x = 0) :=
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) false) (by decide +kernel)
+    (by decide +kernel) x
+
+/-- In 2027 partners get zorgtoeslag (at least € 24) up to a joint income of € 54.290, and nothing
+from € 54.291. This is the official end income. -/
+theorem eindinkomen_partners_2027 {x : Euro} :
+    (x ≤ 54290 → 24 ≤ zorgtoeslagPartners p2027 x) ∧
+      (54291 ≤ x → zorgtoeslagPartners p2027 x = 0) :=
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) true) (by decide +kernel)
+    (by decide +kernel) x
 
 end NlTax.Toeslagen.Zorgtoeslag

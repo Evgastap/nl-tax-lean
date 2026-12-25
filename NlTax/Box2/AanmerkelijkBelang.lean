@@ -1,17 +1,18 @@
 import NlTax.Basic
 
 /-!
-# Box 2 in 2026: income from a substantial interest (hoofdstuk 4 and art. 2.12 Wet IB 2001)
+# Box 2: income from a substantial interest (hoofdstuk 4 and art. 2.12 Wet IB 2001)
 
 Someone who holds at least 5% of a company has an aanmerkelijk belang in it. The dividend and the
-gain on those shares are taxed in box 2: 24,5% up to € 68.843 and 31% above it.
+gain on those shares are taxed in box 2: in 2026 24,5% up to € 68.843 and 31% above it, in 2027
+23,5% and 29%.
 
 In this file
-* the figures of 2025 and 2026 and the tax table (art. 2.12), and how partners split the income
+* the figures of 2025 to 2027 and the tax table (art. 2.12), and how partners split the income
   (art. 2.17);
 * who has an aanmerkelijk belang (art. 4.6 to 4.11);
 * dividends and other benefits minus costs (art. 4.12, 4.15), repaid capital (art. 4.13, 4.33) and
-  borrowing more than € 500.000 from the own company (art. 4.14a, 4.14b);
+  borrowing more than € 500.000 (2027: € 420.000) from the own company (art. 4.14a, 4.14b);
 * the gain on a sale, a gift, a death or a liquidation (art. 4.17a to 4.24, 4.34, 4.39a, 4.39c);
 * the belastbaar inkomen, losses over the years, and the belastingkorting for a loss that is left
   when the aanmerkelijk belang has ended (art. 4.1, 4.47 to 4.53).
@@ -41,7 +42,8 @@ Open questions (the definition named explains the choice)
   (`termijnVoorwaarts`).
 * Which year's percentage the belastingkorting uses (`belastingkortingVerlies`).
 
-No rule rounds box 2 income or tax, so every amount is exact.
+No rule rounds box 2 income or tax, so every amount is exact. Quotes and amounts in the docstrings
+are those of 2026, unless another year is named.
 -/
 
 namespace NlTax.Box2
@@ -56,11 +58,12 @@ structure Parameters where
   grensEersteSchijf : Euro
   /-- Kolom III of the second row, as printed (2026: 16.866). -/
   bedragTweedeSchijf : Euro
-  /-- Kolom IV of the first row (24,5%). Art. 4.53 lid 2 also uses it. -/
+  /-- Kolom IV of the first row (2026: 24,5%). Art. 4.53 lid 2 also uses it. -/
   percentageEersteSchijf : ℚ
-  /-- Kolom IV of the second row (31%). -/
+  /-- Kolom IV of the second row (2026: 31%). -/
   percentageTweedeSchijf : ℚ
-  /-- The € 500.000 of art. 4.14a lid 2 (the base of the maximum) and art. 4.14b lid 1 and 2. -/
+  /-- The amount of art. 4.14a lid 2 (the base of the maximum) and art. 4.14b lid 1 and 2 (2026:
+  500.000). -/
   maximumbedragSchulden : Euro
 
 attribute [artikel "Wet IB 2001" "2.12 kolom I en II"] Parameters.grensEersteSchijf
@@ -93,8 +96,25 @@ def p2025 : Parameters where
   percentageTweedeSchijf := pct 31
   maximumbedragSchulden := 500000
 
-/-- The box 2 tax on a belastbaar inkomen of `x`: 24,5% up to the bracket limit; above it the fixed
-amount of kolom III plus 31% of the rest.
+/-- The 2027 figures, in force on 1 January 2027.
+
+The rates: «het als eerste vermelde percentage vervangen door «23,5%» en het als tweede vermelde
+percentage vervangen door «29%»» (Stb. 2026, 489, art. II onderdeel A). Kolom III: «wordt ‘€ 16.866’
+vervangen door ‘€ 16.178’» (Stcrt. 2026, 43889, art. I onderdeel B). The limit stays € 68.843: art.
+10.1 does not apply to art. 2.12 «bij het begin van de kalenderjaren 2027 tot en met 2031» (Stb.
+2026, 484, art. XLVIIIB). Art. 4.14a lid 2: «wordt «€ 500.000» vervangen door «€ 420.000»» (Stb.
+2026, 489, art. II onderdeel B), and € 80.000 less each year until it is € 100.000 in 2031 (art. III
+tot en met VI). On 1 January 2031 the rates go back to 24,5% and 31% (art. VI onderdeel A). -/
+@[artikel "Wet IB 2001" "2.12, 4.14a lid 2 (tekst per 2027-01-01)"]
+def p2027 : Parameters where
+  grensEersteSchijf := 68843
+  bedragTweedeSchijf := 16178
+  percentageEersteSchijf := pct 23.5
+  percentageTweedeSchijf := pct 29
+  maximumbedragSchulden := 420000
+
+/-- The box 2 tax on a belastbaar inkomen of `x`: 24,5% (2027: 23,5%) up to the bracket limit; above
+it the fixed amount of kolom III plus 31% (2027: 29%) of the rest.
 
 Art. 2.12: «De belasting op het belastbare inkomen uit aanmerkelijk belang (afdeling 4.1
 respectievelijk afdeling 7.3) wordt bepaald aan de hand van de volgende tabel.» «Bij een belastbaar
@@ -104,9 +124,10 @@ vermelde percentage te nemen van het gedeelte van het belastbare inkomen uit aan
 het in kolom I vermelde bedrag te boven gaat»
 
 The limit itself belongs to the first row («niet meer dan»). Kolom III is the printed € 16.866, not
-24,5% of € 68.843 (€ 16.866,535), so just above the limit the tax drops by € 0,535. Model choice:
-for `x ≤ 0` the tax is nil. The table is silent, and a negative amount is a loss (art. 4.47), not a
-negative tax. -/
+24,5% of € 68.843 (€ 16.866,535), so just above the limit the tax drops by € 0,535. In 2027 it drops
+by € 0,105: 23,5% of € 68.843 is € 16.178,105, and kolom III says € 16.178. Model choice: for `x ≤
+0` the tax is nil. The table is silent, and a negative amount is a loss (art. 4.47), not a negative
+tax. -/
 @[artikel "Wet IB 2001" "2.12",
   modelkeuze "belastbaar inkomen van nihil of minder geeft nihil belasting; de tabel zwijgt"]
 def belastingAanmerkelijkBelang (p : Parameters) (x : Euro) : Euro :=
@@ -294,8 +315,8 @@ def verkrijgingsprijsNaTeruggaaf (verkrijgingsprijs teruggaaf : Euro) (voorwaard
 
 /-! ## Excessive borrowing from the own company (art. 4.13 lid 1 f, 4.14a, 4.14b) -/
 
-/-- What someone can owe his own company before borrowing is taxed: € 500.000 plus what was already
-taxed as fictief regulier voordeel in earlier years.
+/-- What someone can owe his own company before borrowing is taxed: € 500.000 in 2026 and € 420.000
+in 2027, plus what was already taxed as fictief regulier voordeel in earlier years.
 
 Art. 4.14a lid 2: «Het maximumbedrag, bedoeld in het eerste lid, bedraagt € 500.000, vermeerderd met
 de bedragen die eerder op grond van artikel 4.13, eerste lid, onderdeel f, [...] in de heffing zijn
@@ -304,12 +325,16 @@ betrokken.»
 the sum of the earlier amounts of the taxpayer and the partner together (lid 3), the negative ones
 subtracted. So a negative amount lowers the maximum again, as the memorie van toelichting says: «bij
 een negatief fictief regulier voordeel leidt dit tot een lager maximumbedrag, doch ten minste
-€ 500.000» (Kamerstuk 35 496, nr. 3). -/
+€ 500.000» (Kamerstuk 35 496, nr. 3).
+
+The printed amount falls by € 80.000 a year from 2027 to 2031 (Stb. 2026, 489), without a rule for
+existing loans. So a loan that stays at € 500.000 gives € 80.000 of income in each of those years.
+-/
 @[artikel "Wet IB 2001" "4.14a lid 2 en 3"]
 def maximumbedrag (basis saldo : Euro) : Euro := basis + saldo
 
 /-- The income someone is deemed to have from borrowing too much from his own company: the debt,
-counted as at least € 500.000, minus this year's maximum (`fictiefRegulierVoordeel_eq`). It is
+counted as at least `basis`, minus this year's maximum (`fictiefRegulierVoordeel_eq`). It is
 negative after a repayment, but never by more than was taxed before.
 
 Art. 4.14a lid 1: «Als het bovenmatige deel van schulden, bedoeld in artikel 4.13, eerste lid,
@@ -347,7 +372,7 @@ def schuldenEindeJaar (schulden : Euro) (aanmerkelijkBelangAanEinde : Bool) : Eu
   if aanmerkelijkBelangAanEinde then schulden else 0
 
 /-- The debt of a child, parent or other lineal relative that counts as the taxpayer's own: what the
-relative, who has no aanmerkelijk belang himself, owes above € 500.000.
+relative, who has no aanmerkelijk belang himself, owes above € 500.000 (2027: € 420.000).
 
 Art. 4.14b lid 1: «Schulden die een met de belastingplichtige verbonden persoon [...] heeft bij
 vennootschappen waarin de belastingplichtige een aanmerkelijk belang [...] heeft, maar waarin de
@@ -358,7 +383,7 @@ bedoeld in artikel 4.14a, zesde lid.» Lid 2: «Het bedrag van € 500.000, bedo
 geldt voor de verbonden persoon en zijn partner gezamenlijk.» Lid 4: «[...] wordt het ingevolge het
 eerste lid als schulden in aanmerking te nemen bedrag in gelijke delen bij ieder van hen in
 aanmerking genomen.»
-`basis` is that € 500.000, `schulden` the debt of the relative and his partner together,
+`basis` is that amount, `schulden` the debt of the relative and his partner together,
 `uitgezonderd` their own-home debts under art. 4.14a lid 6, and `aantal` the number of taxpayers it
 is split over, 1 or more. Lid 3 and 5 are for the caller. -/
 @[artikel "Wet IB 2001" "4.14b lid 1, 2 en 4"]
@@ -748,8 +773,8 @@ def verrekenJaren : Verliesstand → List Euro → List Jaarverrekening
   | _, [] => []
   | s, x :: xs => verrekenJaar s x :: verrekenJaren (verrekenJaar s x).stand xs
 
-/-- The belastingkorting: someone whose aanmerkelijk belang has ended can have 24,5% of an unused
-loss taken off his box 1 tax.
+/-- The belastingkorting: someone whose aanmerkelijk belang has ended can have 24,5% (2027: 23,5%)
+of an unused loss taken off his box 1 tax.
 
 Art. 4.53 lid 1: «Indien de belastingplichtige en zijn partner in het kalenderjaar en het daaraan
 voorafgaande kalenderjaar geen aanmerkelijk belang hebben, wordt een nog niet verrekend verlies uit
@@ -844,17 +869,18 @@ theorem vijf_procent_grens (aandelen geplaatst ingekocht : ℚ) (hk : 0 < geplaa
   linarith
 
 /-- What has been taxed for borrowing from the own company depends only on the debt at the end of
-the last year, whatever happened before: it is the debt above the base (€ 500.000), or nil (art.
-4.14a lid 1 and 2, read with the memorie van toelichting; for an earlier total of nil or more). -/
+the last year, whatever happened before: it is the debt above the base (2026: € 500.000), or nil
+(art. 4.14a lid 1 and 2, read with the memorie van toelichting; for an earlier total of nil or
+more). -/
 theorem saldo_na_jaar (basis saldo schulden : Euro) (h : 0 ≤ saldo) :
     saldoFictiefRegulierVoordeel basis saldo schulden = max 0 (schulden - basis) := by
   unfold saldoFictiefRegulierVoordeel fictiefRegulierVoordeel maximumbedrag
   simp only [min_def, max_def]
   split_ifs <;> linarith
 
-/-- The fictief regulier voordeel of a year is the debt, counted as at least the base (€ 500.000),
-minus the maximum. So a repayment gives back at most what was taxed before (art. 4.14a lid 1 and 2;
-for an earlier total of nil or more). -/
+/-- The fictief regulier voordeel of a year is the debt, counted as at least the base (2026: €
+500.000), minus the maximum. So a repayment gives back at most what was taxed before (art. 4.14a lid
+1 and 2; for an earlier total of nil or more). -/
 theorem fictiefRegulierVoordeel_eq (basis saldo schulden : Euro) (h : 0 ≤ saldo) :
     fictiefRegulierVoordeel basis saldo schulden
       = max schulden basis - maximumbedrag basis saldo := by

@@ -22,7 +22,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "index.html"
 
-# Order and wording of the sections. Files not listed here are appended at the end.
+# Order and wording of the sections. Files not listed here are appended at the end, except files that
+# hold only lemmas (such as Loon2027), which get no section.
 SECTIONS = [
     ("Tarief", "Box 1: the rate table and premiums",
      "Art. 2.10 and 2.10a Wet IB 2001 and the Wfsv premiums. The table is modelled exactly as "
@@ -53,6 +54,14 @@ SECTIONS = [
      "Zorgtoeslag, huurtoeslag, kindgebonden budget and kinderopvangtoeslag 2026 on top of the "
      "whole assessment, for three households, and the cliffs where one euro or one euro of "
      "savings loses a whole toeslag."),
+    ("Jaar2027", "What changes in 2027",
+     "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326). Then the "
+     "same employee, 21 or older and under AOW age, with the same wage and rent in both years: "
+     "income tax, toeslagen and what is left to spend. The last theorems show that the "
+     "arbeidskorting never reaches its printed maximum, that the box 1 tax still drops a little "
+     "where a new row of the table starts, and that in box 2 a whole euro more no longer lowers the "
+     "tax. The income tax figures are those of Stb. 2026, 484 and 489 and Stcrt. 2026, 43889. The "
+     "premiums and the toeslagen have regulations of their own, named in the modules."),
     ("Box2", "Box 2: aanmerkelijk belang",
      "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
      "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),
@@ -63,14 +72,15 @@ SECTIONS = [
      "Art. 5.10, 5.13 and 5.24, and the valuation of let homes in the Uitvoeringsbesluit "
      "art. 17a and 17b."),
     ("WerkelijkRendement", "Box 3 under the Wet werkelijk rendement",
-     "Adopted by the Eerste Kamer on 15 December 2026, not yet in the Staatsblad and not in "
-     "force. The start year is set by royal decree; the government intends 2029."),
+     "Published on 21 December 2026 (Stb. 2026, 488) and not in force. A royal decree sets the "
+     "start year, and none was published by 24 December 2026; the government intends 2029."),
     ("WerkelijkRendementExtra", "Werkelijk rendement: partners, letting and smaller rules",
      "The partner split and loss carry-forward, the 90% letting rule of art. 5.15 and the cash "
-     "exemption, under the adopted text."),
-    ("Indexatie", "Do the printed 2026 figures follow from the indexation rules?",
+     "exemption, under the published text."),
+    ("Indexatie", "Do the printed 2026 and 2027 figures follow from the indexation rules?",
      "Hoofdstuk 10 fixes how many amounts are derived and rounded each year. These theorems check "
-     "the printed 2026 figures against those rules, so a typo in a parameter set fails the build."),
+     "printed figures of 2026 and 2027 against those rules, so a typo in one of these figures fails "
+     "the build."),
 ]
 
 THEOREM_RE = re.compile(
@@ -78,21 +88,27 @@ THEOREM_RE = re.compile(
     re.S,
 )
 
+LET_RE = re.compile(r"\blet\b")
+
 
 def statement_end(text: str, i: int) -> int:
-    """Index of the `:=` that starts the proof: the first one outside all brackets.
+    """Index of the `:=` that starts the proof: the first one outside all brackets and not of a `let`.
 
     A record in the statement, such as `{ vermogen := ⟨0, o, 0⟩ }`, contains `:=` too.
     """
-    depth = 0
+    depth, in_let = 0, False
     while i < len(text) - 1:
         c = text[i]
         if c in "([{⟨":
             depth += 1
         elif c in ")]}⟩":
             depth -= 1
+        elif depth == 0 and LET_RE.match(text, i):
+            in_let = True
         elif depth == 0 and text.startswith(":=", i):
-            return i
+            if not in_let:
+                return i
+            in_let = False
         i += 1
     return len(text)
 
@@ -120,7 +136,8 @@ def inline(s: str) -> str:
 
 def split_first_sentence(doc: str) -> tuple[str, str]:
     doc = " ".join(doc.split("\n\n")[0].split()) + "\n\n" + "\n\n".join(doc.split("\n\n")[1:])
-    m = re.match(r"(.+?[.!?])(\s+|$)(.*)", doc.strip(), re.S)
+    # The dot of "art.", "par." or "Stb." does not end a sentence.
+    m = re.match(r"(.+?(?<!\bart)(?<!\bpar)(?<!\bStb)[.!?])(\s+|$)(.*)", doc.strip(), re.S)
     if not m:
         return doc.strip(), ""
     return m.group(1).strip(), m.group(3).strip()
@@ -141,16 +158,6 @@ def paragraphs(text: str) -> str:
     return "\n".join(out)
 
 
-def articles_in(doc: str) -> list[str]:
-    found = re.findall(r"\bart(?:ikel|\.)\s+(\d+[a-z]?\.\d+[a-z]*(?:\s+lid\s+\d+)?)", doc)
-    seen, out = set(), []
-    for a in found:
-        if a not in seen:
-            seen.add(a)
-            out.append(a)
-    return out
-
-
 def parse_theorems(path: pathlib.Path) -> list[dict]:
     text = path.read_text(encoding="utf-8")
     items = []
@@ -162,7 +169,7 @@ def parse_theorems(path: pathlib.Path) -> list[dict]:
         head, rest = split_first_sentence(doc)
         items.append({
             "name": m.group("name"), "line": line, "head": head, "rest": rest,
-            "stmt": stmt, "articles": articles_in(doc),
+            "stmt": stmt,
         })
     return items
 
@@ -221,7 +228,8 @@ def main() -> None:
 
     files = {p.stem: p for p in sorted((ROOT / "NlTax" / "Theorems").glob("*.lean"))}
     order = [s for s in SECTIONS if s[0] in files]
-    order += [(k, k, "") for k in files if k not in {s[0] for s in SECTIONS}]
+    order += [(k, k, "") for k in files if k not in {s[0] for s in SECTIONS}
+              and parse_theorems(files[k])]
     sections_html, toc, n_listed = [], [], 0
     for key, title, intro in order:
         thms = parse_theorems(files[key])
@@ -232,13 +240,11 @@ def main() -> None:
         for t in thms:
             loc = f"NlTax/Theorems/{esc(files[key].name)}, line {t['line']}"
             src = f'<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t["line"]}">{loc}</a>'
-            arts = ", ".join(f"art. {esc(a)}" for a in t["articles"])
-            rests = f"Rests on {arts}. " if arts else ""
             entries.append(f"""
 <article class="thm" id="{esc(t['name'])}">
   <h3>{inline(t['head'])}</h3>
   {paragraphs(t['rest'])}
-  <p class="meta">{rests}{src}</p>
+  <p class="meta">{src}</p>
   <details><summary>Lean statement <code>{esc(t['name'])}</code></summary><pre><code>{esc(t['stmt'])}</code></pre></details>
 </article>""")
         sections_html.append(f"""
@@ -271,7 +277,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nl-tax-lean: Dutch income tax and toeslagen in Lean 4</title>
-<meta name="description" content="Machine-checked theorems about Dutch income tax (boxes 1, 2 and 3) and the toeslagen for 2026, each in plain English next to its Lean 4 statement and the articles of law it rests on.">
+<meta name="description" content="Machine-checked theorems about Dutch income tax (boxes 1, 2 and 3) and the toeslagen for 2026 and 2027, each in plain English next to its Lean 4 statement. Nearly all name the articles of law they rest on.">
 <style>
 :root {{
   color-scheme: light;
@@ -349,11 +355,11 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
 </head>
 <body>
 <header class="wrap">
-  <p class="kicker">nl-tax-lean. Wet inkomstenbelasting 2001, tax year 2026, in Lean 4.</p>
-  <h1>An employee earning €80,000 keeps 44 cents of the next euro.</h1>
+  <p class="kicker">nl-tax-lean. Wet inkomstenbelasting 2001, tax years 2026 and 2027, in Lean 4.</p>
+  <h1>In 2026 an employee earning €80,000 keeps 44 cents of the next euro.</h1>
   <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
   €78,426, so an employee under AOW age with a wage between €78,426 and €132,919 pays 56.01% on each
-  extra euro. This page lists the {n_listed} theorems in <code>NlTax/Theorems</code>. Each is proved
+  extra euro in 2026. This page lists the {n_listed} theorems in <code>NlTax/Theorems</code>. Each is proved
   about a model of the statute, and Lean's kernel checked every proof. Every definition in the model
   cites its article or is marked as a modelling choice.</p>
 </header>
@@ -390,7 +396,8 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
       Where an official figure does not match the statute, the test records the gap, and the cause
       where one was found, instead of forcing a match.</li>
       <li>The theorems below hold for the model. The sentence at the top of each one says what it means for
-      a taxpayer; the text under it gives the exact claim and the articles it rests on.</li>
+      a taxpayer; the text under it gives the exact claim and, for nearly all of them, the articles it
+      rests on. Amounts are those of 2026, unless the theorem or its section names another year.</li>
       <li>Amounts are exact fractions. We found no rule in the law that rounds income, tax, premiums or
       credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
       Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>
@@ -403,7 +410,7 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
   <footer>
     <p>{n_listed} theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
     The README lists where the model departs from the law. This is not tax advice, and the
-    Wet werkelijk rendement box 3 is adopted but not in force.</p>
+    Wet werkelijk rendement box 3 is published but not in force.</p>
   </footer>
 </main>
 <script>

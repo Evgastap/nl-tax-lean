@@ -3,18 +3,21 @@ import NlTax.Toeslagen.Zorgtoeslag
 import NlTax.Toeslagen.KindgebondenBudget
 import NlTax.Toeslagen.Huurtoeslag
 import NlTax.Toeslagen.Kinderopvangtoeslag
+import NlTax.Toeslagen.Partnerbegrip
 
 /-!
-# Income tax and the four toeslagen together, for one household (2026)
+# Income tax and the four toeslagen together, for one household
 
 How much a household has to spend for a year, and what one more euro of wage adds to it, once the
 income tax goes up and the toeslagen go down.
 
 In this file
+* `Jaarregels`: the rules of one year for the income tax and the four toeslagen. Every function
+  below uses `regels2026` unless `regels2027` is given as the last argument.
 * `Werknemershuishouden`: an employee with wage `x`, maybe a partner with a fixed wage, young
-  children, a rent, children in childcare and savings, all the same for the whole of 2026.
+  children, a rent, children in childcare and savings, all the same for the whole year.
 * The income tax and premiums of both partners, from the whole assessment
-  (`NlTax.Inkomstenbelasting.verschuldigd jaar2026`), with the IACK for the partner who earns least
+  (`NlTax.Inkomstenbelasting.verschuldigd`), with the IACK for the partner who earns least
   (Wet IB art. 8.14a).
 * The toetsingsinkomen: the verzamelinkomen of both partners together (Awir art. 7 lid 1 and 8).
 * The four toeslagen for that income, each with its wealth test: the yearly amount before rounding,
@@ -32,9 +35,9 @@ Left out
   art. 2.17 lid 3), not in a ratio of their own choosing.
 * Wet IB art. 8.11 lid 2, second sentence (the arbeidskorting is at least what the wage tax gave).
 * Wet IB art. 8.9: a partner born before 1963 with little or no income can have the algemene
-  heffingskorting paid out, up to € 3.115, from the tax of the other partner. Both partners here
-  are under the AOW age, but a partner born in 1959 to 1962 would have more to spend than
-  `besteedbaar` says.
+  heffingskorting paid out, up to € 3.115 (2027: € 3.164), from the tax of the other partner. Both
+  partners here are under the AOW age, but a partner born before 1963 who is not there yet would
+  have more to spend than `besteedbaar` says.
 
 Open legal questions: none of its own. The modules answer the ones it relies on.
 -/
@@ -43,14 +46,61 @@ namespace NlTax.Toeslagen
 
 open NlTax.Inkomstenbelasting
 
+/-! ## The year -/
+
+/-- The rules of one year: the figures of the income tax and the four toeslagen, and who is a
+toeslagpartner. -/
+@[modelkeuze "bundel van de parameters van de inkomstenbelasting en de vier toeslagen"]
+structure Jaarregels where
+  /-- The income tax, premiums and credits. -/
+  inkomstenbelasting : Inkomstenbelasting.Jaar
+  /-- The zorgtoeslag. -/
+  zorgtoeslag : Zorgtoeslag.Parameters
+  /-- The kindgebonden budget. -/
+  kindgebondenBudget : KindgebondenBudget.Parameters
+  /-- The huurtoeslag, with the wealth limits of the Awir. -/
+  huurtoeslag : Huurtoeslag.Parameters
+  /-- The kinderopvangtoeslag. -/
+  kinderopvangtoeslag : Kinderopvangtoeslag.Parameters
+  /-- Whether two people are toeslagpartners. The household below says so itself (`partner`), so no
+  function of this file reads it. -/
+  toeslagpartners : Partnerbegrip.Samenwoners → Bool
+
+attribute [modelkeuze "parameters inkomstenbelasting van het jaar"] Jaarregels.inkomstenbelasting
+attribute [modelkeuze "parameters zorgtoeslag van het jaar"] Jaarregels.zorgtoeslag
+attribute [modelkeuze "parameters kindgebonden budget van het jaar"] Jaarregels.kindgebondenBudget
+attribute [modelkeuze "parameters huurtoeslag van het jaar"] Jaarregels.huurtoeslag
+attribute [modelkeuze "parameters kinderopvangtoeslag van het jaar"] Jaarregels.kinderopvangtoeslag
+attribute [artikel "Awir" "3"] Jaarregels.toeslagpartners
+
+/-- The rules of 2026, with the box 3 percentages of the statute text. -/
+@[modelkeuze "parameters 2026 van alle modules", reducible]
+def regels2026 : Jaarregels where
+  inkomstenbelasting := jaar2026
+  zorgtoeslag := Zorgtoeslag.p2026
+  kindgebondenBudget := KindgebondenBudget.p2026
+  huurtoeslag := Huurtoeslag.p2026
+  kinderopvangtoeslag := Kinderopvangtoeslag.p2026
+  toeslagpartners := Partnerbegrip.toeslagpartners2026
+
+/-- The rules of 2027, with the box 3 percentages the statute text has on 1 January 2027. -/
+@[modelkeuze "parameters 2027 van alle modules", reducible]
+def regels2027 : Jaarregels where
+  inkomstenbelasting := jaar2027
+  zorgtoeslag := Zorgtoeslag.p2027
+  kindgebondenBudget := KindgebondenBudget.p2027
+  huurtoeslag := Huurtoeslag.p2027
+  kinderopvangtoeslag := Kinderopvangtoeslag.p2027
+  toeslagpartners := Partnerbegrip.toeslagpartners2027
+
 /-! ## The household -/
 
-/-- A household that stays the same all of 2026. The claimant is an employee aged 21 or older and
+/-- A household that stays the same all year. The claimant is an employee aged 21 or older and
 under the AOW age, whose wage is the variable `x` of the functions below; everything else is fixed.
 Wage means belastbaar loon: what is left of the gross wage after the employee's own pension
 contribution.
 Model choices: the partner is under the AOW age too. Both partners are insured for the Zvw and live
-in the home all year. Every child is younger than 12 all year and was born before 2026, so the
+in the home all year. Every child is younger than 12 all year and was born before the year, so the
 kindgebonden budget has no increase for age and the IACK applies. Both parents work all year, so all
 childcare hours count (Besluit kinderopvangtoeslag art. 8a). The children have no income. The
 savings are bank deposits and there are no debts. -/
@@ -118,8 +168,9 @@ def aangiftePartner (h : Werknemershuishouden) (x : Euro) : Aangifte where
 /-- The income tax and premie volksverzekeringen of both partners, after the credits (Wet IB
 art. 2.7, 8.8). Without a partner the second term is the tax on nil, which is nil. -/
 @[artikel "Wet IB 2001" "2.7, 8.8; Wfsv 9"]
-def belasting (h : Werknemershuishouden) (x : Euro) : Euro :=
-  verschuldigd jaar2026 (aangifte h x) + verschuldigd jaar2026 (aangiftePartner h x)
+def belasting (h : Werknemershuishouden) (x : Euro) (r : Jaarregels := regels2026) : Euro :=
+  verschuldigd r.inkomstenbelasting (aangifte h x)
+    + verschuldigd r.inkomstenbelasting (aangiftePartner h x)
 
 /-! ## The income and the household as the Awir sees them -/
 
@@ -130,21 +181,23 @@ AWR art. 21 e: «indien over een kalenderjaar een aanslag [...] inkomstenbelasti
 vastgesteld: het [...] laatst bepaalde verzamelinkomen». Awir art. 7 lid 1: «[...] wordt het
 toetsingsinkomen, bedoeld in artikel 8, van de belanghebbende en dat van zijn partner in
 aanmerking genomen.»
-Model choice: both get an assessment for 2026. Without one, AWR art. 21 e 2° takes the belastbaar
-loon, which for an employee with only a wage is the same amount. -/
+Model choice: both get an assessment for the year. Without one, AWR art. 21 e 2° takes the
+belastbaar loon, which for an employee with only a wage is the same amount. -/
 @[artikel "Awir" "7 lid 1, 8 lid 1; AWR 21 onderdeel e",
-  modelkeuze "er is een aanslag over 2026"]
-def toetsingsinkomen (h : Werknemershuishouden) (x : Euro) : Euro :=
-  verzamelinkomen jaar2026 (aangifte h x)
-    + if h.partner.isSome then verzamelinkomen jaar2026 (aangiftePartner h x) else 0
+  modelkeuze "er is een aanslag over het jaar"]
+def toetsingsinkomen (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  verzamelinkomen r.inkomstenbelasting (aangifte h x)
+    + if h.partner.isSome then verzamelinkomen r.inkomstenbelasting (aangiftePartner h x) else 0
 
 /-- The household in the form the Awir module takes: a partner in every month or in none, the two
 incomes, and all savings as the claimant's wealth. With a partner all year the wealth tests look
 only at the joint sum (Awir art. 7 lid 3), so how the savings are split does not matter. -/
 @[modelkeuze "koppeling van het huishouden aan de invoer van de Awir"]
-def awirHuishouden (h : Werknemershuishouden) (x : Euro) : Awir.Huishouden where
-  toetsingsinkomen := verzamelinkomen jaar2026 (aangifte h x)
-  toetsingsinkomenPartner := verzamelinkomen jaar2026 (aangiftePartner h x)
+def awirHuishouden (h : Werknemershuishouden) (x : Euro) (r : Jaarregels := regels2026) :
+    Awir.Huishouden where
+  toetsingsinkomen := verzamelinkomen r.inkomstenbelasting (aangifte h x)
+  toetsingsinkomenPartner := verzamelinkomen r.inkomstenbelasting (aangiftePartner h x)
   partnerInMaand := fun _ => h.partner.isSome
   rendementsgrondslag := h.spaargeld
 
@@ -158,69 +211,77 @@ def aantalPersonen (h : Werknemershuishouden) : ℕ :=
 
 /-- The zorgtoeslag for the year before rounding, nil with too much wealth (Wzt art. 2 and 3). -/
 @[artikel "Wet op de zorgtoeslag" "2, 3"]
-def zorgtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  if Zorgtoeslag.vermogenstoets Zorgtoeslag.p2026 (awirHuishouden h x) then
-    Zorgtoeslag.zorgtoeslagJaarbedrag Zorgtoeslag.p2026 h.partner.isSome true
-      (toetsingsinkomen h x)
+def zorgtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  if Zorgtoeslag.vermogenstoets r.zorgtoeslag (awirHuishouden h x r) then
+    Zorgtoeslag.zorgtoeslagJaarbedrag r.zorgtoeslag h.partner.isSome true (toetsingsinkomen h x r)
   else 0
 
 /-- The kindgebonden budget for the year before rounding, nil without children or with too much
 wealth (Wkb art. 1 lid 4 and 2). -/
 @[artikel "Wet op het kindgebonden budget" "1 lid 4, 2"]
-def kindgebondenBudgetVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  if KindgebondenBudget.vermogenstoets KindgebondenBudget.p2026 (awirHuishouden h x) then
-    KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 h.partner.isSome
-      h.kinderen 0 0 (toetsingsinkomen h x)
+def kindgebondenBudgetVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  if KindgebondenBudget.vermogenstoets r.kindgebondenBudget (awirHuishouden h x r) then
+    KindgebondenBudget.kindgebondenBudgetJaarbedrag r.kindgebondenBudget h.partner.isSome
+      h.kinderen 0 0 (toetsingsinkomen h x r)
   else 0
 
 /-- The huurtoeslag for the year before rounding: twelve times the amount for one month, nil with
 too much wealth (Awir art. 7 lid 3). The children have no income, so the rekeninkomen is the
 toetsingsinkomen (Wht art. 1 i, Awir art. 7 lid 2 and 6). -/
 @[artikel "Wet op de huurtoeslag" "7 lid 1, 21; Awir 7 lid 3"]
-def huurtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  if Awir.vermogenstoets Huurtoeslag.p2026.awir (awirHuishouden h x) then
-    12 * Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 (aantalPersonen h) false h.huur
-      (toetsingsinkomen h x)
+def huurtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  if Awir.vermogenstoets r.huurtoeslag.awir (awirHuishouden h x r) then
+    12 * Huurtoeslag.huurtoeslagInMaand r.huurtoeslag (aantalPersonen h) false h.huur
+      (toetsingsinkomen h x r)
   else 0
 
 /-- The kinderopvangtoeslag for the year before rounding: the twelve months added up. There is no
 wealth test. -/
 @[artikel "Besluit kinderopvangtoeslag" "2, 3, 8"]
-def kinderopvangtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  Kinderopvangtoeslag.somMaandbedragen Kinderopvangtoeslag.p2026 (awirHuishouden h x)
+def kinderopvangtoeslagVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  Kinderopvangtoeslag.somMaandbedragen r.kinderopvangtoeslag (awirHuishouden h x r)
     { kinderen := h.opvang }
 
 /-- The four toeslagen together, before rounding. -/
 @[modelkeuze "som van de vier toeslagen"]
-def toeslagenVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  zorgtoeslagVoorAfronding h x + kindgebondenBudgetVoorAfronding h x + huurtoeslagVoorAfronding h x
-    + kinderopvangtoeslagVoorAfronding h x
+def toeslagenVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  zorgtoeslagVoorAfronding h x r + kindgebondenBudgetVoorAfronding h x r
+    + huurtoeslagVoorAfronding h x r + kinderopvangtoeslagVoorAfronding h x r
 
 /-- The four toeslagen as awarded: each rounded to whole euros and nil below € 24 (Awir art. 14
 lid 4 and 5). -/
 @[artikel "Awir" "14 lid 4 en 5"]
-def toeslagen (h : Werknemershuishouden) (x : Euro) : Euro :=
-  Awir.tegemoetkoming (zorgtoeslagVoorAfronding h x)
-    + Awir.tegemoetkoming (kindgebondenBudgetVoorAfronding h x)
-    + Awir.tegemoetkoming (huurtoeslagVoorAfronding h x)
-    + Awir.tegemoetkoming (kinderopvangtoeslagVoorAfronding h x)
+def toeslagen (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  Awir.tegemoetkoming (zorgtoeslagVoorAfronding h x r)
+    + Awir.tegemoetkoming (kindgebondenBudgetVoorAfronding h x r)
+    + Awir.tegemoetkoming (huurtoeslagVoorAfronding h x r)
+    + Awir.tegemoetkoming (kinderopvangtoeslagVoorAfronding h x r)
 
 /-! ## What is left -/
 
 /-- What the household has to spend for the year: both wages, minus tax and premiums, plus the
 toeslagen as awarded. -/
 @[modelkeuze "besteedbaar inkomen: lonen min belasting plus toeslagen"]
-def besteedbaar (h : Werknemershuishouden) (x : Euro) : Euro :=
-  x + h.partner.getD 0 - belasting h x + toeslagen h x
+def besteedbaar (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  x + h.partner.getD 0 - belasting h x r + toeslagen h x r
 
 /-- The same with the toeslagen before rounding, for statements about rates. -/
 @[modelkeuze "besteedbaar inkomen met de toeslagen voor afronding"]
-def besteedbaarVoorAfronding (h : Werknemershuishouden) (x : Euro) : Euro :=
-  x + h.partner.getD 0 - belasting h x + toeslagenVoorAfronding h x
+def besteedbaarVoorAfronding (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  x + h.partner.getD 0 - belasting h x r + toeslagenVoorAfronding h x r
 
 /-- What one more euro of the claimant's wage adds to what the household has to spend. -/
 @[modelkeuze "het effect van één euro extra loon"]
-def overVanExtraEuro (h : Werknemershuishouden) (x : Euro) : Euro :=
-  besteedbaar h (x + 1) - besteedbaar h x
+def overVanExtraEuro (h : Werknemershuishouden) (x : Euro)
+    (r : Jaarregels := regels2026) : Euro :=
+  besteedbaar h (x + 1) r - besteedbaar h x r
 
 end NlTax.Toeslagen

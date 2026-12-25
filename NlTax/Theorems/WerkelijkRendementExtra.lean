@@ -3,8 +3,8 @@ import NlTax.Theorems.WerkelijkRendement
 /-!
 # Theorems: partners, letting, small cash and special cases in the future box 3
 
-Not in force: adopted by the Eerste Kamer on 15 December 2026, not found in the Staatsblad, intended
-for 1 January 2029. "The new box 3" below means this law, with its adopted figures (`pAangenomen`):
+Not in force: published on 21 December 2026 (Stb. 2026, 488) without a start date, and intended for
+1 January 2029. "The new box 3" below means this law, with its adopted figures (`pAangenomen`):
 heffingsvrij resultaat € 1.800 per person, loss threshold € 500, and 35,5% up to € 60.000 of taxable
 income and 38,5% above.
 
@@ -457,12 +457,12 @@ theorem contantGeld_geen_klif (v : ContantGeldBedragen) (partner : Bool) (x y : 
     exact max_le_max le_rfl (by linarith)
 
 /-- Under the new box 3 full-year partners get exactly twice the cash exemption of one person.
-Exact claim: 661 and 2 · 661 in the bill, and 672 and 2 · 672 with the 2026 amounts that stand in
+Exact claim: 661 and 2 · 661 as printed, and 672 and 2 · 672 with the 2026 amounts that stand in
 for those of the start year (art. 5.56 onderdeel d, art. VI lid 2 a; Wet IB 2001 art. 5.10 d on 1
 January 2026). -/
 theorem contantGeld_drempels :
-    contantGeldDrempel contantGeldBedragenWetsvoorstel false = 661 ∧
-      contantGeldDrempel contantGeldBedragenWetsvoorstel true = 2 * 661 ∧
+    contantGeldDrempel contantGeldBedragenStaatsblad false = 661 ∧
+      contantGeldDrempel contantGeldBedragenStaatsblad true = 2 * 661 ∧
       contantGeldDrempel contantGeldBedragenArtVI2026 false = 672 ∧
       contantGeldDrempel contantGeldBedragenArtVI2026 true = 2 * 672 := by
   decide +kernel

@@ -7,7 +7,7 @@ When the income of box 1 is negative in a year, that amount is a loss. It is set
 box 1 income of the three years before and the nine years after.
 
 In this file
-1. The two terms, three and nine years (`p2026`, `p2025`).
+1. The two terms, three and nine years (`p2027`, `p2026`, `p2025`).
 2. The loss of a year, and the part of it that comes from a business (art. 3.148).
 3. Which years a loss can reach (`binnenTermijn`) and who goes first (`verrekendPerJaar`)
    (art. 3.150 lid 1 and 5).
@@ -65,6 +65,12 @@ def p2026 : Parameters where
 /-- The terms in force on 1 January 2025: the same text as in 2026. -/
 @[artikel "Wet IB 2001" "3.150 lid 1 (tekst per 2025-01-01)"]
 def p2025 : Parameters where
+  jarenTerug := 3
+  jarenVooruit := 9
+
+/-- The terms in force on 1 January 2027: the same text as in 2026. -/
+@[artikel "Wet IB 2001" "3.150 lid 1 (tekst per 2027-01-01)"]
+def p2027 : Parameters where
   jarenTerug := 3
   jarenVooruit := 9
 
