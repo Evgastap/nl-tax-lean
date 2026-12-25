@@ -29,8 +29,9 @@ Who this is about
   326) and stays for the income tax, so the 2027 amounts here are not theirs. Two unmarried adults
   without children, and without a notarial contract, a pension or a home of their own together, who
   were not partners the year before, are partners for neither, in both years.
-* The households are made up. Everything lasts the whole year, wages are the only income, there are
-  no savings, and all children are under 12. There is no paid childcare except in the last part.
+* The households are made up. Everything lasts the whole year, wages are the only income, there is
+  no own home, there are no savings, and all children are under 12. There is no paid childcare
+  except in the last part.
 
 Numbers that come back in the statements
 * 28843464/217, about € 132.919,19: the arbeidskorting of the one earner reaches nil.
@@ -369,8 +370,8 @@ not matter, because the toeslagen are the same either way: all of it is income t
 
 Two earners use the first tax bracket and both credits twice (Wet IB art. 2.10, 8.10, 8.11). With
 children the elder of the two also has the IACK (art. 8.14a lid 3); with one wage nobody has it.
-Whole year, no savings, no paid childcare. For 2027 the couple must be toeslagpartners in that
-year. -/
+Whole year, no own home, no savings, no paid childcare. For 2027 the couple must be toeslagpartners
+in that year. -/
 theorem twee_verdieners_houden_meer_over (R : Euro) :
     (besteedbaar (paar 0 R 25000) 25000 - besteedbaar (paar 0 R 50000) 0 = 9290.19252 ∧
       besteedbaar (paar 2 R 25000) 25000 - besteedbaar (paar 2 R 50000) 0 = 10074.66937) ∧
@@ -383,12 +384,14 @@ theorem twee_verdieners_houden_meer_over (R : Euro) :
     (verschil_door_belasting 0 R h).2, (verschil_door_belasting 2 R h).2]
   decide +kernel
 
-/-- Two equal wages never leave a couple with less than one wage of the same sum, and never with
-more than € 17.394,33 extra a year, or € 20.426,33 with children under 12 (2026).
+/-- Without an own home, two equal wages never leave a couple with less than one wage of the same
+sum, and never with more than € 17.394,33 extra a year, or € 20.426,33 with children under 12
+(2026).
 
-For every joint wage `W` from nil up, every rent, no savings and no paid childcare. With equal wages
-the elder of the two has the IACK, with one wage nobody (Wet IB art. 2.10, 8.10, 8.11, 8.14a).
-`gelijke_lonen_grootste_verschil` shows that both limits are reached. -/
+For every joint wage `W` from nil up, every rent, no savings and no paid childcare. Partners may
+divide the income or deduction from an own home between them (art. 2.17), and then both limits can
+fail. With equal wages the elder of the two has the IACK, with one wage nobody (Wet IB art. 2.10,
+8.10, 8.11, 8.14a). `gelijke_lonen_grootste_verschil` shows that both limits are reached. -/
 theorem gelijke_lonen_nooit_minder_over (n : ℕ) (R : Euro) {W : Euro} (hW : 0 ≤ W) :
     0 ≤ besteedbaar (paar n R (W / 2)) (W / 2) - besteedbaar (paar n R W) 0 ∧
       besteedbaar (paar n R (W / 2)) (W / 2) - besteedbaar (paar n R W) 0
@@ -591,12 +594,12 @@ theorem extra_werkdag_met_opvang :
       overNaOpvang 5 - overNaOpvang 4 = 271.3928808 := by
   decide +kernel
 
-/-- Working five days instead of four and a half costs the couple of `extra_werkdag_met_opvang`
-€ 1.272 a year (2026). This assumes that the nursery bills half a day as 5,5 hours. If it bills
-whole days only, this amount does not hold. Five days of 11 hours are 238⅓ hours of care a month,
-and only 230 count for the kinderopvangtoeslag (Besluit kinderopvangtoeslag art. 8a lid 1). If all
-hours counted, the last half day would leave € 714. In a nursery that charges fewer hours a day the
-limit may not be reached. -/
+/-- Working five days instead of four and a half costs the couple of `extra_werkdag_met_opvang` €
+1.272 a year (2026), if the nursery bills half a day as 5,5 hours. If it bills whole days only, this
+amount does not hold. Five days of 11 hours are 238⅓ hours of care a month, and only 230 count for
+the kinderopvangtoeslag (Besluit kinderopvangtoeslag art. 8a lid 1). If all hours counted, the last
+half day would leave € 714. In a nursery that charges fewer hours a day the limit may not be
+reached. -/
 theorem laatste_halve_dag_kost_geld :
     opvangurenPerMaand 5 = 230 + 25 / 3 ∧
       overNaOpvang 5 - overNaOpvang 4.5 = -1271.8711192 ∧

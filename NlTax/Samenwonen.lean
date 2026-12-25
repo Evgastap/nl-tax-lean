@@ -49,7 +49,9 @@ Left out
   before 1963, up to € 3.115 (2027: € 3.164; Wet IB art. 8.9). Such a couple can gain where
   `verandering` shows a loss.
 * An own home. Two who own their home together count as partners here, but the eigenwoningforfait
-  and the mortgage interest deduction are not in the amounts.
+  and the mortgage interest deduction are not in the amounts. Partners for the income tax may divide
+  that income between them (Wet IB art. 2.17), so such a couple can gain where `verandering` shows a
+  loss.
 * Social assistance and other benefits that depend on a partner.
 * What `NlTax.Toeslagen` leaves out. That includes the minimum of the arbeidskorting from the wage
   tax (Wet IB art. 8.11 lid 2, second sentence), which can change the tax amounts.

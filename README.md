@@ -121,9 +121,9 @@ and can change these amounts.
 ### One wage or two
 
 A made-up couple who already live together and are partners for the toeslagen and the income tax. Both
-are 21 or older and born in 1963 or later. A whole year, wages only, no savings, and no paid
-childcare except in the last point. The payroll minimum of the arbeidskorting (art. 8.11 lid 2) is
-not modelled and can change these amounts.
+are 21 or older and born in 1963 or later. A whole year, wages only, no own home, no savings, and no
+paid childcare except in the last point. The payroll minimum of the arbeidskorting (art. 8.11 lid 2)
+is not modelled and can change these amounts.
 
 - **Two wages of €25,000 leave €9,290 more than one wage of €50,000** in 2026, and €10,075 more with
   two children under 12 (`twee_verdieners_houden_meer_over`). All of it is income tax, because the

@@ -62,8 +62,8 @@ SECTIONS = [
      "with the official calculator of Dienst Toeslagen. The income tax was not."),
     ("Tweeverdieners", "One wage or two",
      "A made-up couple, both 21 or older and born in 1963 or later, who are partners for the "
-     "toeslagen and the income tax. They have only wages and no savings, and nothing changes during "
-     "the year. How the split of one joint wage changes what is left, what a second earner keeps, "
+     "toeslagen and the income tax. They have only wages, no own home and no savings, and nothing "
+     "changes during the year. How the split of one joint wage changes what is left, what a second earner keeps, "
      "and what one more working day leaves after the day nursery is paid."),
     ("Jaar2027", "What changes in 2027",
      "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326). Then the "

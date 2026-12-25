@@ -19,10 +19,11 @@ the year before, are partners for neither law.
 In this file
 * One household worked out per rule, in 2026 and in 2027, married and not married, and who pays the
   extra tax.
-* For every pair of wages, without rent before or after the move: in 2027 partners for the income
-  tax only lose at most the IACK of € 2.927; in both years toeslagpartners never gain, and a single
-  parent with a wage up to € 60.000 who starts to live with a toeslagpartner loses at least € 3.552
-  in 2026 and € 3.641 in 2027. With rent a pair can gain.
+* For every pair of wages, without an own home and without rent before or after the move: in 2027
+  partners for the income tax only lose at most the IACK of € 2.927; in both years toeslagpartners
+  never gain, and a single parent with a wage up to € 60.000 who starts to live with a
+  toeslagpartner loses at least € 3.552 in 2026 and € 3.641 in 2027. With rent or an own home a pair
+  can gain.
 * Being toeslagpartners never gives more zorgtoeslag or kindgebonden budget than not being them,
   unless there are savings.
 * For the huurtoeslag a partner and a medebewoner count the same, unless there are savings.
@@ -30,8 +31,8 @@ In this file
 
 What every amount here is about
 * The households are made up. Both adults are 21 or older and born in 1963 or later, so under the
-  AOW age. They have only a wage, the same all year, no paid childcare, and no savings unless a
-  theorem names them. The children are under 12.
+  AOW age. They have only a wage, the same all year, no own home, no paid childcare, and no savings
+  unless a theorem names them. The children are under 12.
 * What two people save by sharing a home (rent, energy, food) is not counted.
 * The awards of the toeslagen are the rounded ones (Awir art. 14).
 * The toeslagen of five couples, among them the first household below, were compared with the
@@ -953,11 +954,11 @@ theorem alleen_fiscale_partners_verliezen_hoogstens_de_iack {s : Samenwoners}
   · rw [hv, ite_eq_left ⟨h, by norm_num⟩]
     decide +kernel
 
-/-- Without rent, two toeslagpartners never gain by living together, in 2026 or in 2027: for every
-pair of wages of nil or more and any number of children under 12 of the first, tax and toeslagen
-together leave them the same as apart, or less. In 2026 a parent with a child under 18 and exactly
-one other adult at the address are toeslagpartners, a few exceptions aside. In 2027 the two are
-married, or have a notarial contract, child, pension or own home together.
+/-- Without rent or an own home, two toeslagpartners never gain by living together, in 2026 or in
+2027: for every pair of wages of nil or more and any number of children under 12 of the first, tax
+and toeslagen together leave them the same as apart, or less. In 2026 a parent with a child under 18
+and exactly one other adult at the address are toeslagpartners, a few exceptions aside. In 2027 the
+two are married, or have a notarial contract, child, pension or own home together.
 A whole year, wages only, no savings, no rent, no income or deduction from an own home, no paid
 childcare, both born in 1963 or later; shared living costs are not counted (Awir art. 3, 7 and 14;
 Wzt art. 2; Wkb art. 2; Wet IB art. 8.14a). -/
@@ -984,12 +985,12 @@ theorem toeslagpartners_winnen_nooit {r : Jaarregels} (hr : r = regels2026 ∨ r
     · linarith [iackVoordeel_hoog hr (x := loonB) (by linarith : 39337 < loonA)]
   · linarith
 
-/-- Without rent, a single parent with a wage of at most € 60.000 who starts to live with a
-toeslagpartner loses at least € 3.552 a year in 2026 and € 3.641 in 2027, counting both adults and
-whatever the partner earns. It holds for any number of children under 12, after rounding of the
-awards. The bound is within € 1 of the best one (`ouder_verliest_minstens_scherp`). Apart the parent
-has the IACK, together the one who earns least. The parent loses the increase of the kindgebonden
-budget for a single parent, € 3.416 or € 3.505 (Wkb art. 2 lid 6).
+/-- Without rent or an own home, a single parent with a wage of at most € 60.000 who starts to live
+with a toeslagpartner loses at least € 3.552 a year in 2026 and € 3.641 in 2027, counting both
+adults and whatever the partner earns. It holds for any number of children under 12, after rounding
+of the awards. The bound is within € 1 of the best one (`ouder_verliest_minstens_scherp`). Apart the
+parent has the IACK, together the one who earns least. The parent loses the increase of the
+kindgebonden budget for a single parent, € 3.416 or € 3.505 (Wkb art. 2 lid 6).
 A whole year, wages only, no savings, no rent, no income or deduction from an own home, no paid
 childcare, both born in 1963 or later; shared living costs are not counted. -/
 theorem ouder_verliest_minstens {s : Samenwoners} {kinderen : ℕ} (hk : 0 < kinderen)
