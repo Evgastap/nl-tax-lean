@@ -160,9 +160,11 @@ lemma positief_iff {f : Formule} {p q x : ℚ} (hx : 0 ≤ x) (hq : waarde q f =
 
 /-- With the same wage an employee pays at most € 183,39 more income tax and premiums in 2027 than
 in 2026, and at most € 316,73 less. He pays most extra at a wage of about € 25.844,84, where the
-arbeidskorting of 2026 reaches € 5.300, and saves most at about € 47.785,28, where that of 2027
-stops building up. Exact: 568672926979/3100900000 and 9866099053/31150000. He is under the AOW
-age, has only a wage and no right to the IACK. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10. -/
+arbeidskorting of 2026 reaches € 5.300, and saves most at about € 47.785,28, where the last part of
+the build-up of that of 2027 reaches its maximum. The phase-out has started € 1,28 earlier
+(`hoogste_arbeidskorting_2027_wordt_niet_gehaald`). Exact: 568672926979/3100900000 and
+9866099053/31150000. He is under the AOW age, has only a wage and no right to the IACK. Wet IB
+art. 2.10, 8.10, 8.11; Wfsv art. 10. -/
 theorem belasting_2027_tegen_2026 {x : Euro} (hx : 0 ≤ x) :
     (meerBelasting (89310685 / 1869) ≤ meerBelasting x ∧
       meerBelasting x ≤ meerBelasting (801422685 / 31009)) ∧
