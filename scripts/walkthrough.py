@@ -57,10 +57,11 @@ SECTIONS = [
     ("Jaar2027", "What changes in 2027",
      "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326). Then the "
      "same employee, 21 or older and under AOW age, with the same wage and rent in both years: "
-     "income tax, toeslagen and what is left to spend. The last theorems show where the "
-     "arbeidskorting and the tax tables still drop. The income tax figures are those of Stb. 2026, "
-     "484 and 489 and Stcrt. 2026, 43889. The premiums and the toeslagen have regulations of their "
-     "own, named in the modules."),
+     "income tax, toeslagen and what is left to spend. The last theorems show that the "
+     "arbeidskorting never reaches its printed maximum, that the box 1 tax still drops a little "
+     "where a new row of the table starts, and that in box 2 a whole euro more no longer lowers the "
+     "tax. The income tax figures are those of Stb. 2026, 484 and 489 and Stcrt. 2026, 43889. The "
+     "premiums and the toeslagen have regulations of their own, named in the modules."),
     ("Box2", "Box 2: aanmerkelijk belang",
      "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
      "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),
@@ -270,7 +271,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nl-tax-lean: Dutch income tax and toeslagen in Lean 4</title>
-<meta name="description" content="Machine-checked theorems about Dutch income tax (boxes 1, 2 and 3) and the toeslagen for 2026 and 2027, each in plain English next to its Lean 4 statement and the articles of law it rests on.">
+<meta name="description" content="Machine-checked theorems about Dutch income tax (boxes 1, 2 and 3) and the toeslagen for 2026 and 2027, each in plain English next to its Lean 4 statement. Nearly all name the articles of law they rest on.">
 <style>
 :root {{
   color-scheme: light;
@@ -389,8 +390,8 @@ footer {{ margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--
       Where an official figure does not match the statute, the test records the gap, and the cause
       where one was found, instead of forcing a match.</li>
       <li>The theorems below hold for the model. The sentence at the top of each one says what it means for
-      a taxpayer; the text under it gives the exact claim and the articles it rests on. Amounts are those
-      of 2026, unless the theorem or its section names another year.</li>
+      a taxpayer; the text under it gives the exact claim and, for nearly all of them, the articles it
+      rests on. Amounts are those of 2026, unless the theorem or its section names another year.</li>
       <li>Amounts are exact fractions. We found no rule in the law that rounds income, tax, premiums or
       credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
       Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>

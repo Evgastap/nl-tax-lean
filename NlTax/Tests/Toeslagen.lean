@@ -66,8 +66,9 @@ Not reproduced, with the reason
 * The calculation sheets of 2027 ([Z], [K], [HB] and [KB] for 2027) were not out on 24 December
   2026. Their situations of 2026 are run with the figures of 2027, most of them against [PB].
 * We found no official example with numbers for a partner during part of the year (zorgtoeslag),
-  the 18th birthday, a partner under 18, the higher amount from 16 or the wealth limits; those are
-  own arithmetic.
+  the 18th birthday, a partner under 18 or the higher amount from 16; those are own arithmetic. For
+  the wealth limits, [BV] has examples for the huurtoeslag of 2027, and [PB] was tried at the limits
+  of 2027 for one person (€ 39.480 and € 119.122). The other wealth tests are own arithmetic.
 -/
 
 namespace NlTax.Toeslagen.Tests

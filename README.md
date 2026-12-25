@@ -79,12 +79,12 @@ toeslagen are not rounded to whole euros, unless stated. The payroll minimum of 
   and no commercial rent between them, or if they were partners the year before. Both grounds end on
   1 January 2027. Unless they are married or have a notarial contract, a child, a pension or a home
   together, they stay partners for the income tax only (`alleen_nog_fiscale_partners_iff`). For the
-  huurtoeslag the housemate then counts as a medebewoner, unless they rent a part of the home under
-  a written contract. Their income still counts there. Their wealth is tested alone against the
-  limit for one person, no longer together with the claimant's. The income that counts changes for
-  the zorgtoeslag, the kindgebonden budget and the kinderopvangtoeslag. The change makes nobody a
-  toeslagpartner (`geen_nieuwe_toeslagpartners_in_2027`). The exceptions in the law, such as the one
-  for a parent with an adult child, are left out.
+  huurtoeslag the housemate then counts as a medebewoner, unless they rent a part of the home from
+  the claimant under a written contract. Their income still counts there. Their wealth is tested
+  alone against the limit for one person, no longer together with the claimant's. The income that
+  counts changes for the zorgtoeslag, the kindgebonden budget and the kinderopvangtoeslag. The
+  change makes nobody a toeslagpartner (`geen_nieuwe_toeslagpartners_in_2027`). The exceptions in
+  the law, such as the one for a parent with an adult child, are left out.
 - **A single renter at €750 a month has more to spend in 2027, at any wage.** It is at least €13.69
   more, at a wage of €23,425, and at most €707.74 more, at €30,910
   (`huurder_750_heeft_meer_in_2027`). That does not hold for every rent. At €600 a month the same
@@ -268,8 +268,8 @@ kindgebonden budget end.
 
 Each module with yearly amounts has those of 2026 and 2027 next to each other, as `p2026` and
 `p2027` or a name such as `tarief2027`. For the whole assessment of 2027 the year is `jaar2027` in
-`Inkomstenbelasting.lean`, and `Toeslagen.lean` takes `regels2027` as a last argument. 2025 is there
-for comparison. No consolidated 2027 text was online on 24 December 2026, so a 2027 rule is the 2026
+`Inkomstenbelasting.lean`, and `Toeslagen.lean` takes `regels2027` as a last argument. The income tax
+modules also have 2025, for comparison. No consolidated 2027 text was online on 24 December 2026, so a 2027 rule is the 2026
 text with the changes published in the Staatsblad and Staatscourant up to that day. The theorems use
 the 2026 amounts unless they name another year. `Theorems/Jaar2027.lean` compares the two years.
 
@@ -307,7 +307,8 @@ the 2026 amounts unless they name another year. `Theorems/Jaar2027.lean` compare
 
 1. **Sources.** Statute texts come from the official open-data repository
    (repository.officiele-overheidspublicaties.nl), the rest from official sites: the
-   Belastingdienst, Dienst Toeslagen, the Staatscourant, parliamentary papers and rechtspraak.nl.
+   Belastingdienst, Dienst Toeslagen, the Staatsblad, the Staatscourant, parliamentary papers and
+   rechtspraak.nl.
 2. **Figures.** Every official figure was recomputed apart from the Lean code before it went into a
    test, and the Dutch quotes in the code were compared with the saved statute texts by script.
 3. **Rules.** Each module was compared with its articles in a separate review. These reviews fixed,
@@ -353,8 +354,8 @@ The tests record each gap, and the cause where one was found.
   shortcut overstates by €0.52 or €0.87 (`tax_2026_bracket_sum_minus_rounding`).
 - Five 2025 box 3 examples on one page do not follow from the 2025 figures. Two use 2026 figures, one
   of them without the debt threshold. A Fiscale informatie 2025 example uses 1.44% instead of 1.37%.
-- The credit tables exceed the statutory caps at a few incomes and end the algemene heffingskorting
-  at €78,426, not €78,423.09.
+- The credit tables of 2026 exceed the statutory caps at a few incomes and end the algemene
+  heffingskorting at €78,426, not €78,423.09.
 - Fiscale informatie 2027 still prints figures that the last changes replaced: €4,950 as the top
   forfait amount (law €4,795), the meewerkaftrek at 1.25% to 4% (law 0.32% to 1%), a stakingsaftrek
   of €3,630 (law €908) and €500,000 as the limit on borrowing from the own company (law €420,000).
@@ -455,8 +456,8 @@ The source marks open points with `@[modelkeuze "…"]` or a "Model choice" line
 
 The table in [docs/coverage.md](docs/coverage.md) has 643 rows, one per article or group of leden:
 331 covered, 10 partial, 36 missing and 266 out of scope (facts, procedure, valuation, how profit
-arises, cross-border, old rights). It covers both years, with a note for each row and a list by
-priority.
+arises, cross-border, old rights). It covers both years, with notes where a row needs one and a list
+of the open rows by priority.
 
 The 46 partial and missing rows are a few definitions each. By subject:
 

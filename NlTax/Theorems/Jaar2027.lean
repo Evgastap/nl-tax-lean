@@ -53,11 +53,15 @@ theorem geen_nieuwe_toeslagpartners_in_2027 (s : Samenwoners)
   revert a b c d e f g i j k
   decide +kernel
 
-/-- Two adults at one address are fiscal partners but no longer toeslagpartners in 2027 exactly when
-only the old letters e and f joined them: they are not married, have no notarial contract, no child
-together, no recognised child, no pension and no home together, and either a child under 18 of one
-of them lives there, with no third adult and no commercial rent between them, or they were partners
-the year before. The exceptions are left aside. -/
+/-- Two adults who were toeslagpartners only because a child under 18 of one of them lives there, or
+because they were partners the year before, stop being toeslagpartners in 2027 but stay partners for
+the income tax.
+
+Exactly when: they share an address, are not married, have no notarial contract, no child together,
+no recognised child, no pension and no home together, and either such a child lives there, with no
+third adult and no commercial rent between them, or they were partners the year before. The
+exceptions are left aside (Awir art. 3 lid 1 and 2, letters e and f, repealed by Stb. 2026, 326; Wet
+IB art. 1.2 lid 1). -/
 theorem alleen_nog_fiscale_partners_iff (s : Samenwoners) (hv : s.beidenMeerderjarig = true) :
     (fiscalePartners s = true ∧ toeslagpartners2027 s = false) ↔
       (s.gehuwd = false ∧ s.zelfdeAdres = true ∧ s.notarieelContract = false ∧
@@ -68,7 +72,8 @@ theorem alleen_nog_fiscale_partners_iff (s : Samenwoners) (hv : s.beidenMeerderj
   decide +kernel
 
 /-- A parent with a child under 18 and one other adult in the home, with nothing else that joins
-them: toeslagpartners in 2026, not any more in 2027, and fiscal partners in both years. -/
+them: toeslagpartners in 2026, not any more in 2027, and fiscal partners in both years (Awir art. 3
+lid 2 e, repealed by Stb. 2026, 326; Wet IB art. 1.2 lid 1 e). -/
 theorem ouder_met_huisgenoot :
     toeslagpartners2026 ouderMetHuisgenoot = true ∧
       toeslagpartners2027 ouderMetHuisgenoot = false ∧
@@ -280,6 +285,8 @@ lemma huurder_besteedbaar_2027 {R x : Euro} (hR : 600 ≤ R) (h0 : 30910 ≤ x) 
       = 12 * Huurtoeslag.huurtoeslagVoorInkomen Huurtoeslag.p2027 1 false R + 22484.74015
         + pct 18.929 * x := by
   have hV := voorInkomen_vanaf_600_2027 hR
+  -- the zorgtoeslag minus the tax: each euro costs 13,760 cents of zorgtoeslag and 35,84 + 6,340 -
+  -- 1,869 = 40,311 cents of tax
   have hl : waarde x (verschil (zorgtoeslagF Zorgtoeslag.p2027) (verschuldigdF jaar2027 false))
       = 5942653 / 1000 + 200431743 / 20000 + (-86 / 625 - 40311 / 100000) * x := by
     rcases h0.eq_or_lt with rfl | h0

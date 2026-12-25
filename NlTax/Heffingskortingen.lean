@@ -21,7 +21,7 @@ In this file, in the order of the statute
 of 2026, unless another year is named.
 
 Left out
-* What counts as arbeidsinkomen (art. 8.1 lid 1 e and lid 2). Until 2026 a WIA, WAO or Wajong
+* What counts as arbeidsinkomen (art. 8.1 lid 1 e and lid 2). Through 2026 a WIA, WAO or Wajong
   benefit counted when the employer paid it out together with a wage. From 2027 it does not
   (Uitvoeringsregeling loonbelasting 2011 art. 9.4, as changed by Stcrt. 2026, 25913). The benefits
   of art. 8.1 lid 2 still count: those of the Wet arbeid en zorg, and those of the Ziektewet while

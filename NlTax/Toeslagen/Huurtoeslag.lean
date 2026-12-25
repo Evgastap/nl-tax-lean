@@ -24,7 +24,7 @@ Left out
 * The conditions that are facts, as one yes or no per month: an adult tenant, registered at the
   address, an independent home, one toeslag per home (art. 1, 7 lid 2, 8, 9, 11, Awir art. 9, 15).
 * Rules on request: Besluit op de huurtoeslag art. 2, 2a and 2b, Awir art. 8 lid 3 and 4,
-  Verzamelbesluit Toeslagen 4.3.
+  Verzamelbesluit Toeslagen 2.4 (through 2026) and 4.3.
 * Art. 14 (norminkomens): no calculation article uses it since 2020.
 
 Open legal questions
@@ -264,10 +264,15 @@ structure Woning where
   its pitch. Service costs do not count from 2026. -/
   rekenhuur : ℕ → Euro
   /-- The number of medebewoners in month `m` (Awir art. 2 lid 1 e): the other people registered at
-  the address, without the partner and without subtenants who have a written contract. Until 2026
-  someone from Ukraine with temporary protection does not count either, unless the claimant has that
-  protection too (Awir art. 3b). From 2027 that person counts like anyone else (Stb. 2026, 326, art.
-  I onderdeel B). -/
+  the address, without the partner, and without someone who rents a part of the home from the
+  claimant under a written contract and that person's household. A parent or child of the claimant
+  or the partner, also by marriage, counts even with such a contract.
+
+  Through 2026 two others do not count: someone from Ukraine with temporary protection, unless the
+  claimant has that protection too (Awir art. 3b), and, on request, someone who would be the partner
+  only through a child under 18 at the address (Awir art. 3 lid 2 e) and lives there because of
+  informal care (Verzamelbesluit Toeslagen 2.4). From 2027 both count (Stb. 2026, 326, art. I
+  onderdelen A and B). -/
   aantalMedebewoners : ℕ → ℕ := fun _ => 0
   /-- The low maximale huurgrens applies in month `m` (art. 13 lid 1 b). -/
   jongeren : ℕ → Bool := fun _ => false

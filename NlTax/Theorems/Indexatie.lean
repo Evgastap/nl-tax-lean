@@ -785,21 +785,18 @@ theorem vijfhonderdste_reading :
       pct 0.14 ≠ EigenWoning.p2026.forfaitPct1 := by
   decide +kernel
 
-/-- The own-home figures that hoofdstuk 10 does not index are the same in 2025 and 2026.
+/-- The own-home figures that hoofdstuk 10 does not index are the same in 2025, 2026 and 2027.
 
 The four lower bounds of the forfait table (art. 10.3 lid 1 names only the last amounts of the
 first two columns), the 2,35% above the threshold in lid 1 and lid 5 (not among «de eerste vier
 percentages» or «het percentage in de eerste volzin»), the 70% of art. 3.113 and the 1,5% and
 € 3.630 of art. 3.120 lid 5 (neither article is in the list of art. 10.1). -/
 theorem eigen_woning_vaste_cijfers :
-    let p := EigenWoning.p2026
-    let q := EigenWoning.p2025
-    p.forfaitGrens1 = q.forfaitGrens1 ∧ p.forfaitGrens2 = q.forfaitGrens2 ∧
-      p.forfaitGrens3 = q.forfaitGrens3 ∧ p.forfaitGrens4 = q.forfaitGrens4 ∧
-      p.forfaitPctBoven = q.forfaitPctBoven ∧ p.uitzendingPctBoven = q.uitzendingPctBoven ∧
-      p.tijdelijkeVerhuurPct = q.tijdelijkeVerhuurPct ∧
-      p.afsluitprovisiePct = q.afsluitprovisiePct ∧
-      p.afsluitprovisieMax = q.afsluitprovisieMax := by
+    ∀ p ∈ [EigenWoning.p2025, EigenWoning.p2026, EigenWoning.p2027],
+      p.forfaitGrens1 = 12500 ∧ p.forfaitGrens2 = 25000 ∧ p.forfaitGrens3 = 50000 ∧
+        p.forfaitGrens4 = 75000 ∧ p.forfaitPctBoven = pct 2.35 ∧
+        p.uitzendingPctBoven = pct 2.35 ∧ p.tijdelijkeVerhuurPct = pct 70 ∧
+        p.afsluitprovisiePct = pct 1.5 ∧ p.afsluitprovisieMax = 3630 := by
   decide +kernel
 
 /-! ## Art. 10.6 and 10.6bis: room letting and the Hillen percentage -/

@@ -313,6 +313,10 @@ example : revisierenteHulpmiddel 2026 35000 2019 (vanaf 2019 (List.replicate 8 1
     revisierenteHulpmiddel 2025 40000 2017 (vanaf 2017 (List.replicate 9 20000)) = 8000 := by
   decide +kernel
 
+-- Own example: case 17 one year later. The interest over 2027 is 5,5%; at 5% it would be 6.561.
+example : revisierenteHulpmiddel 2027 50000 2017 (vanaf 2017 (List.replicate 10 5000)) = 6676 := by
+  decide +kernel
+
 -- [Tool revisierente], cases 7 to 13, surrenders in 2023 and 2024.
 example : revisierenteHulpmiddel 2023 40000 2013 (vanaf 2013 (List.replicate 11 1000)) = 1015 ∧
     revisierenteHulpmiddel 2023 50000 2013 (vanaf 2013

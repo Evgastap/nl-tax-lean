@@ -808,10 +808,15 @@ def revisierente (negatieveUitgaven : Euro) : Euro := pct 20 * negatieveUitgaven
 /-- The yearly percentage of the belastingrente for income tax in a quarter, from 2013.
 
 AWR art. 30hb: «Het percentage van de belastingrente bedraagt een bij algemene maatregel van bestuur
-vast te stellen percentage, [...]». The figures are from the Belastingdienst («Overzicht percentages
-belastingrente»). After 2026 the function keeps 5%. -/
-@[artikel "AWR" "30hb",
-  modelkeuze "percentages uit het overzicht van de Belastingdienst; na 2026 ongewijzigd 5%"]
+vast te stellen percentage, [...]». The figures through 2026 are from the Belastingdienst
+(«Overzicht percentages belastingrente»). That list had no row for 2027 on 25 December 2026, so
+5,5% comes from the decree: «het percentage van de herfinancieringsrente die door de Europese
+Centrale Bank is vastgesteld voor haar meest recente basisherfinancieringstransactie die heeft
+plaatsgevonden vóór 1 november van het aan het betreffende kalenderjaar voorafgaande kalenderjaar,
+vermeerderd met 3 procentpunt», rounded to half points. The rate of the ECB was 2,65% from
+16 September 2026, and 2,65 + 3 = 5,65. After 2027 the function keeps 5,5%. -/
+@[artikel "AWR" "30hb; Besluit belasting- en invorderingsrente 1 lid 1",
+  modelkeuze "t/m 2026 uit het overzicht van de Belastingdienst; na 2027 ongewijzigd 5,5%"]
 def belastingrentepercentage (jaar kwartaal : ℕ) : ℚ :=
   if jaar < 2014 ∨ (jaar = 2014 ∧ kwartaal = 1) then pct 3
   else if jaar = 2020 ∧ kwartaal = 3 then pct 0.01
@@ -819,7 +824,8 @@ def belastingrentepercentage (jaar kwartaal : ℕ) : ℚ :=
   else if jaar = 2023 then pct 6
   else if jaar = 2024 then pct 7.5
   else if jaar = 2025 then pct 6.5
-  else pct 5
+  else if jaar = 2026 then pct 5
+  else pct 5.5
 
 /-- The simple interest over one whole calendar year. -/
 @[artikel "AWR" "30fc lid 2, 30hb"]
