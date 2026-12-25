@@ -54,11 +54,68 @@ Where to start:
 
 ## What the theorems show
 
-A selection. The first group compares 2027 with 2026. All other figures are exact 2026 amounts for
-one person, rounded to cents, and without toeslagen except in the toeslagen group. Box 3 figures use
+A selection. The first two groups are about couples and the third compares 2027 with 2026. All
+other figures are exact 2026 amounts for one person, rounded to cents, and without toeslagen except
+in the toeslagen group. Box 3 figures use
 the forfait with the 1.37% bank rate, without the tegenbewijsregeling unless stated. Box 2, box 3
 and annuity figures are before credits, and the box 2 ones assume no personal deductions or earlier
 losses. None of the figures includes the income-related Zvw contribution.
+
+### Living together
+
+Two adults go from two homes to one, and stay there all year. Both have only a wage, no savings and
+no paid childcare. All children are under 12 and belong to the first adult. The amounts are per year,
+for the two together, with the toeslagen in whole euros as awarded. **What they save by sharing rent
+and living costs is not counted.** The toeslag amounts of the first household were compared with the
+official calculator of Dienst Toeslagen (`NlTax/Tests/Samenwonen.lean`). The income tax was not,
+because that calculator has none.
+
+- **In 2026 living together costs this made-up couple €14,296.** One is a parent on €30,000 with two
+  children under 12 and a rent of €750 a month. The other earns €25,000 and had no rented home. They
+  pay €1,461 more tax and premiums, and get €3,064 less zorgtoeslag, €4,601 less kindgebonden budget
+  and €5,170 less huurtoeslag. Being married makes no difference (`voorbeeld_2026`).
+- **In 2027 it costs them €14,168, or €6,123 if they are not toeslagpartners**
+  (`voorbeeld_2027_gehuwd_of_contract`, `voorbeeld_2027_ongehuwd`). The lower amount is for an
+  unmarried couple with no notarial contract, and no child, pension or home together. They are still
+  partners for the income tax, so the inkomensafhankelijke combinatiekorting moves to the one who
+  earns less, and the huurtoeslag counts both incomes.
+- **A couple like that who already live together stop being toeslagpartners on 1 January 2027, and
+  neither has to apply again** (Stb. 2026, 326, art. VIIIA). The toeslagen of the one who applied go
+  on, from January on that person's own income. The other counts as having applied for zorgtoeslag,
+  and for kindgebonden budget and kinderopvangtoeslag only as a parent of the child. For the
+  huurtoeslag the other becomes a medebewoner. Both still have to report changes in income or
+  wealth. The model does not have this transition.
+- **Without rent, two toeslagpartners never gain by living together,** whatever each of them earns
+  (`toeslagpartners_winnen_nooit`). A single parent on up to €60,000 who starts to live with a
+  toeslagpartner loses at least €3,552 in 2026 and €3,641 in 2027, both adults counted
+  (`ouder_verliest_minstens`). Partners for the income tax only lose at most €2,927 in 2027
+  (`alleen_fiscale_partners_verliezen_hoogstens_de_iack`).
+- **With rent a couple can gain.** A single renter without children on €40,000, with a rent of €750 a
+  month, who marries someone without income gets €2,489 more in 2026. A home with two persons has a
+  higher income threshold for the huurtoeslag (`met_huur_kan_een_paar_winnen`).
+- **Without children, a contract or a marriage costs zorgtoeslag.** Two adults on €30,000 and €25,000
+  in a home of €750 a month lose €3,373 of huurtoeslag in 2026 by living together if only the first
+  rented before. With a notarial cohabitation contract, or married, they lose €3,064 of zorgtoeslag
+  too (`contract_of_huwelijk_kost_zorgtoeslag`).
+
+### One wage or two
+
+A couple who already live together and are partners for the toeslagen and the income tax. No savings,
+and no paid childcare except in the last point.
+
+- **Two wages of €25,000 leave €9,290 more than one wage of €50,000** in 2026, and €10,075 more with
+  two children under 12 (`twee_verdieners_houden_meer_over`). All of it is income tax, because the
+  toeslagen look at the joint wage only (`toeslagen_volgen_het_gezamenlijke_loon`).
+- **Next to a wage of €30,000, the household keeps 86 to 57 cents of each extra euro of a second
+  wage** up to about €21,314, with two children under 12 and a rent of €750 a month
+  (`tweede_verdiener_houdt_over`). The second earner owes no income tax up to €30,000. The toeslagen
+  that fall take the rest. Of the first €10,000 the household keeps €6,692 in 2026
+  (`tweede_verdiener_eerste_tienduizend`).
+- **A fifth working day can leave almost nothing.** Take two children in a day nursery at €11.62 an
+  hour, 11 hours a day, and a partner on €48,000. In 2026 each of the first four days a week at the
+  minimum wage leaves €3,739 to €4,884 a year. The fifth leaves €271 (`extra_werkdag_met_opvang`).
+  Five days are 238 hours of care a month, and the kinderopvangtoeslag counts 230
+  (`vijfde_dag_kost_geld`).
 
 ### 2027 against 2026
 
@@ -252,6 +309,7 @@ point are after it.
 | Toeslagen: the shared rules, zorg, kindgebonden budget, huur, kinderopvang | Awir art. 5, 7, 8, 14; Wet op de zorgtoeslag art. 1-4; Wet op het kindgebonden budget art. 1-3; Wet op de huurtoeslag art. 2, 5, 7, 13, 16, 17, 20, 21; Besluit kinderopvangtoeslag art. 1-4, 6, 8, 8a; each in part | `Toeslagen/` |
 | Who are toeslagpartners in 2026 and in 2027 | Awir art. 3; AWR art. 5a; Wet IB 2001 art. 1.2 | `Toeslagen/Partnerbegrip.lean` |
 | What a household keeps, with toeslagen | The rows above, for one household that stays the same all year | `Toeslagen.lean` |
+| Two adults apart and in one home, tax and toeslagen | The rows above | `Samenwonen.lean` |
 | Indexation check of the printed figures: most of 2027, and for 2026 the rates, own home, credits and box 3 | Hoofdstuk 10 | `Theorems/Indexatie.lean` |
 
 An employee is a record with two fields, both the wage: box 1 income and arbeidsinkomen. For a

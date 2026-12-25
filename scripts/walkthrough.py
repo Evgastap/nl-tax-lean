@@ -54,6 +54,15 @@ SECTIONS = [
      "Zorgtoeslag, huurtoeslag, kindgebonden budget and kinderopvangtoeslag 2026 on top of the "
      "whole assessment, for three households, and the cliffs where one euro or one euro of "
      "savings loses a whole toeslag."),
+    ("Samenwonen", "What two people lose or gain by living together",
+     "Income tax and toeslagen of two adults apart and in one home, under the rules of 2026 and of "
+     "2027. A whole year, wages only, no savings and no paid childcare. What they save by sharing "
+     "rent and living costs is not counted. The toeslag amounts of the first household were compared "
+     "with the official calculator of Dienst Toeslagen. The income tax was not."),
+    ("Tweeverdieners", "One wage or two",
+     "A couple who are partners for the toeslagen and the income tax: how the split of one joint "
+     "wage changes what is left, what a second earner keeps, and what one more working day leaves "
+     "after the day nursery is paid."),
     ("Jaar2027", "What changes in 2027",
      "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326). Then the "
      "same employee, 21 or older and under AOW age, with the same wage and rent in both years: "

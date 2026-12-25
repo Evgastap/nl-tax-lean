@@ -635,7 +635,7 @@ Model names without a module are in `NlTax/PersoonsgebondenAftrek.lean`. `metFei
 | 8.11 lid 1, lid 2 first sentence | covered | `arbeidskorting`, `arbeidskortingA/AB/ABC` | | |
 | 8.11 lid 2 second sentence | out of scope | | Minimum equal to the wage-tax arbeidskorting: needs the payroll tables; owner's scope choice. | |
 | 8.12, 8.13, 8.14, 8.14b, 8.15, 8.16, 8.18a, 8.20, 8.21 | repealed | | 8.22 never entered into force. | |
-| 8.14a lid 1 a, c and lid 3 | covered | `iackRecht`, `lagerArbeidsinkomenDan` | | |
+| 8.14a lid 1 a, c and lid 3 | covered | `iackRecht`, `lagerArbeidsinkomenDan` | `Samenwonen.belastingSamen` gives it to the partner who earns less. | |
 | 8.14a lid 1 b with the co-parenting sentences | partial | `iackRecht` (`kind`), `Persoon.iackRecht` | The child condition is a Bool input. The 156-day co-parenting test and its pro-rating in the first or last year are day arithmetic that could be a function. | small |
 | 8.14a lid 2 | covered | `inkomensafhankelijkeCombinatiekorting` | | |
 | 8.14a lid 4, 5 | out of scope | | Death and partner-equivalence facts. | |
@@ -878,9 +878,9 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
-| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before, and with both 18 or older for every ground except marriage. Theorem `alleen_nog_fiscale_partners_iff`. | |
+| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before, and with both 18 or older for every ground except marriage. Theorem `alleen_nog_fiscale_partners_iff`. `NlTax/Samenwonen.lean` works out what it means for two adults in one home. | |
 | IV, VI | covered | `Zorgtoeslag.p2027`, `KindgebondenBudget.p2027` | The wealth limits of both toeslagen go down by € 29.908, before the indexation. Theorem `lagere_vermogensgrens_in_2027`. | |
-| II, III, V, VII-IX | out of scope | | References in other laws, the rise of the limits in 2030, and the application that counts as made on 1 January 2027 for someone who stops being a partner. | |
+| II, III, V, VII-IX | out of scope | | References in other laws, the rise of the limits in 2030, and the application that counts as made on 1 January 2027 for someone who stops being a partner (VIIIA). The README says what that means for a couple. | |
 | AWR 5a lid 1 with Wet IB 2001 1.2 lid 1 | covered | `Partnerbegrip.fiscalePartners` | The partner rule of the income tax, which keeps both grounds. The assessment has no partner. | |
 
 ## Wet werkelijk rendement box 3 (published, not in force)
