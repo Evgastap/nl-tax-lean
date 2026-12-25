@@ -58,7 +58,7 @@ A covered row means the rule is a definition in its own module. It does not mean
 - `Aangifte.metFeiten` works out the ondernemersaftrek, the MKB-winstvrijstelling, the terbeschikkingstellingsvrijstelling, the deduction for lijfrente premiums, the persoonsgebonden aftrek and the box 1 loss set-off. It starts from the profit and hours, the premiums paid and last year's income, the care costs, gifts and alimony, and the losses still open.
 - These stay amounts: wages, pensions, periodic payments, negatieve uitgaven, freelance results, the yearly profit after the investment deductions, box 2 income before the persoonsgebonden aftrek, and box 3 wealth after exemptions and valuation.
 - The caller applies the box 3 exemptions, art. 5.24 and the partner splits before the assessment, and the payout of art. 8.9 and the revisierente after it.
-- `Toeslagen.lean` takes one employee household that stays the same all year, with children under 12. The month rules, medebewoners with income and older children are in the modules only.
+- `Toeslagen.lean` takes one employee household that stays the same all year, with children under 12. The month rules, medebewoners with income and older children are in the modules only. `Samenwonen.lean` adds a second adult, whose income counts for the huurtoeslag as partner or as medebewoner.
 
 ## Wet IB 2001 hoofdstuk 2
 
@@ -793,7 +793,7 @@ The texts in force on 1 January 2026, and what changes on 1 January 2027. Model 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
 | 1, 2 | covered | `Awir.Huishouden`, `Awir.jaarbedrag` | Scope and definitions. Each month counts for a twelfth of the yearly amount (model choice: the law does not say so). | |
-| 3 lid 1, 2 | covered | `Partnerbegrip.Samenwoners`, `Partnerbegrip.toeslagpartners2026`, `Partnerbegrip.toeslagpartners2027` | The grounds are facts about two people on one day. The test stands alone: `Awir.Huishouden.partnerInMaand` is still the caller's. Theorems in `Theorems/Jaar2027.lean`. | |
+| 3 lid 1, 2 | covered | `Partnerbegrip.Samenwoners`, `Partnerbegrip.toeslagpartners2026`, `Partnerbegrip.toeslagpartners2027` | The grounds are facts about two people on one day. `NlTax/Samenwonen.lean` uses the test for two adults in one home. `Awir.Huishouden.partnerInMaand` is still the caller's. Theorems in `Theorems/Jaar2027.lean` and `Theorems/Samenwonen.lean`. | |
 | 3 lid 3-9, 3a, 3b, 3c, 4, 6 | out of scope | `Awir.Huishouden.partnerInMaand` | The rest of the year (2026 only), who counts with several candidates, the exceptions, and who is a medebewoner or a child: facts. Art. 3a to 3c end in 2027. Art. 3b, for refugees from Ukraine, has no replacement, so such a person then counts as a medebewoner. So does someone left out on request because of informal care (Verzamelbesluit Toeslagen 2.4). The exceptions of 3a and 3c are meant to move to a decree (Uitvoeringsbesluit Awir art. 1ter), which was not published on 24 December 2026. The model takes a partner per month, and at most one partner in a year (model choice). | |
 | 5 | covered | `Awir.ingangsmaand` | A change counts from the next month, or from its own month when it falls on the first day. | |
 | 7 lid 1, 2 and 6 | covered | `Awir.gezamenlijkInkomen`, `Awir.inkomenMetMedebewoners`, `Awir.inkomenMedebewoner` | The partner's income counts in the months with a partner. € 6.218 of the income of a medebewoner who is a child or foster child under 23 does not count. | |

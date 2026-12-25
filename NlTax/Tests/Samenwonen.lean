@@ -8,8 +8,9 @@ which we found no official example.
 
 In this file
 1. Who is a partner: for the toeslagen in 2026 and 2027, and for the income tax
-2. Official couple examples that the other test files do not have
-3. The toeslagen of four couples against the official calculator [PT]
+2. Official couple examples: three from `NlTax.Tests.Toeslagen`, run here through
+   `NlTax.Samenwonen`, and a monthly zorgtoeslag amount from the newer sheet
+3. The toeslagen of five couples against the official calculator [PT]
 4. The income tax: who gets the combination credit (IACK), and official amounts for partners
 
 Sources (web pages read on 24 December 2026)
@@ -34,20 +35,25 @@ Sources (web pages read on 24 December 2026)
 
 Official couple examples checked elsewhere: `NlTax.Tests.Toeslagen` (zorgtoeslag, kindgebonden
 budget, huurtoeslag and kinderopvangtoeslag for partners, and a partner from May),
-`NlTax.Tests.Heffingskortingen` (the IACK examples of 2026) and
-`NlTax.Tests.PersoonsgebondenAftrek` (a gift deduction in 2026).
+`NlTax.Tests.Heffingskortingen` (the IACK examples of 2026, and the payout of the algemene
+heffingskorting to a partner born before 1963, which the household model leaves out) and
+`NlTax.Tests.PersoonsgebondenAftrek` (a gift deduction in 2026 and 2027).
 
 Not reproduced, with the reason
-* [H12] par. 1.4.1.3, the 10% rule for the income of a former partner (Awir art. 8 lid 3 and 4):
-  € 15.000, € 25.500 and € 7.500 as the income that counts. The rule is not in the model.
+* [H12] par. 1.4.1.3, the 10% rule for the income of a former partner or medebewoner (Awir art. 8
+  lid 3 and 4): € 15.000, € 25.500 and € 7.500 as the income that counts. The rule is not in the
+  model.
 * [FI 2026] par. 1.4.1 and [FP]: partners for the income tax from 1 January, or from the day they
   share an address, when they marry or have a child later that year. The model looks at one day.
 * [FI 2026] par. 1.3.1 and [TP]: which of two people is the partner. The model looks at one pair.
+* [P]: a couple who marry on 15 April 2027 and share an address from 2 July. For the huurtoeslag the
+  partner counts from 1 August (Wht art. 1a lid 3). The same with 7 January, 24 March and 1 April.
+  The household here shares one address all year.
 -/
 
 namespace NlTax.Samenwonen.Tests
 
-open NlTax.Toeslagen NlTax.Toeslagen.Partnerbegrip NlTax.Inkomstenbelasting
+open NlTax.Toeslagen NlTax.Toeslagen.Partnerbegrip
 
 /-! ## 1. Who is a partner
 
@@ -59,13 +65,9 @@ income tax (the same list in both years). -/
 def partners (s : Samenwoners) : Bool × Bool × Bool :=
   (toeslagpartners2026 s, toeslagpartners2027 s, fiscalePartners s)
 
-/-- Two adults who are married and live together. -/
-@[modelkeuze "testinvoer: getrouwd en samenwonend"]
-def getrouwd : Samenwoners := { tweeHuisgenoten with gehuwd := true }
-
 /-- A parent with a child under 18 and one other adult at the address, unmarried and without a
-contract, child, pension or home together: partners for the income tax in both years, and
-toeslagpartners in 2026 but not in 2027.
+contract, child, pension or a home that they own together: partners for the income tax in both
+years, and toeslagpartners in 2026 but not in 2027.
 
 [TP]: «Tot en met 2026 kon u toeslagpartners zijn als u samenwoonde met een andere volwassene en 1
 van u een minderjarig kind had dat ook ingeschreven stond op hetzelfde adres.» [V27]: «In de
@@ -86,18 +88,32 @@ example : ouderMetHuisgenoot = { tweeHuisgenoten with kindVanEenVanBeiden := tru
 -- Two adults without children: partners for neither law.
 example : partners tweeHuisgenoten = (false, false, false) := by decide +kernel
 
--- [SW]: «Soms wordt u toch toeslagpartners» «Bijvoorbeeld als u samen een kind hebt. Of als u samen
--- een eigen woning bezit.»
-example : partners { tweeHuisgenoten with kindSamen := true } = (true, true, true) ∧
-    partners { tweeHuisgenoten with woningSamen := true } = (true, true, true) := by decide +kernel
+-- The same record, so the same answer, also stands for the cases below. The caller decides them: a
+-- subtenant, a third adult or an adult child makes `kindVanEenVanBeiden` false, and one owner or a
+-- rented home makes `woningSamen` false.
+-- * [TP]: «In de volgende situaties was u geen toeslagpartner van elkaar: Deze persoon was een
+--   onderhuurder.»
+-- * [H6] par. 1.3.7.2: «Er bestaat dus geen toeslagpartnerschap wanneer drie of meer meerderjarigen
+--   op hetzelfde adres ingeschreven staan samen met een minderjarig kind van één van hen.»
+--   [FI 2026] par. 1.3.1 says the same for the income tax: «U bent geen fiscale partners op grond
+--   van deze situatie.»
+-- * [H6] par. 1.3.7.1: «Dit betekent dat er geen partnerschap ontstaat wanneer het inwonende kind
+--   al meerderjarig is.»
+-- * [H6] par. 1.3.6: «Er ontstaat dus geen partnerschap wanneer slechts één van beiden eigenaar is
+--   en de ander bij hem/haar inwoont.»
+-- * [TP], «U woont samen met uw broer, zus, grootouder of kleinkind»: «Dan is deze persoon uw
+--   toeslagpartner als 1 van de situaties uit het overzicht geldt.» So two sisters in a rented home
+--   are not partners, and two who own their home together are.
 
 -- [TP]: «Als u een echtgenoot of geregistreerd partner hebt, dan is deze persoon uw
 -- toeslagpartner.» [H6] par. 1.3.1.1: «Personen die op basis van huwelijk of geregistreerd
 -- partnerschap toeslagpartners zijn, hoeven niet op hetzelfde adres in de BRP ingeschreven te
 -- staan.»
-example : partners getrouwd = (true, true, true) ∧
+example : partners gehuwdeHuisgenoten = (true, true, true) ∧
     partners { gehuwd := true } = (true, true, true) := by decide +kernel
 
+-- [SW]: «Soms wordt u toch toeslagpartners» «Bijvoorbeeld als u samen een kind hebt. Of als u samen
+-- een eigen woning bezit.»
 -- [TP], the situations at one address: «U hebt een samenlevingscontract afgesloten bij de notaris.»
 -- «U hebt samen een kind. Of u of de persoon die op uw adres staat ingeschreven, heeft een kind van
 -- de ander erkend.» «U of degene die op uw adres staat ingeschreven, is partner voor de
@@ -119,21 +135,6 @@ example : partners { zelfdeAdres := true, kindSamen := true } = (true, false, tr
 example : partners { beidenMeerderjarig := true, kindSamen := true, notarieelContract := true }
     = (false, false, false) := by decide +kernel
 
--- [TP], «U woont samen met uw broer, zus, grootouder of kleinkind»: «Dan is deze persoon uw
--- toeslagpartner als 1 van de situaties uit het overzicht geldt.» Two sisters, first in a rented
--- home, then in a home they own together.
-example : partners tweeHuisgenoten = (false, false, false) ∧
-    partners { tweeHuisgenoten with woningSamen := true } = (true, true, true) := by decide +kernel
-
--- [TP]: «In de volgende situaties was u geen toeslagpartner van elkaar: Deze persoon was een
--- onderhuurder.» [H6] par. 1.3.7.2: «Er bestaat dus geen toeslagpartnerschap wanneer drie of meer
--- meerderjarigen op hetzelfde adres ingeschreven staan samen met een minderjarig kind van één van
--- hen.» [FI 2026] par. 1.3.1 says the same for the income tax: «U bent geen fiscale partners op
--- grond van deze situatie.» [H6] par. 1.3.7.1: «Dit betekent dat er geen partnerschap ontstaat
--- wanneer het inwonende kind al meerderjarig is.» In all three `kindVanEenVanBeiden` is false.
-example : partners { ouderMetHuisgenoot with kindVanEenVanBeiden := false }
-    = (false, false, false) := by decide +kernel
-
 -- [TP]: «Tot en met 2026 kon u ook toeslagpartners zijn als u in het jaar daarvoor toeslagpartners
 -- was.» [FP] still has it: «U was het jaar ervoor al fiscale partners.» [H6] par. 1.3.7.2, when a
 -- third adult moves in later: «Dit partnerschap blijft bestaan, maar dan niet meer op grond van
@@ -149,12 +150,10 @@ example : ∀ s ∈ [gehuwdeOuderMetHuisgenoot,
       { ouderMetHuisgenoot with woningSamen := true }],
     partners s = (true, true, true) := by decide +kernel
 
--- [H6] par. 1.3.6: «Er ontstaat dus geen partnerschap wanneer slechts één van beiden eigenaar is en
--- de ander bij hem/haar inwoont.» [H6] par. 1.3.2, a contract: «Staan deze partners niet meer op
--- hetzelfde adres ingeschreven, dan eindigt het partnerschap.»
-example : partners { tweeHuisgenoten with woningSamen := false } = (false, false, false) ∧
-    partners { beidenMeerderjarig := true, notarieelContract := true } = (false, false, false) := by
-  decide +kernel
+-- [H6] par. 1.3.2, a contract: «Staan deze partners niet meer op hetzelfde adres ingeschreven, dan
+-- eindigt het partnerschap.»
+example : partners { beidenMeerderjarig := true, notarieelContract := true }
+    = (false, false, false) := by decide +kernel
 
 -- [FP], a home bought together: «Vanaf 28 augustus staat deze huisgenoot niet meer op uw adres
 -- ingeschreven, maar u blijft nog wel samen eigenaar van het huis. U bent dan fiscale partners tot
@@ -179,16 +178,17 @@ The first three run through `NlTax.Samenwonen`, so they check that module too. -
 
 -- [K] rekenvoorbeeld 1: Richard (€ 25.000) and Kevin (€ 20.000), children of 4 and 8. «Totaal
 -- kindgebonden budget per jaar € 4.714,72»; award 4.715.
-example : kindgebondenBudgetSamen regels2026 getrouwd 2 20000 25000 = 4715 := by decide +kernel
+example : kindgebondenBudgetSamen regels2026 gehuwdeOuderMetHuisgenoot 2 20000 25000 = 4715 := by
+  decide +kernel
 
 -- [HB] voorbeeld 2: Demi (€ 26.000) and Sophie (€ 8.000) with a child of 2, rent € 1.200. «De
 -- huurtoeslag is € 492 per maand.» Year 5.904,404, award 5.904.
 example : huurtoeslagSamen regels2026 1 1200 26000 8000 = 5904 := by decide +kernel
 
 -- [Z] stap 3 and stap 2: for partners the maximum is € 2.963, and there is no right above € 51.142.
-example : zorgtoeslagSamen regels2026 getrouwd 20000 9736 = 2963 ∧
-    zorgtoeslagSamen regels2026 getrouwd 40000 11142 = 24 ∧
-    zorgtoeslagSamen regels2026 getrouwd 40000 11143 = 0 := by decide +kernel
+example : zorgtoeslagSamen regels2026 gehuwdeHuisgenoten 20000 9736 = 2963 ∧
+    zorgtoeslagSamen regels2026 gehuwdeHuisgenoten 40000 11142 = 24 ∧
+    zorgtoeslagSamen regels2026 gehuwdeHuisgenoten 40000 11143 = 0 := by decide +kernel
 
 -- [Z] rekenvoorbeeld 2, partners with € 7.000 and € 26.200 of whom one is not insured: «Bedrag per
 -- maand € 103,62 (na afronding € 103)». Exact 1.243,50788 / 12 = 103,6257, cut off at cents. (The
@@ -200,7 +200,7 @@ example :
       { partner := fun _ => false }) / 12
     (heleEuroOmlaag (100 * maand) : ℚ) / 100 = 103.62 := by decide +kernel
 
-/-! ## 3. Four couples against the official calculator [PT]
+/-! ## 3. Five couples against the official calculator [PT]
 
 The amounts below come from the calculation script of [PT], run on made-up households: wage only, no
 savings, no paid childcare, everyone 35 and the children 5, the same situation for the whole year.
@@ -213,9 +213,9 @@ savings, no paid childcare, everyone 35 and the children 5, the same situation f
 * All amounts are equal to the euro. For another household a difference of 1 euro can come from an
   exact half euro: [PT] calculates with floating point and may then round down, the law rounds up
   here (Awir art. 14 lid 4).
-* In 2026 a parent with a child under 18 and one other adult are toeslagpartners
-  (`ouderMetHuisgenoot`). The rows of 2026 with a child and `tweeHuisgenoten` only check the amounts
-  for two people who are not. -/
+* In 2026 a parent with a child under 18 and one other adult are toeslagpartners, a few exceptions
+  aside (`ouderMetHuisgenoot`, `NlTax.Toeslagen.Partnerbegrip`). The rows of 2026 with a child and
+  `tweeHuisgenoten` only check the amounts for two people who are not. -/
 
 /-- The zorgtoeslag, kindgebonden budget and huurtoeslag of one adult alone, as awarded. -/
 @[modelkeuze "testhulp: drie toeslagen van één volwassene"]
@@ -239,7 +239,7 @@ and what they save by sharing a home are not in it. -/
 theorem proefberekening_ouder_twee_kinderen_2026 :
     apart regels2026 2 750 30000 = (1514, 8556, 5534) ∧
       apart regels2026 0 0 25000 = (1550, 0, 0) ∧
-      samen regels2026 getrouwd 2 750 30000 25000 = (0, 3955, 364) ∧
+      samen regels2026 gehuwdeOuderMetHuisgenoot 2 750 30000 25000 = (0, 3955, 364) ∧
       samen regels2026 ouderMetHuisgenoot 2 750 30000 25000 = (0, 3955, 364) ∧
       samen regels2026 tweeHuisgenoten 2 750 30000 25000 = (1514 + 1550, 8556, 364) := by
   decide +kernel
@@ -251,7 +251,7 @@ euro, for the same household and wages; income tax is not in it. -/
 theorem proefberekening_ouder_twee_kinderen_2027 :
     apart regels2027 2 750 30000 = (1689, 8937, 5491) ∧
       apart regels2027 0 0 25000 = (1689, 0, 0) ∧
-      samen regels2027 getrouwd 2 750 30000 25000 = (0, 4270, 536) ∧
+      samen regels2027 gehuwdeOuderMetHuisgenoot 2 750 30000 25000 = (0, 4270, 536) ∧
       samen regels2027 ouderMetHuisgenoot 2 750 30000 25000 = (1689 + 1689, 8937, 536) := by
   decide +kernel
 
@@ -266,11 +266,11 @@ het inkomen van uw partner meetelt voor de huurtoeslag, maar niet voor andere to
 theorem proefberekening_zonder_kinderen :
     apart regels2026 0 750 30000 = (1514, 0, 3626) ∧
       apart regels2026 0 750 25000 = (1550, 0, 4976) ∧
-      samen regels2026 getrouwd 0 750 30000 25000 = (0, 0, 253) ∧
+      samen regels2026 gehuwdeHuisgenoten 0 750 30000 25000 = (0, 0, 253) ∧
       samen regels2026 tweeHuisgenoten 0 750 30000 25000 = (1514 + 1550, 0, 253) ∧
       apart regels2027 0 750 30000 = (1689, 0, 3860) ∧
       apart regels2027 0 750 25000 = (1689, 0, 5210) ∧
-      samen regels2027 getrouwd 0 750 30000 25000 = (0, 0, 506) ∧
+      samen regels2027 gehuwdeHuisgenoten 0 750 30000 25000 = (0, 0, 506) ∧
       samen regels2027 tweeHuisgenoten 0 750 30000 25000 = (1689 + 1689, 0, 506) := by
   decide +kernel
 
@@ -285,7 +285,7 @@ example :
       samen regels2026 tweeHuisgenoten 1 900 29000 10500 = (1550 + 1550, 5996, 4536) ∧
       apart regels2027 1 900 29000 = (1689, 6221, 6182) ∧
       apart regels2027 0 0 10500 = (1689, 0, 0) ∧
-      samen regels2027 getrouwd 1 900 29000 10500 = (2059, 2716, 4795) ∧
+      samen regels2027 gehuwdeOuderMetHuisgenoot 1 900 29000 10500 = (2059, 2716, 4795) ∧
       samen regels2027 ouderMetHuisgenoot 1 900 29000 10500 = (1689 + 1689, 6221, 4795) := by
   decide +kernel
 
@@ -295,12 +295,23 @@ example :
 example :
     apart regels2026 0 500 28142 = (1550, 0, 2289) ∧
       apart regels2026 0 500 23000 = (1550, 0, 3562) ∧
-      samen regels2026 getrouwd 0 500 28142 23000 = (24, 0, 0) ∧
+      samen regels2026 gehuwdeHuisgenoten 0 500 28142 23000 = (24, 0, 0) ∧
       samen regels2026 tweeHuisgenoten 0 500 28142 23000 = (1550 + 1550, 0, 0) ∧
       apart regels2027 0 500 28142 = (1689, 0, 2370) ∧
       apart regels2027 0 500 23000 = (1689, 0, 3448) ∧
-      samen regels2027 getrouwd 0 500 28142 23000 = (457, 0, 0) ∧
+      samen regels2027 gehuwdeHuisgenoten 0 500 28142 23000 = (457, 0, 0) ∧
       samen regels2027 tweeHuisgenoten 0 500 28142 23000 = (1689 + 1689, 0, 0) := by
+  decide +kernel
+
+-- The couple of `met_huur_kan_een_paar_winnen`: € 40.000 with a rent of € 750, and someone with no
+-- income and no rented home. Together they get more.
+example :
+    apart regels2026 0 750 40000 = (141, 0, 926) ∧
+      apart regels2026 0 0 0 = (1550, 0, 0) ∧
+      samen regels2026 gehuwdeHuisgenoten 0 750 40000 0 = (1553, 0, 3553) ∧
+      apart regels2027 0 750 40000 = (439, 0, 1160) ∧
+      apart regels2027 0 0 0 = (1689, 0, 0) ∧
+      samen regels2027 gehuwdeHuisgenoten 0 750 40000 0 = (1990, 0, 3806) := by
   decide +kernel
 
 /-! ## 4. The income tax
@@ -308,9 +319,9 @@ example :
 ### Who gets the combination credit (IACK), [FI 2027] par. 21.6.3
 
 P has a child of 10 in the household all year and arbeidsinkomen 25.000; B earns 40.000, C 20.000.
-The examples and answers are those of [FI 2026]; only the income limit is new («Uw arbeidsinkomen is
-hoger dan € 6.336.»). `iackRecht` is the statute, `iackRechtMetGoedkeuring` adds the policy that a
-partner of less than six months does not count. -/
+The examples and answers are those of [FI 2026]; only the income limit («Uw arbeidsinkomen is hoger
+dan € 6.336.») and the birth date of the child moved up. `iackRecht` is the statute,
+`iackRechtMetGoedkeuring` adds the policy that a partner of less than six months does not count. -/
 
 /-- Voorbeeld 1: C is P's partner from 1 August. «U krijgt de inkomensafhankelijke
 combinatiekorting, want u voldoet aan alle voorwaarden». C does not: «omdat hij minder dan 6 maanden
@@ -385,50 +396,6 @@ theorem drempel_ziektekosten_met_partner :
     ∀ p ∈ [PersoonsgebondenAftrek.p2026, PersoonsgebondenAftrek.p2027],
       PersoonsgebondenAftrek.drempelZorgkosten p false 23000 = 379.5 ∧
         PersoonsgebondenAftrek.drempelZorgkosten p true (23000 + 15000) = 627 := by
-  decide +kernel
-
-/-- An employee with wage `loon` who deducts `aftrek` (a gift). -/
-@[modelkeuze "testinvoer: werknemer met een giftenaftrek"]
-def werknemer (loon aftrek : Euro) : Aangifte where
-  overigInkomenWerkEnWoning := loon
-  arbeidsinkomen := loon
-  persoonsgebondenAftrek := aftrek
-
-/-- These fiscal partners save more in 2027 when the one with the higher rate takes a gift deduction
-of € 5.000. [FI 2027] par. 1.5.1: with a wage of € 85.000 «is het belastingvoordeel 38,02 % van
-€ 5.000 = € 1.901», with € 14.000 «35,84% van € 5.000 = € 1.792», both before credits. The first is
-exactly 1.900,5436: the deduction crosses the limit of 80.819, where the table of art. 2.10 drops by
-45,64 cents because its amounts are whole euros. -/
-theorem giftenaftrek_bij_partners_2027 :
-    gecombineerdeInkomensheffing jaar2027 (werknemer 85000 0)
-        - gecombineerdeInkomensheffing jaar2027 (werknemer 85000 5000) = 1900.5436 ∧
-      heleEuroOmhoog (1900.5436 : ℚ) = 1901 ∧
-      gecombineerdeInkomensheffing jaar2027 (werknemer 14000 0)
-        - gecombineerdeInkomensheffing jaar2027 (werknemer 14000 5000) = 1792 := by
-  decide +kernel
-
--- The same example after credits. [FI 2027]: «In dit voorbeeld is geen rekening gehouden met de
--- afbouw van de heffingskorting.» At 80.000 a little algemene heffingskorting is left in 2027
--- (3.164 - 6,34% of 49.090 = 51,694), so the whole saving is 1.952,2376 (own arithmetic). The
--- page's «42,18% van € 5.000 = € 2.109» holds where that credit falls, above € 30.910, and not at
--- the € 30.000 the page takes: there it stays 1.792.
-example :
-    verschuldigd jaar2027 (werknemer 85000 0) - verschuldigd jaar2027 (werknemer 85000 5000)
-        = 1952.2376 ∧
-      verschuldigd jaar2027 (werknemer 36000 0) - verschuldigd jaar2027 (werknemer 36000 5000)
-        = 2109 ∧
-      verschuldigd jaar2027 (werknemer 30000 0) - verschuldigd jaar2027 (werknemer 30000 5000)
-        = 1792 := by
-  decide +kernel
-
-/-- [FI 2027] par. 21.8.2: «U bent geboren op 20 december 1962 en u hebt geen inkomen. Uw fiscale
-partner is voldoende belasting verschuldigd, waardoor u recht hebt op uitbetaling van de algemene
-heffingskorting van € 3.164.» Here the partner owes 15.000 after credits. -/
-example :
-    let q : Heffingskortingen.Persoon := { verzamelinkomen := 0, arbeidsinkomen := 0 }
-    let p := Heffingskortingen.p2027
-    Heffingskortingen.verhogingMinstverdienendePartner true true (Heffingskortingen.toetsniveau p q)
-      (Heffingskortingen.gecombineerdeHeffingskortingVoorMaximum p q) 0 20000 5000 0 = 3164 := by
   decide +kernel
 
 end NlTax.Samenwonen.Tests

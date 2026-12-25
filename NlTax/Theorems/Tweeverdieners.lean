@@ -1,3 +1,4 @@
+import NlTax.Samenwonen
 import NlTax.Theorems.Toeslagen
 import NlTax.Theorems.Loon2027
 
@@ -17,22 +18,30 @@ In this file
 * The second earner next to a wage of € 30.000, with two young children and a rent of € 750: what
   the household keeps of each extra euro, and of the first € 10.000 and € 20.000.
 * One more working day next to a wage of € 48.000, with two children in a day nursery: what is left
-  after the nursery is paid, and why the fifth day can cost money.
+  after the nursery is paid, and why the last half of the fifth day costs money if half days are
+  billed.
 
 Who this is about
 * The two are partners for the toeslagen and for the income tax: married, or partners on another
-  ground (`NlTax.Toeslagen.Partnerbegrip`). In 2026 a parent with a child under 18 and exactly one
-  other adult at the address are partners for both, married or not. In 2027 that ground is gone for
-  the toeslagen (Stb. 2026, 326) and stays for the income tax, so the 2027 amounts here are not
-  theirs. Two unmarried adults without children, and without a contract, a pension or a home of
-  their own together, are partners for neither, in both years.
+  ground (`NlTax.Toeslagen.Partnerbegrip`). A registered partnership counts as a marriage. In 2026 a
+  parent with a child under 18 and exactly one other adult at the address are partners for both,
+  married or not, a few exceptions aside. In 2027 that ground is gone for the toeslagen (Stb. 2026,
+  326) and stays for the income tax, so the 2027 amounts here are not theirs. Two unmarried adults
+  without children, and without a notarial contract, a pension or a home of their own together, who
+  were not partners the year before, are partners for neither, in both years.
 * The households are made up. Everything lasts the whole year, wages are the only income, there are
   no savings, and all children are under 12. There is no paid childcare except in the last part.
 
 Numbers that come back in the statements
 * 28843464/217, about € 132.919,19: the arbeidskorting of the one earner reaches nil.
 * 146318788/6865, about € 21.313,73: with this wage next to € 30.000 the zorgtoeslag reaches nil.
-* 293196/11, about € 26.654,18: with this wage the huurtoeslag for a rent of € 750 reaches nil.
+* 293196/11, about € 26.654,18: with this wage next to € 30.000 and two children, the huurtoeslag
+  for a rent of € 750 reaches nil.
+
+The SZW budget for 2027 (Kamerstukken II, 37 020 XV, nr. 2, table 137) has an official figure for a
+partner who starts to work three days a week, when both earn the minimum wage: 46% of the new wage
+is lost in 2026. That counts childcare and lost relief from local taxes, and the rent and the hours
+of care are not given. So it is not a test of this model.
 
 Left out: what `NlTax.Toeslagen` leaves out. That includes the older partner without income who
 still gets the algemene heffingskorting paid out (Wet IB art. 8.9, born before 1963). Open legal
@@ -55,7 +64,8 @@ local notation:max "V" w:max => verschuldigd jaar2026 (werknemer w)
 
 /-- A couple with `kinderen` children under 12 and a rent of `huur` a month (0 for no rent). The
 partner earns `loonPartner`. The other wage is the variable of the functions of
-`NlTax.Toeslagen`. -/
+`NlTax.Toeslagen`. It is the household of `NlTax.Samenwonen.huishoudenSamen`, with a short name for
+the statements below. -/
 @[modelkeuze "voorbeeldhuishouden: paar met kinderen jonger dan 12 en een huur"]
 def paar (kinderen : ℕ) (huur loonPartner : Euro) : Werknemershuishouden :=
   { partner := some loonPartner, kinderen := kinderen, huur := huur }
@@ -75,7 +85,7 @@ def loonPerWerkdag : Euro := 1.08 * (26 * 8 * 14.71 + 26 * 8 * 14.99)
 /-- The hours of care a month for one child that goes to the nursery `dagen` days a week: 11 hours a
 day, 52 weeks a year.
 Model choice: «De helft van de organisaties was daarbij 11 uur per dag geopend.» (Kamerstukken II,
-36 911, nr. 6), and the parents pay for whole days. -/
+36 911, nr. 6), and the parents pay for all 11 hours of a day, and for 5,5 hours of half a day. -/
 @[modelkeuze "11 uur per dag, 52 weken, gelijk verdeeld over twaalf maanden"]
 def opvangurenPerMaand (dagen : ℚ) : ℚ := dagen * 11 * 52 / 12
 
@@ -109,13 +119,6 @@ def zonderUrenmaximum : Jaarregels :=
 
 /-! ## Helpers: the toeslagen of the couple -/
 
-/-- Without paid childcare there is no kinderopvangtoeslag. -/
-lemma kinderopvangtoeslag_nihil (r : Jaarregels) (n : ℕ) (R a b : Euro) :
-    kinderopvangtoeslagVoorAfronding (paar n R b) a r = 0 := by
-  simp [kinderopvangtoeslagVoorAfronding, Kinderopvangtoeslag.somMaandbedragen,
-    Kinderopvangtoeslag.bedragInMaand, Kinderopvangtoeslag.toeslagInMaand,
-    Kinderopvangtoeslag.eersteKind, paar, Awir.maanden]
-
 /-- The toeslagen of 2026 written with the joint wage `a + b` only. -/
 lemma toeslagen_2026 (n : ℕ) (R a b : Euro) :
     toeslagen (paar n R b) a
@@ -129,7 +132,8 @@ lemma toeslagen_2026 (n : ℕ) (R a b : Euro) :
   obtain ⟨t1, t2, t3⟩ := Toeslagen.vermogenstoetsen _ hs a
   have hti : toetsingsinkomen (paar n R b) a = a + b := Toeslagen.toetsingsinkomen_is_loon _ hs a
   rw [toeslagen, zorgtoeslagVoorAfronding, kindgebondenBudgetVoorAfronding,
-    huurtoeslagVoorAfronding, kinderopvangtoeslag_nihil, t1, t2, t3, hti]
+    huurtoeslagVoorAfronding, NlTax.Samenwonen.kinderopvangtoeslag_nihil (paar n R b) rfl,
+    t1, t2, t3, hti]
   simp only [↓reduceIte]
   rfl
 
@@ -147,7 +151,8 @@ lemma toeslagen_2027 (n : ℕ) (R a b : Euro) :
   have hti : toetsingsinkomen (paar n R b) a regels2027 = a + b :=
     Loon2027.toetsingsinkomen_loon _ hs a
   rw [toeslagen, zorgtoeslagVoorAfronding, kindgebondenBudgetVoorAfronding,
-    huurtoeslagVoorAfronding, kinderopvangtoeslag_nihil, t1, t2, t3, hti]
+    huurtoeslagVoorAfronding, NlTax.Samenwonen.kinderopvangtoeslag_nihil (paar n R b) rfl,
+    t1, t2, t3, hti]
   simp only [↓reduceIte]
   rfl
 
@@ -157,7 +162,8 @@ lemma toeslagen_2027 (n : ℕ) (R a b : Euro) :
 lemma belasting_huur (r : Jaarregels) (n : ℕ) (R a b : Euro) :
     belasting (paar n R b) a r = belasting (paar n 0 b) a r := rfl
 
-/-- The tax of both, with the IACK for the one who earns least (Wet IB art. 8.14a lid 1 c and 3). -/
+/-- The tax of both, with the IACK for the one who earns least (Wet IB art. 8.14a lid 1 c and 3).
+It is `NlTax.Theorems.Samenwonen.belasting_partners` for 2026, with the returns written out. -/
 lemma belasting_paar (n : ℕ) (R a b : Euro) :
     belasting (paar n R b) a
       = verschuldigd jaar2026
@@ -175,8 +181,9 @@ lemma belasting_zonder_loon (b : Bool) :
       = 0 := by
   cases b <;> decide +kernel
 
-/-- With one wage `w` the couple owes what an employee without the IACK owes: the partner without a
-wage has the right to the IACK, but no arbeidsinkomen. -/
+/-- With one wage `w` the couple owes what an employee without the IACK owes: the model marks the
+partner without a wage for the IACK, but without arbeidsinkomen the credit is nil (Wet IB art. 8.14a
+lid 1 a). -/
 lemma belasting_een_loon (n : ℕ) (R : Euro) {w : Euro} (h0 : 0 ≤ w) :
     belasting (paar n R w) 0 = V w := by
   rw [belasting_paar, belasting_zonder_loon, zero_add]
@@ -448,7 +455,8 @@ lemma besteedbaar_tweede_verdiener {x : Euro} (h1 : x ≤ 30000) :
     Toeslagen.toetsingsinkomen_is_loon _ hs x
   have hp : aantalPersonen (paar 2 750 30000) = 4 := rfl
   rw [besteedbaarVoorAfronding, toeslagenVoorAfronding, zorgtoeslagVoorAfronding,
-    kindgebondenBudgetVoorAfronding, huurtoeslagVoorAfronding, kinderopvangtoeslag_nihil,
+    kindgebondenBudgetVoorAfronding, huurtoeslagVoorAfronding,
+    NlTax.Samenwonen.kinderopvangtoeslag_nihil (paar 2 750 30000) rfl,
     t1, t2, t3, hti, hp, belasting_tweede_verdiener 750 h1]
   simp only [↓reduceIte, paar, Option.isSome_some, Option.getD_some]
   rw [Zorgtoeslag.jaarbedrag_partners, KindgebondenBudget.jaarbedrag_partners 2 0 0 (by norm_num),
@@ -458,9 +466,9 @@ lemma besteedbaar_tweede_verdiener {x : Euro} (h1 : x ≤ 30000) :
 
 /-! ## Results: the second earner next to a wage of € 30.000 -/
 
-/-- When a partner starts to work next to a wage of € 30.000, the household keeps 86 to 57 cents of
-each extra euro up to about € 21.314. The second earner owes no income tax up to € 30.000, but the
-toeslagen count the joint wage.
+/-- In 2026, when a partner starts to work next to a wage of € 30.000, a household with two children
+under 12 and a rent of € 750 a month keeps 86 to 57 cents of each extra euro up to about € 21.314.
+The second earner owes no income tax up to € 30.000, but the toeslagen count the joint wage.
 
 * Up to € 1.500: 86,27 cents. The zorgtoeslag falls by 13,73%.
 * To € 9.141: 64,27 cents. The huurtoeslag falls too, by 22%.
@@ -468,9 +476,9 @@ toeslagen count the joint wage.
 * To about € 26.654,18: 70,4 cents. The zorgtoeslag is gone.
 * To € 30.000: 92,4 cents. The huurtoeslag is gone too.
 
-2026, two children under 12, rent € 750, no savings, no paid childcare. The second earner has the
-IACK (at € 30.000 the elder of the two); without a second wage nobody has it. Amounts before
-rounding; Wet IB art. 8.14a; Wzt art. 2; Wht art. 21; Wkb art. 2 lid 8. -/
+No savings, no paid childcare. The second earner has the IACK (at € 30.000 the elder of the two);
+without a second wage nobody has it. Amounts before rounding; Wet IB art. 8.14a; Wzt art. 2; Wht
+art. 21; Wkb art. 2 lid 8. -/
 theorem tweede_verdiener_houdt_over {x y : Euro} (hxy : x ≤ y) :
     (0 ≤ x → y ≤ 1500 →
       besteedbaarVoorAfronding (paar 2 750 30000) y
@@ -542,14 +550,14 @@ theorem tweede_verdiener_houdt_over {x y : Euro} (hxy : x ≤ y) :
       h0' x hx, h0' y (by linarith)]
     simp only [pct]; ring
 
-/-- Of the first € 10.000 that a second earner adds to a wage of € 30.000 the household keeps
-€ 6.692 (66,9%) in 2026 and € 7.094 (70,9%) in 2027. Of the first € 20.000 it keeps € 12.359 (61,8%)
-and € 12.758 (63,8%). Without rent: € 8.562 (85,6%) and € 16.429 (82,1%) in 2026, € 8.749 (87,5%)
-and € 16.613 (83,1%) in 2027.
+/-- Of the first € 10.000 that a second earner adds to a wage of € 30.000, a household with two
+children under 12 and a rent of € 750 a month keeps € 6.692 (66,9%) in 2026 and € 7.094 (70,9%) in
+2027. Of the first € 20.000 it keeps € 12.359 (61,8%) and € 12.758 (63,8%). Without rent: € 8.562
+(85,6%) and € 16.429 (82,1%) in 2026, € 8.749 (87,5%) and € 16.613 (83,1%) in 2027.
 
-Two children under 12, rent € 750 a month, toeslagen as awarded, no savings, no paid childcare. No
-income tax is due on the second wage (the IACK). All that is lost is toeslagen (Wzt art. 2, Wht
-art. 21, Wkb art. 2 lid 8). For 2027 the couple must be toeslagpartners in that year. -/
+Toeslagen as awarded, no savings, no paid childcare. No income tax is due on the second wage (the
+IACK). All that is lost is toeslagen (Wzt art. 2, Wht art. 21, Wkb art. 2 lid 8). For 2027 the
+couple must be toeslagpartners in that year. -/
 theorem tweede_verdiener_eerste_tienduizend :
     (besteedbaar (paar 2 750 30000) 10000 - besteedbaar (paar 2 750 30000) 0 = 6692 ∧
       besteedbaar (paar 2 750 30000) 20000 - besteedbaar (paar 2 750 30000) 0 = 12359 ∧
@@ -574,7 +582,7 @@ toeslagen and the bill of the nursery. The fifth day leaves € 271. A day pays 
 2026: € 4.749,53, € 4.883,53, € 4.524,53, € 3.738,53 and € 271,39 for days one to five. The nursery
 costs € 11,62 an hour, 11 hours a day, for both children (`paarMetOpvangdagen`). No rent, no
 savings. The second earner has the IACK; without a second wage nobody has it, and there is no
-nursery. Wet IB art. 8.14a; Wko art. 1.6 lid 3; Besluit kinderopvangtoeslag art. 4, 8, 8a. -/
+nursery. Wet IB art. 8.14a; Wko 1.6 lid 3; Besluit kinderopvangtoeslag art. 4, 8, 8a. -/
 theorem extra_werkdag_met_opvang :
     overNaOpvang 1 - overNaOpvang 0 = 4749.528 ∧
       overNaOpvang 2 - overNaOpvang 1 = 4883.528 ∧
@@ -584,11 +592,12 @@ theorem extra_werkdag_met_opvang :
   decide +kernel
 
 /-- Working five days instead of four and a half costs the couple of `extra_werkdag_met_opvang`
-€ 1.272 a year (2026). Five days of 11 hours are 238⅓ hours of care a month, and only 230 count for
-the kinderopvangtoeslag (Besluit kinderopvangtoeslag art. 8a lid 1). If all hours counted, the last
-half day would leave € 714. In a nursery that charges fewer hours a day the limit may not be
-reached. -/
-theorem vijfde_dag_kost_geld :
+€ 1.272 a year (2026). This assumes that the nursery bills half a day as 5,5 hours. If it bills
+whole days only, this amount does not hold. Five days of 11 hours are 238⅓ hours of care a month,
+and only 230 count for the kinderopvangtoeslag (Besluit kinderopvangtoeslag art. 8a lid 1). If all
+hours counted, the last half day would leave € 714. In a nursery that charges fewer hours a day the
+limit may not be reached. -/
+theorem laatste_halve_dag_kost_geld :
     opvangurenPerMaand 5 = 230 + 25 / 3 ∧
       overNaOpvang 5 - overNaOpvang 4.5 = -1271.8711192 ∧
       overNaOpvang 5 zonderUrenmaximum - overNaOpvang 4.5 zonderUrenmaximum = 714.1288808 := by

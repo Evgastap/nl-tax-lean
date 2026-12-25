@@ -7,7 +7,8 @@ What changes in income tax and toeslagen when a second adult moves in with the f
 two become partners depends on more than the move (`NlTax.Toeslagen.Partnerbegrip`), and from 2027
 they can be partners for the income tax without being toeslagpartners. So each part looks at its
 own rule:
-* the income tax: with fiscal partners the IACK goes to the one who earns least;
+* the income tax: with fiscal partners the IACK (inkomensafhankelijke combinatiekorting) goes to the
+  one who earns least;
 * zorgtoeslag and kindgebonden budget: one joint claim for toeslagpartners, otherwise two claims,
   each on one's own income;
 * huurtoeslag: one claim for the home on the income of everyone who lives there, partner or
@@ -19,15 +20,17 @@ In this file
 * `verandering`: together minus apart, the change in what the two have to spend.
 * The same change per rule: `veranderingBelasting`, `veranderingZorgtoeslag`,
   `veranderingKindgebondenBudget`, `veranderingHuurtoeslag`.
-* `gehuwdeOuderMetHuisgenoot`, `tweeHuisgenoten`, `tweeHuisgenotenMetContract`: examples of two
-  people, next to `Partnerbegrip.ouderMetHuisgenoot`.
+* `gehuwdeOuderMetHuisgenoot`, `tweeHuisgenoten`, `tweeHuisgenotenMetContract` and
+  `gehuwdeHuisgenoten`: examples of two people, next to `Partnerbegrip.ouderMetHuisgenoot`.
 
 Model choices
 * The children are the first adult's, are under 12 and live in the home. The first adult rents it.
   Whether the two are partners (`Samenwoners`) and the number of children are separate inputs: the
   caller makes them fit.
 * The second adult is not a subtenant. The income of a subtenant with a written contract does not
-  count for the huurtoeslag (Awir art. 2 lid 1 e).
+  count for the huurtoeslag (Awir art. 2 lid 1 e). In 2026 the second adult is also not a refugee
+  from Ukraine under temporary protection who lives with someone without it: such a person becomes a
+  medebewoner only from 2027 (Awir art. 3b, repealed by Stb. 2026, 326, art. I B).
 * The rules of `NlTax.Toeslagen` for a household: wages only, both aged 21 or older and under the
   AOW age, insured for the Zvw, the same situation all year.
 * No savings and no paid childcare. Without savings no wealth test plays a part.
@@ -36,10 +39,20 @@ Left out
 * What the two save by sharing a home: rent, energy and other living costs. `verandering` counts
   tax and toeslagen only.
 * The month in which they move in. Each situation here lasts the whole year. In a real year the
-  toeslagen change from the first month after the move (Awir art. 5), and the income tax looks at
-  the whole year.
-* Kinderopvangtoeslag, for which both partners have to work.
+  toeslagen change from the month after the move, or from the same month if they move on the first
+  day (Awir art. 5), and the income tax looks at the whole year.
+* Kinderopvangtoeslag. With a toeslagpartner it counts the income of both, and the partner has to
+  work or be in another listed group, such as students (Wko art. 1.6 lid 3). So in 2026 a parent can
+  lose all of it when a housemate without work moves in. In 2027 that ends for the couple of
+  `ouderMetHuisgenoot`, because they are no longer toeslagpartners.
+* The payout of the algemene heffingskorting to a partner with little or no income who was born
+  before 1963, up to € 3.115 (2027: € 3.164; Wet IB art. 8.9). Such a couple can gain where
+  `verandering` shows a loss.
+* An own home. Two who own their home together count as partners here, but the eigenwoningforfait
+  and the mortgage interest deduction are not in the amounts.
 * Social assistance and other benefits that depend on a partner.
+* What `NlTax.Toeslagen` leaves out. That includes the minimum of the arbeidskorting from the wage
+  tax (Wet IB art. 8.11 lid 2, second sentence), which can change the tax amounts.
 
 Open legal questions: none of its own.
 -/
@@ -66,8 +79,10 @@ def huishoudenSamen (kinderen : ℕ) (huur loonB : Euro) : Werknemershuishouden 
 @[modelkeuze "voorbeeld: gehuwd, met een minderjarig kind van één van beiden"]
 def gehuwdeOuderMetHuisgenoot : Samenwoners := { ouderMetHuisgenoot with gehuwd := true }
 
-/-- Two adults at one address without a child under 18, a contract, a pension or a home that they
-share. They are partners for no rule in both years. -/
+/-- Two adults at one address who are not married or registered partners. They have no child
+together of any age, no child under 18 in the home, no notarial contract, no pension together and no
+home that they own together, and they were not partners the year before. They are not partners for
+any rule, in either year. -/
 @[modelkeuze "voorbeeld: twee volwassenen op één adres zonder kind en zonder samenlevingscontract"]
 def tweeHuisgenoten : Samenwoners := { zelfdeAdres := true, beidenMeerderjarig := true }
 
@@ -75,6 +90,10 @@ def tweeHuisgenoten : Samenwoners := { zelfdeAdres := true, beidenMeerderjarig :
 both years. -/
 @[modelkeuze "voorbeeld: twee volwassenen op één adres met een notarieel samenlevingscontract"]
 def tweeHuisgenotenMetContract : Samenwoners := { tweeHuisgenoten with notarieelContract := true }
+
+/-- The same two, but married. They are partners for every rule in both years. -/
+@[modelkeuze "voorbeeld: twee gehuwde volwassenen op één adres zonder kind"]
+def gehuwdeHuisgenoten : Samenwoners := { tweeHuisgenoten with gehuwd := true }
 
 /-! ## The two together -/
 
@@ -106,8 +125,8 @@ def kindgebondenBudgetSamen (r : Jaarregels) (s : Samenwoners) (kinderen : ℕ)
       (kindgebondenBudgetVoorAfronding (huishoudenSamen kinderen 0 loonB) loonA r)
   else Awir.tegemoetkoming (kindgebondenBudgetVoorAfronding (alleen kinderen 0) loonA r)
 
-/-- The huurtoeslag for the home. The income and the number of persons count the other adult in any
-case: as partner, or else as medebewoner.
+/-- The huurtoeslag for the home. The income and the number of persons count the other adult as
+partner, or else as medebewoner (the header names who does not count).
 
 Awir art. 7 lid 2: «Indien in een inkomensafhankelijke regeling is bepaald dat naast de draagkracht
 van de belanghebbende en diens partner ook de draagkracht van medebewoners van belang is [...],
@@ -125,7 +144,8 @@ def toeslagenSamen (r : Jaarregels) (s : Samenwoners) (kinderen : ℕ) (huur loo
     + huurtoeslagSamen r kinderen huur loonA loonB
 
 /-- What the two have to spend together for the year: both wages, minus tax and premiums, plus the
-toeslagen as awarded. -/
+toeslagen as awarded. For two who are partners for the income tax and the toeslagen this is
+`besteedbaar` of `huishoudenSamen` (`besteedbaarSamen_partners`). -/
 @[modelkeuze "besteedbaar inkomen van twee samenwonenden: lonen min belasting plus toeslagen"]
 def besteedbaarSamen (r : Jaarregels) (s : Samenwoners) (kinderen : ℕ) (huur loonA loonB : Euro) :
     Euro :=
@@ -189,6 +209,14 @@ def verandering (r : Jaarregels) (s : Samenwoners) (v : Verhuizing) : Euro :=
 
 /-! ## Helpers -/
 
+/-- An award on nil is nil. -/
+lemma tegemoetkoming_nihil : Awir.tegemoetkoming 0 = 0 := by decide +kernel
+
+/-- Without children there is no kindgebonden budget. -/
+lemma kgb_nihil (r : Jaarregels) (h : Werknemershuishouden) (hk : h.kinderen = 0) (x : Euro) :
+    kindgebondenBudgetVoorAfronding h x r = 0 := by
+  simp [kindgebondenBudgetVoorAfronding, KindgebondenBudget.kindgebondenBudgetJaarbedrag, hk]
+
 /-- Without children in care there is no kinderopvangtoeslag, whatever the year. -/
 lemma kinderopvangtoeslag_nihil (h : Werknemershuishouden) (ho : h.opvang = []) (x : Euro)
     (r : Jaarregels) : kinderopvangtoeslagVoorAfronding h x r = 0 := by
@@ -208,9 +236,8 @@ lemma besteedbaar_alleen (r : Jaarregels) (n : ℕ) (huur x : Euro) :
       = zorgtoeslagVoorAfronding (alleen 0 0) x r := rfl
   have h3 : kindgebondenBudgetVoorAfronding (alleen n huur) x r
       = kindgebondenBudgetVoorAfronding (alleen n 0) x r := rfl
-  have h4 : Awir.tegemoetkoming 0 = 0 := by decide +kernel
-  have h5 : (alleen n huur).partner.getD 0 = 0 := rfl
-  rw [besteedbaar, toeslagen, h1, h2, h3, kinderopvangtoeslag_nihil _ rfl, h4, h5]
+  have h4 : (alleen n huur).partner.getD 0 = 0 := rfl
+  rw [besteedbaar, toeslagen, h1, h2, h3, kinderopvangtoeslag_nihil _ rfl, tegemoetkoming_nihil, h4]
   push_cast
   ring
 
@@ -218,12 +245,10 @@ lemma besteedbaar_alleen (r : Jaarregels) (n : ℕ) (huur x : Euro) :
 lemma verandering_per_regel (r : Jaarregels) (s : Samenwoners) (v : Verhuizing) :
     verandering r s v = veranderingBelasting r s v + veranderingZorgtoeslag r s v
       + veranderingKindgebondenBudget r s v + veranderingHuurtoeslag r v := by
-  have h0 : kindgebondenBudgetVoorAfronding (alleen 0 0) v.loonB r = 0 := by
-    simp [kindgebondenBudgetVoorAfronding, KindgebondenBudget.kindgebondenBudgetJaarbedrag, alleen]
-  have h4 : Awir.tegemoetkoming 0 = 0 := by decide +kernel
-  simp only [verandering, besteedbaarSamen, toeslagenSamen, besteedbaar_alleen, h0, h4,
-    veranderingBelasting, veranderingZorgtoeslag, veranderingKindgebondenBudget,
-    veranderingHuurtoeslag]
+  have h0 := kgb_nihil r (alleen 0 0) rfl v.loonB
+  simp only [verandering, besteedbaarSamen, toeslagenSamen, besteedbaar_alleen, h0,
+    tegemoetkoming_nihil, veranderingBelasting, veranderingZorgtoeslag,
+    veranderingKindgebondenBudget, veranderingHuurtoeslag]
   push_cast
   ring
 
@@ -237,9 +262,8 @@ lemma besteedbaarSamen_partners (r : Jaarregels) (s : Samenwoners) (hf : fiscale
       = zorgtoeslagVoorAfronding (huishoudenSamen 0 0 b) a r := rfl
   have h3 : kindgebondenBudgetVoorAfronding (huishoudenSamen n huur b) a r
       = kindgebondenBudgetVoorAfronding (huishoudenSamen n 0 b) a r := rfl
-  have h4 : Awir.tegemoetkoming 0 = 0 := by decide +kernel
-  have h5 : (huishoudenSamen n huur b).partner.getD 0 = b := rfl
-  rw [besteedbaar, toeslagen, h1, h2, h3, kinderopvangtoeslag_nihil _ rfl, h4, h5]
+  have h4 : (huishoudenSamen n huur b).partner.getD 0 = b := rfl
+  rw [besteedbaar, toeslagen, h1, h2, h3, kinderopvangtoeslag_nihil _ rfl, tegemoetkoming_nihil, h4]
   simp only [besteedbaarSamen, belastingSamen, toeslagenSamen, zorgtoeslagSamen,
     kindgebondenBudgetSamen, huurtoeslagSamen, hf, ht, ↓reduceIte]
   push_cast
