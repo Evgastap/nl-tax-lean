@@ -209,14 +209,16 @@ lemma jaarbedrag_partners (x : Euro) :
   norm_num [pct]
   ring_nf
 
-/-- The yearly amount never rises with income. -/
-lemma jaarbedrag_antitoon (metPartner : Bool) :
-    Antitone (zorgtoeslagJaarbedrag p2026 metPartner true) := by
+/-- The yearly amount never rises with income, in any year in which the percentage above the
+drempelinkomen is not negative. -/
+lemma jaarbedrag_antitoon (p : Parameters) (hr : 0 ≤ p.percentageBovenDrempel)
+    (metPartner : Bool) : Antitone (zorgtoeslagJaarbedrag p metPartner true) := by
   intro x y hxy
-  have hr : (0 : ℚ) ≤ pct 13.730 := by norm_num [pct]
-  cases metPartner
-  · simpa only [jaarbedrag_alleenstaande] using afbouw_antitoon hr hxy
-  · simpa only [jaarbedrag_partners] using afbouw_antitoon hr hxy
+  have h : voorZoverMeerDan x p.drempelinkomen ≤ voorZoverMeerDan y p.drempelinkomen :=
+    max_le_max le_rfl (by linarith)
+  have := mul_le_mul_of_nonneg_left h hr
+  cases metPartner <;> simp only [zorgtoeslagJaarbedrag, normpremie] <;>
+    exact max_le_max le_rfl (by simp; linarith)
 
 /-! ## Results -/
 
@@ -252,22 +254,24 @@ theorem afbouw {x : Euro} (hx : 29736 ≤ x) :
 theorem daalt_met_inkomen {x y : Euro} (hxy : x ≤ y) :
     zorgtoeslagAlleenstaande p2026 y ≤ zorgtoeslagAlleenstaande p2026 x ∧
       zorgtoeslagPartners p2026 y ≤ zorgtoeslagPartners p2026 x :=
-  ⟨tegemoetkoming_monotoon (jaarbedrag_antitoon false hxy),
-    tegemoetkoming_monotoon (jaarbedrag_antitoon true hxy)⟩
+  ⟨tegemoetkoming_monotoon (jaarbedrag_antitoon p2026 (by decide +kernel) false hxy),
+    tegemoetkoming_monotoon (jaarbedrag_antitoon p2026 (by decide +kernel) true hxy)⟩
 
 /-- A single person gets zorgtoeslag (at least € 24) up to an income of € 40.857, and nothing from
 € 40.858. This is the official end income. -/
 theorem eindinkomen_alleenstaande {x : Euro} :
     (x ≤ 40857 → 24 ≤ zorgtoeslagAlleenstaande p2026 x) ∧
       (40858 ≤ x → zorgtoeslagAlleenstaande p2026 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon false) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) false) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- Partners get zorgtoeslag (at least € 24) up to a joint income of € 51.142, and nothing from
 € 51.143. This is the official end income. -/
 theorem eindinkomen_partners {x : Euro} :
     (x ≤ 51142 → 24 ≤ zorgtoeslagPartners p2026 x) ∧
       (51143 ≤ x → zorgtoeslagPartners p2026 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon true) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2026 (by decide +kernel) true) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- Two people with incomes of nil or more never get more zorgtoeslag as partners than as two
 singles. This is about the yearly amounts before rounding (art. 2 lid 1 to 3). With a negative
@@ -297,15 +301,6 @@ lemma jaarbedrag_partners_2027 (x : Euro) :
   norm_num [pct]
   ring_nf
 
-/-- The yearly amount of 2027 never rises with income. -/
-lemma jaarbedrag_antitoon_2027 (metPartner : Bool) :
-    Antitone (zorgtoeslagJaarbedrag p2027 metPartner true) := by
-  intro x y hxy
-  have hr : (0 : ℚ) ≤ pct 13.760 := by norm_num [pct]
-  cases metPartner
-  · simpa only [jaarbedrag_alleenstaande_2027] using afbouw_antitoon hr hxy
-  · simpa only [jaarbedrag_partners_2027] using afbouw_antitoon hr hxy
-
 /-! ## Results for 2027 -/
 
 /-- In 2027 a single person with an income up to € 30.910 gets the maximum: € 1.689,437 a year,
@@ -333,13 +328,15 @@ nothing from € 43.018. This is the official end income. -/
 theorem eindinkomen_alleenstaande_2027 {x : Euro} :
     (x ≤ 43017 → 24 ≤ zorgtoeslagAlleenstaande p2027 x) ∧
       (43018 ≤ x → zorgtoeslagAlleenstaande p2027 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon_2027 false) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) false) (by decide +kernel)
+    (by decide +kernel) x
 
 /-- In 2027 partners get zorgtoeslag (at least € 24) up to a joint income of € 54.290, and nothing
 from € 54.291. This is the official end income. -/
 theorem eindinkomen_partners_2027 {x : Euro} :
     (x ≤ 54290 → 24 ≤ zorgtoeslagPartners p2027 x) ∧
       (54291 ≤ x → zorgtoeslagPartners p2027 x = 0) :=
-  eindinkomen (jaarbedrag_antitoon_2027 true) (by decide +kernel) (by decide +kernel) x
+  eindinkomen (jaarbedrag_antitoon p2027 (by decide +kernel) true) (by decide +kernel)
+    (by decide +kernel) x
 
 end NlTax.Toeslagen.Zorgtoeslag

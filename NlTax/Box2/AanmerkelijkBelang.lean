@@ -104,7 +104,7 @@ vervangen door ‘€ 16.178’» (Stcrt. 2026, 43889, art. I onderdeel B). The 
 10.1 does not apply to art. 2.12 «bij het begin van de kalenderjaren 2027 tot en met 2031» (Stb.
 2026, 484, art. XLVIIIB). Art. 4.14a lid 2: «wordt «€ 500.000» vervangen door «€ 420.000»» (Stb.
 2026, 489, art. II onderdeel B), and € 80.000 less each year until it is € 100.000 in 2031 (art. III
-tot en met VI). -/
+tot en met VI). On 1 January 2031 the rates go back to 24,5% and 31% (art. VI onderdeel A). -/
 @[artikel "Wet IB 2001" "2.12, 4.14a lid 2 (tekst per 2027-01-01)"]
 def p2027 : Parameters where
   grensEersteSchijf := 68843

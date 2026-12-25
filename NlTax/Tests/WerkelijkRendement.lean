@@ -18,7 +18,8 @@ In this file
 6. Checks of rules that have no official figures
 7. Special cases: small cash, deemed disposals, options, a deceased partner, the verzamelinkomen
 
-Sources (accessed 19 December 2026)
+Sources (accessed 19 December 2026; the Staatsblad, the Staatscourant and [FI 2027] on 24 December
+2026)
 * [MvT] Memorie van toelichting Wet werkelijk rendement box 3, Kamerstuk 36 748, nr. 3.
 * [Nota 6] Nota naar aanleiding van het verslag, Kamerstuk 36 748, nr. 6.
 * [Wet] Wet werkelijk rendement box 3, Stb. 2026, 488.
@@ -375,12 +376,6 @@ theorem tabel_letterlijk_negatief :
 
 Only the cash exemption has an official example with figures, on the same words in the law in force.
 The other tests check the rules as the explanation states them, for all inputs. -/
-
-/-- [Wet] prints «€ 661» and, for partners, «€ 1.322» in art. 5.56 onderdeel d. [Nota 6]
-calls this the amount for 2025: «De vrijstelling geldt tot een bedrag van € 661 (bedrag 2025).» -/
-theorem contantGeld_wetsvoorstel :
-    contantGeldBedragenWetsvoorstel.bedrag = 661 ∧
-      contantGeldBedragenWetsvoorstel.bedragPartners = 1322 := by decide +kernel
 
 /-- The cash amounts of the law in force on 1 January 2026 (Wet IB 2001 art. 5.10 d): «€ 672» and,
 for partners, «€ 1.344». Art. VI lid 2 a puts the amounts of that article in place of the printed

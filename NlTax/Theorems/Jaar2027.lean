@@ -7,7 +7,7 @@ import NlTax.Theorems.Loon2027
 The figures of 2027 against those of 2026, and the new partner rule of the toeslagen.
 
 In this file
-* Who stops being a toeslagpartner on 1 January 2027 and stays a fiscal partner.
+* Which two adults stop being toeslagpartners on 1 January 2027 and stay fiscal partners.
 * An employee with the same wage in both years: how much more or less income tax and premiums, and
   between which wages it is more.
 * A single renter, a single person without rent and a single parent with two young children, with
@@ -18,13 +18,14 @@ In this file
 * The arbeidskorting that never reaches its printed maximum, and the small drops in the tax tables.
 
 The households have only a wage, no savings unless a theorem names them, and stay the same all year.
-Amounts to spend are before the toeslagen are rounded, unless a theorem says they are awards.
+The employee is 21 or older and under the AOW age. Amounts to spend are before the toeslagen are
+rounded, unless a theorem says they are awards.
 
 Left out
 * Wet IB art. 8.11 lid 2, second sentence: up to the wage where the phase-out starts, the
   arbeidskorting is at least what the wage tax granted. Where that is higher, a difference can be
   other than stated here.
-* The kinderbijslag, of which the amounts of 2027 are not published yet.
+* The kinderbijslag, of which the amounts of 2027 were not published on 24 December 2026.
 
 Open legal questions: none of its own. The modules answer the ones it relies on.
 -/
@@ -38,41 +39,33 @@ open Toeslagen (alleenstaandeHuurder alleenstaandeOuder)
 
 /-! ## The partner rule -/
 
-/-- The facts at play are ten yes-or-no answers, so a claim about them can be checked case by
-case. -/
-private lemma alle_gevallen {P : Samenwoners → Prop}
-    (h : ∀ a b c d e f g i j k, P ⟨a, b, c, d, e, f, g, i, j, k⟩) (s : Samenwoners) : P s := by
-  obtain ⟨a, b, c, d, e, f, g, i, j, k⟩ := s
-  exact h a b c d e f g i j k
-
 /-- In 2026 the two are toeslagpartners exactly when they are partners for the income tax (Awir
 art. 3 lid 1 and 2, Wet IB art. 1.2 lid 1), leaving the exceptions aside. -/
 theorem in_2026_dezelfde_partners (s : Samenwoners) :
     toeslagpartners2026 s = fiscalePartners s := rfl
 
-/-- The new law makes nobody a toeslagpartner who was not one before: whoever is a toeslagpartner
-under the text of 2027 was one under that of 2026 (Awir art. 3; Stb. 2026, 326). -/
+/-- Leaving the exceptions and the choice between several candidates aside, the new law makes nobody
+a toeslagpartner who was not one before: whoever is a toeslagpartner under the text of 2027 was one
+under that of 2026 (Awir art. 3; Stb. 2026, 326). -/
 theorem geen_nieuwe_toeslagpartners_in_2027 (s : Samenwoners)
     (h : toeslagpartners2027 s = true) : toeslagpartners2026 s = true := by
-  revert h
-  exact alle_gevallen (P := fun s => toeslagpartners2027 s = true → toeslagpartners2026 s = true)
-    (by decide +kernel) s
+  obtain ⟨a, b, c, d, e, f, g, i, j, k⟩ := s
+  revert a b c d e f g i j k
+  decide +kernel
 
 /-- Two adults at one address are fiscal partners but no longer toeslagpartners in 2027 exactly when
 only the old letters e and f joined them: they are not married, have no notarial contract, no child
-together, no recognised child, no pension and no home together, and either a child of one of them
-lives there or they were partners the year before. -/
+together, no recognised child, no pension and no home together, and either a child under 18 of one
+of them lives there, with no third adult and no commercial rent between them, or they were partners
+the year before. The exceptions are left aside. -/
 theorem alleen_nog_fiscale_partners_iff (s : Samenwoners) (hv : s.beidenMeerderjarig = true) :
     (fiscalePartners s = true ∧ toeslagpartners2027 s = false) ↔
       (s.gehuwd = false ∧ s.zelfdeAdres = true ∧ s.notarieelContract = false ∧
         gedeeldeGrond s = false ∧
         (s.kindVanEenVanBeiden = true ∨ s.partnersVorigJaar = true)) := by
-  revert hv
-  exact alle_gevallen (P := fun s => s.beidenMeerderjarig = true →
-    ((fiscalePartners s = true ∧ toeslagpartners2027 s = false) ↔
-      (s.gehuwd = false ∧ s.zelfdeAdres = true ∧ s.notarieelContract = false ∧
-        gedeeldeGrond s = false ∧
-        (s.kindVanEenVanBeiden = true ∨ s.partnersVorigJaar = true)))) (by decide +kernel) s
+  obtain ⟨a, b, c, d, e, f, g, i, j, k⟩ := s
+  revert a b c d e f g i j k
+  decide +kernel
 
 /-- A parent with a child under 18 and one other adult in the home, with nothing else that joins
 them: toeslagpartners in 2026, not any more in 2027, and fiscal partners in both years. -/
@@ -82,25 +75,10 @@ theorem ouder_met_huisgenoot :
       fiscalePartners ouderMetHuisgenoot = true := by
   decide +kernel
 
-/-! ## Helpers: both years as formulas
+/-! ## Helpers: the difference between the years as a formula
 
-A formula made of straight pieces, and the check that it is nowhere below nil, are in
+The formulas of both years, and the check that a formula is nowhere below nil, are in
 `NlTax.Theorems.Loon2027`. -/
-
-/-- What an employee owes in 2026, as a formula. -/
-lemma verschuldigd_formule_2026 (w : Euro) (b : Bool) :
-    verschuldigd jaar2026 { overigInkomenWerkEnWoning := w, arbeidsinkomen := w, iackRecht := b }
-      = waarde w (verschuldigdF jaar2026 b) := by
-  rw [Toeslagen.verschuldigd_loon]
-  cases b <;> rfl
-
-/-- What an employee without a partner or savings has to spend in 2026, as a formula. -/
-lemma besteedbaar_formule_2026 (k : ℕ) (R x : Euro) :
-    besteedbaarVoorAfronding { kinderen := k, huur := R } x
-      = waarde x (besteedbaarF regels2026 k R) :=
-  besteedbaar_formule regels2026 k R x verschuldigd_formule_2026 (by decide +kernel)
-    (by rw [Toeslagen.toetsingsinkomen_is_loon _ rfl]; simp)
-    (Toeslagen.vermogenstoetsen _ rfl x)
 
 /-- How much more income tax and premiums an employee with only a wage `x` owes in 2027 than in
 2026; negative when it is less. -/
@@ -112,7 +90,7 @@ def meerBelasting (x : Euro) : Euro :=
 `x` and the same rent; negative when it is less. -/
 @[modelkeuze "verschil tussen 2027 en 2026 bij hetzelfde loon en dezelfde huur"]
 def meerTeBesteden (h : Werknemershuishouden) (x : Euro) : Euro :=
-  besteedbaarVoorAfronding h x regels2027 - besteedbaarVoorAfronding h x
+  besteedbaarVoorAfronding h x regels2027 - besteedbaarVoorAfronding h x regels2026
 
 /-- `meerBelasting` as a formula. -/
 @[modelkeuze "formule van meerBelasting"]
@@ -205,9 +183,9 @@ theorem meer_belasting_in_2027_iff {x : Euro} (hx : 0 ≤ x) :
 
 /-- A single renter who pays € 750 a month in both years and earns the same wage has more to spend
 in 2027, whatever the wage: at least € 13,69 (at € 23.425, where the huurtoeslag of 2026 starts to
-fall) and at most € 707,74 (at € 30.910, where the zorgtoeslag of 2027 does). One person under the
-AOW age, only a wage, no savings; tax and premiums, zorgtoeslag and huurtoeslag, before rounding.
-Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht art. 21. -/
+fall) and at most € 707,74 (at € 30.910, where the zorgtoeslag of 2027 does). One person aged 21 or
+older and under the AOW age, only a wage, no savings; tax and premiums, zorgtoeslag and huurtoeslag,
+before rounding. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht art. 21. -/
 theorem huurder_750_heeft_meer_in_2027 {x : Euro} (hx : 0 ≤ x) :
     (13.69481 ≤ meerTeBesteden (alleenstaandeHuurder 750) x ∧
       meerTeBesteden (alleenstaandeHuurder 750) x ≤ 707.74459) ∧
@@ -247,8 +225,9 @@ spend in 2027 as in 2026 exactly up to a wage of about € 135.834,22 (15756769/
 € 1.009,12 more (at € 32.475, where the huurtoeslag of 2027 starts to fall), and above that wage at
 most € 86,36 less (at about € 141.928,63, where the kindgebonden budget of 2027 ends).
 Only a wage, no savings; tax and premiums with the IACK, zorgtoeslag, kindgebonden budget and
-huurtoeslag before rounding. Wet IB art. 2.10, 8.10, 8.11, 8.14a; Wfsv art. 10; Wzt art. 2; Wkb
-art. 2; Wht art. 21. -/
+huurtoeslag before rounding. The highest IACK is € 2.927, a model choice
+(`Indexatie.iack_maximum_2027`); with € 2.926 he has up to € 1 less in 2027. Wet IB art. 2.10, 8.10,
+8.11, 8.14a; Wfsv art. 10; Wzt art. 2; Wkb art. 2; Wht art. 21. -/
 theorem ouder_750_in_2027 {x : Euro} (hx : 0 ≤ x) :
     (0 ≤ meerTeBesteden (alleenstaandeOuder 750) x ↔ x ≤ 15756769 / 116) ∧
     (-3475823 / 40250 ≤ meerTeBesteden (alleenstaandeOuder 750) x ∧
@@ -301,18 +280,11 @@ lemma huurder_besteedbaar_2027 {R x : Euro} (hR : 600 ≤ R) (h0 : 30910 ≤ x) 
       = 12 * Huurtoeslag.huurtoeslagVoorInkomen Huurtoeslag.p2027 1 false R + 22484.74015
         + pct 18.929 * x := by
   have hV := voorInkomen_vanaf_600_2027 hR
-  have ht : waarde x (verschuldigdF jaar2027 false) = pct 35.84 * x
-      - (3164 - pct 6.340 * (x - 30910)) - (5400 + pct 1.869 * (x - 26865)) := by
-    rw [← verschuldigd_formule_2027, verschuldigd_loon, tarief_rij1 (by linarith) h1,
-      premiebasis_rij1 (by linarith) h1, ahk_afbouw h0 (by linarith),
-      ak_deel_c (by linarith) (by linarith), iack_zonder_recht,
-      max_eq_right (by norm_num [pct]; linarith)]
-    simp only [pct]; ring
-  have hz : waarde x (zorgtoeslagF Zorgtoeslag.p2027) = 1689.437 - pct 13.760 * (x - 30910) := by
-    simp only [zorgtoeslagF, bovenF, waarde, Zorgtoeslag.p2027, Awir.drempelinkomen2027]
-    rw [max_eq_right (by linarith : (0 : ℚ) ≤ x - 30910),
-      max_eq_right (by norm_num [pct]; linarith)]
-    simp only [pct]; ring
+  have hl : waarde x (verschil (zorgtoeslagF Zorgtoeslag.p2027) (verschuldigdF jaar2027 false))
+      = 5942653 / 1000 + 200431743 / 20000 + (-86 / 625 - 40311 / 100000) * x := by
+    rcases h0.eq_or_lt with rfl | h0
+    · decide +kernel
+    · exact lijn_klopt (b := some 39337) h0 (by simpa using h1) _ (_, _) (by decide +kernel)
   have hh : waarde x (huurtoeslagF Huurtoeslag.p2027 1 R)
       = 12 * Huurtoeslag.huurtoeslagVoorInkomen Huurtoeslag.p2027 1 false R
         - pct 27 * (x - 24150) := by
@@ -324,26 +296,30 @@ lemma huurder_besteedbaar_2027 {R x : Euro} (hR : 600 ≤ R) (h0 : 30910 ≤ x) 
       max_eq_right (by norm_num [pct]; linarith)]
     ring
   rw [show alleenstaandeHuurder R = { kinderen := 0, huur := R } from rfl, besteedbaar_formule_2027]
-  have hs : waarde x (besteedbaarF regels2027 0 R) = x - waarde x (verschuldigdF jaar2027 false)
-      + (waarde x (zorgtoeslagF Zorgtoeslag.p2027) + 0
-        + waarde x (huurtoeslagF Huurtoeslag.p2027 1 R)) := rfl
-  rw [hs, ht, hz, hh]
+  have hs : waarde x (besteedbaarF regels2027 0 R) = x
+      + waarde x (verschil (zorgtoeslagF Zorgtoeslag.p2027) (verschuldigdF jaar2027 false))
+      + waarde x (huurtoeslagF Huurtoeslag.p2027 1 R) := by
+    simp only [besteedbaarF, waarde, kindgebondenBudgetF, ↓reduceIte, lt_irrefl, decide_false,
+      Nat.add_zero]
+    ring
+  rw [hs, hl, hh]
   simp only [pct]; ring
 
 /-- In 2027 a single renter (rent at least € 600 a month) keeps 18,929 cents of each extra euro of
 wage from € 30.910 to € 39.337, a little less than the 19,072 cents of 2026 from € 29.736 to
 € 38.883. In 2027 he pays 35,84% tax and premiums and loses 6,34% algemene heffingskorting, 13,76%
-zorgtoeslag and 27% huurtoeslag; the arbeidskorting gives 1,869% back. Under the AOW age, only a
-wage, no savings, before rounding. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10; Wzt art. 2; Wht
-art. 21. -/
+zorgtoeslag and 27% huurtoeslag; the arbeidskorting gives 1,869% back. Aged 21 or older and under
+the AOW age, only a wage, no savings, before rounding. Wet IB art. 2.10, 8.10, 8.11; Wfsv art. 10;
+Wzt art. 2; Wht art. 21. -/
 theorem huurder_houdt_over_in_2027 {R x y : Euro} (hR : 600 ≤ R) (hxy : x ≤ y) :
     (30910 ≤ x → y ≤ 39337 →
       besteedbaarVoorAfronding (alleenstaandeHuurder R) y regels2027
         - besteedbaarVoorAfronding (alleenstaandeHuurder R) x regels2027
           = pct 18.929 * (y - x)) ∧
     (29736 ≤ x → y ≤ 38883 →
-      besteedbaarVoorAfronding (alleenstaandeHuurder R) y
-        - besteedbaarVoorAfronding (alleenstaandeHuurder R) x = pct 19.072 * (y - x)) := by
+      besteedbaarVoorAfronding (alleenstaandeHuurder R) y regels2026
+        - besteedbaarVoorAfronding (alleenstaandeHuurder R) x regels2026
+          = pct 19.072 * (y - x)) := by
   refine ⟨fun hx hy => ?_, (Toeslagen.alleenstaande_huurder_houdt_over hR hxy).2.1⟩
   rw [huurder_besteedbaar_2027 hR (by linarith) hy, huurder_besteedbaar_2027 hR hx (by linarith)]
   ring
@@ -359,9 +335,9 @@ theorem lagere_vermogensgrens_in_2027 (h : Werknemershuishouden) (hp : h.partner
     (zorgtoeslagVoorAfronding h x regels2027 = 0 ∧
       kindgebondenBudgetVoorAfronding h x regels2027 = 0) ∧
     (h.spaargeld ≤ 146011 →
-      Zorgtoeslag.vermogenstoets Zorgtoeslag.p2026 (awirHuishouden h x) = true ∧
+      Zorgtoeslag.vermogenstoets Zorgtoeslag.p2026 (awirHuishouden h x regels2026) = true ∧
         KindgebondenBudget.vermogenstoets KindgebondenBudget.p2026
-          (awirHuishouden h x) = true) := by
+          (awirHuishouden h x regels2026) = true) := by
   have hn (r : Jaarregels) : Awir.partnerHeleJaar (awirHuishouden h x r) = false := by
     simp [Awir.partnerHeleJaar, Awir.maanden, awirHuishouden, hp]
   have h1 : ¬ h.spaargeld ≤ 119122 := not_le.mpr h0
@@ -381,7 +357,7 @@ theorem lagere_vermogensgrens_in_2027 (h : Werknemershuishouden) (hp : h.partner
 No childcare; with these savings there is no huurtoeslag in either year. The awards as paid, rounded
 (Wzt art. 3 lid 1; Wkb art. 1 lid 4; Awir art. 7 lid 3 and 14). -/
 theorem ouder_boven_de_lagere_vermogensgrens :
-    toeslagen { alleenstaandeOuder 750 with spaargeld := 119123 } 25000 = 10126 ∧
+    toeslagen { alleenstaandeOuder 750 with spaargeld := 119123 } 25000 regels2026 = 10126 ∧
       toeslagen { alleenstaandeOuder 750 with spaargeld := 119123 } 25000 regels2027 = 0 := by
   decide +kernel
 

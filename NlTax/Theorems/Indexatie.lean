@@ -6,10 +6,16 @@ import NlTax.Toeslagen
 
 Hoofdstuk 10 of the Wet IB 2001 says how most amounts and percentages are replaced each year. The
 model takes the printed figures as data; the theorems here check them against the rules that
-produced them. A typo of one unit in the last printed digit breaks at least one theorem, except in
-the box 3 percentages (only their two decimals are checked) and in the rates that
-`Heffingskortingen` repeats (checked by `jaar2026_consistent` and `jaar2025_consistent`). For 2027
-the same holds for every indexed amount, in all modules.
+produced them. The figures checked are
+* for 2026: the box 1 rates and brackets, the own home, the credits and box 3;
+* for 2027: every amount that hoofdstuk 10, the Awir, the Wkb and the Wht index, in all modules, and
+  with them the 2026 amounts that the step to 2027 starts from.
+
+A typo of one unit in the last printed digit of one of these figures breaks at least one theorem.
+There are two exceptions: the box 3 percentages, of which only the two decimals are checked, and the
+€ 153 million for energy investments of 2026, checked in whole millions. The rates that
+`Heffingskortingen` repeats from the tariff are checked by `jaar2027_consistent`,
+`jaar2026_consistent` and `jaar2025_consistent` in `NlTax.Inkomstenbelasting`.
 
 In this file
 * The statutory rounding rules and the 2026 factors.
@@ -22,9 +28,9 @@ In this file
 
 Left out
 * The yearly computation itself. The law starts from the unrounded figure of the year before (art.
-  10.5 lid 1, third sentence), which is not published, so starting from the printed 2025 figure is a
+  10.5 lid 1, third sentence), which is not published, so starting from the printed figure is a
   consistency check. For the forfait threshold and percentages, where the gap matters, the theorems
-  quantify over the unrounded 2025 figure.
+  quantify over the unrounded figure of the year before.
 * How the box 3 percentages follow from the CBS and DNB series (art. 10.6ter).
 * 2027 figures that an act or decree sets by itself (premiums, standaardpremie, box 2 rates, the
   cuts for businesses, the childcare prices and table) or that follow the AOW (the franchise for
@@ -146,16 +152,13 @@ daarmee 100/110,6.» (Stcrt. 2025, 40487, toelichting). -/
 @[artikel "Wet IB 2001" "10.3 lid 5 (Stcrt. 2025, 40487, toelichting)"]
 def factorWoningwaarden2026 : ℚ := 100 / 110.6
 
-/-- The monthly minimum wage for benefit computations on 1 January 2026, € 2.294,40.
+/-- The monthly minimum wage for benefit computations on 1 January 2025. Those of 2026 and 2027 are
+in `NlTax.Toeslagen.Awir`.
 
 Wet minimumloon en minimumvakantiebijslag art. 8 lid 1: «Het minimumloon bedraagt: [...] b. voor
 de toepassing van wetten die ten aanzien van de berekening van uitkeringen of tegemoetkomingen
-naar deze wet verwijzen: over elke uitbetalingstermijn van een maand [...] per 1 januari 2026:
-€ 2.294,40». -/
-@[artikel "Wet minimumloon en minimumvakantiebijslag" "8 lid 1 b (tekst 1-1-2026)"]
-def minimumloonPerMaand2026 : Euro := 2294.40
-
-/-- The same amount on 1 January 2025: «per 1 januari 2025: € 2.191,80» (art. 8 lid 1 b). -/
+naar deze wet verwijzen: over elke uitbetalingstermijn van een maand [...] per 1 januari 2025:
+€ 2.191,80». -/
 @[artikel "Wet minimumloon en minimumvakantiebijslag" "8 lid 1 b (tekst 1-1-2025)"]
 def minimumloonPerMaand2025 : Euro := 2191.80
 
@@ -445,7 +448,7 @@ onderdeel b, van de Wet minimumloon en minimumvakantiebijslag bedoelde bedrag.»
 239,57% van het twaalfvoud [...], verminderd met € 16.325.» No rounding is named; the direction is
 an observation. The minimum wage of 1 July 2025 (€ 2.245,80) would give € 29.106 for the first. -/
 theorem minimumloonbedragen_2026 :
-    let m := 12 * minimumloonPerMaand2026
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2026
     (⌈108 / 100 * m⌉ : ℚ) = Heffingskortingen.p2026.ahkAfbouwgrens ∧
       (⌊4346 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2026.akGrensB ∧
       (⌊9387 / 10000 * m⌋ : ℚ) = Heffingskortingen.p2026.akGrensC ∧
@@ -484,7 +487,7 @@ With the unrounded amounts in the denominator and the printed maxima in the nume
 lid 3 would give 31,010% for 2026 and 30,031% for 2025, not the printed 31,009% and 30,030%. For
 lid 2 and 5 and art. 10.6b lid 2 both ways give the printed percentage. -/
 theorem arbeidskorting_percentageB_ongerond :
-    let m := 12 * minimumloonPerMaand2026
+    let m := 12 * Toeslagen.Awir.minimumloonPerMaandJanuari2026
     let n := 12 * minimumloonPerMaand2025
     let p := Heffingskortingen.p2026
     let q := Heffingskortingen.p2025
@@ -981,8 +984,9 @@ than the two printed amounts give.
 The regulation prints € 3.079 (3.032 × 1,015548 = 3.079,14) and a cut of € 153 (151 × 1,015548 =
 153,35) (Stcrt. 2026, 43889, art. I onderdeel AC and VIII onderdeel A). That leaves € 2.926, but its
 explanation says: «Het maximumkortingsbedrag voor de IACK per 1 januari 2027 bedraagt daarmee (na
-afronding) € 2.927.» This fits if the € 153 comes off 3.079,14 and only the result is rounded up. No
-source prints those steps. -/
+afronding) € 2.927.» No source prints the steps. From the printed 2026 amount, 3.079,14 minus 153
+and then rounded up also ends at € 2.927. That is one calculation that fits, not the official one:
+the law starts from a lower amount with cents, which is not published (`naar_beneden_2027`). -/
 theorem iack_maximum_2027 :
     let p := Heffingskortingen.p2026
     let q := Heffingskortingen.p2027
@@ -1085,8 +1089,9 @@ the maximum for energy investments from € 153 to € 155 million.
 
 2.900 and 3.800 times 1,015548 are 2.945,09 and 3.859,08. Rounded up to a multiple of € 100 they
 give the printed amounts; rounded down they would stay as they were, as in 2026
-(`schuldendrempel_2026`). The energy maximum is 155.378.844 rounded down to a whole million (art.
-3.41, 3.42, 3.47 and 5.3 lid 3 f; art. 10.1). No source names these steps. -/
+(`schuldendrempel_2026`). The energy maximum, the same per business and per person, is 155.378.844
+rounded down to a whole million (art. 3.41, 3.42, 3.47 and 5.3 lid 3 f; art. 10.1). No source names
+these steps. -/
 theorem grote_stappen_2027 :
     (∀ b ∈ [(Winst.kia2026.ondergrens, Winst.kia2027.ondergrens),
         (Winst.p2026.desinvesteringsdrempel, Winst.p2027.desinvesteringsdrempel),
@@ -1095,7 +1100,8 @@ theorem grote_stappen_2027 :
         (⌊b.1 * indexatiefactor2027 / 100⌋ : ℚ) * 100 = b.1) ∧
       Box3.p2027Wettekst.schuldendrempelPartners = 2 * Box3.p2027Wettekst.schuldendrempel ∧
       (⌊Winst.p2026.eiaMaximum * indexatiefactor2027 / 1000000⌋ : ℚ) * 1000000
-        = Winst.p2027.eiaMaximum := by
+        = Winst.p2027.eiaMaximum ∧
+      Winst.p2027.eiaTotaalMaximum = some Winst.p2027.eiaMaximum := by
   decide +kernel
 
 /-- The tax-free wealth of box 3 went from € 59.357 to € 60.280, and the exemptions for death-cover
@@ -1123,7 +1129,8 @@ is exempt up to € 6.927, and the Hillen deduction is 67,067%.
 
 1.350.000 × 1,015548 = 1.370.989,80, rounded down to a multiple of € 10.000 (art. 10.3 lid 2, 10.5
 lid 1). € 4.795 and € 7.535 are 0,35% and 0,55% of it (art. 10.3 lid 8). 6.633 × 106,91 / 102,38 =
-6.926,49, rounded up (art. 10.6). 71,867 − 4,8 = 67,067 (art. 10.6bis). -/
+6.926,49, rounded up (art. 10.6). 71,867 − 4,8 = 67,067 (art. 10.6bis). The law starts from the
+unrounded 2026 threshold, which is not published (`forfaitgrens_2027_ongerond`). -/
 theorem eigen_woning_2027 :
     let p := EigenWoning.p2026
     let q := EigenWoning.p2027
@@ -1134,6 +1141,22 @@ theorem eigen_woning_2027 :
       (⌈p.kamerverhuurGrens * factorWoninghuren2027⌉ : ℚ) = q.kamerverhuurGrens ∧
       q.hillenPct = p.hillenPct - pct 4.8 ∧ q.hillenPct = EigenWoning.hillenpercentage 1 := by
   decide +kernel
+
+/-- Every unrounded 2026 threshold from € 1.350.000 up to about € 1.358.872,25 gives the printed
+€ 1.370.000 for 2027.
+
+The law starts from the unrounded 2026 threshold (art. 10.5 lid 1, third sentence). From about
+€ 1.358.872,25 the product with 1,015548 reaches € 1.380.000 (art. 10.3 lid 2, 10.5 lid 1). -/
+theorem forfaitgrens_2027_ongerond (u : Euro) (h0 : 1350000 ≤ u)
+    (h1 : u * indexatiefactor2027 < 1380000) :
+    naarBenedenOpTienduizend (u * indexatiefactor2027) = EigenWoning.p2027.forfaitGrens5 := by
+  have hf : indexatiefactor2027 = 1.015548 := rfl
+  have hp : EigenWoning.p2027.forfaitGrens5 = ((137 : ℤ) : ℚ) * 10000 := by
+    norm_num [EigenWoning.p2027]
+  rw [hp, naarBenedenOpTienduizend_eq_iff, hf]
+  rw [hf] at h1
+  push_cast
+  constructor <;> linarith
 
 /-- The forfait percentage for most homes stays 0,35% in 2027, but the printed 0,35% of 2026 would
 give 0,30%.

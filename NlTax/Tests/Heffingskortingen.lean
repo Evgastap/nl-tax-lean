@@ -611,6 +611,16 @@ example :
     ∧ Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027 (loon 45000 true)
         = 8241.11595 - 2927 := by decide +kernel
 
+/-- Own example: the same employee with € 150.000 in the bank on 1 January, with the box 3
+percentages for provisional assessments. Box 3 adds 410,20 of tax (the example of the page Box
+3-inkomen op mijn voorlopige aanslag 2027), and its income of 1.139,44 lowers the algemene
+heffingskorting by 72,24. -/
+example :
+    Inkomstenbelasting.aanslag Inkomstenbelasting.jaar2027Voorlopig
+        { overigInkomenWerkEnWoning := 45000, arbeidsinkomen := 45000,
+          vermogen := ⟨150000, 0, 0⟩ }
+      = 8241.11595 + pct 36 * 1139.444 + pct 6.340 * 1139.444 := by decide +kernel
+
 /-- Income tax and premium computed separately (art. 2.7 and Wfsv art. 9) add up to the total
 (derived; the total is the 547,42685 above): wage 20.000, income tax 1.620 and premium 5.530,
 credits split 8,10/35,75 and 27,65/35,75. -/

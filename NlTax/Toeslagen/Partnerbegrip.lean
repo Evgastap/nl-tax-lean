@@ -6,7 +6,16 @@ import NlTax.Basic
 A partner's income counts for a toeslag, and a partner changes the amounts. Until 2026 the toeslagen
 and the income tax used nearly the same list of grounds. From 1 January 2027 the toeslagen drop two
 of them (Wet vereenvoudiging partnerbegrip toeslagen, Stb. 2026, 326), and the income tax keeps
-them. So two people can be fiscal partners without being toeslagpartners.
+them. The new text also asks that both are 18 or older, for every ground except marriage. Until 2026
+a child or a home together was enough without that. So two people can be fiscal partners without
+being toeslagpartners.
+
+For the huurtoeslag an adult at the address who is not a partner is a medebewoner, unless he rents
+a part of the home under a written contract (Awir art. 2 lid 1 e). The income of a medebewoner still
+counts there (Awir art. 7 lid 2). Only the wealth test differs: he is tested alone against the limit
+for one person, no longer together with the claimant (Awir art. 7 lid 3 and 4). So for two adults
+who stop being toeslagpartners, the income that counts changes for the zorgtoeslag, the kindgebonden
+budget and the kinderopvangtoeslag.
 
 In this file
 * `Samenwoners`: the facts about two people on one day.
@@ -18,10 +27,15 @@ Left out
   the two lived at one address (AWR art. 5a lid 2, Wet IB art. 1.2 lid 2). For the toeslagen it
   worked forward only (Awir art. 3 lid 3), and that rule ends in 2027 too.
 * The exceptions, which the caller checks: parents and children (Awir art. 3 lid 5 a, Wet IB
-  art. 1.2 lid 4 a), foster children, a divorce that has been filed for, a stay in a shelter or a
-  nursing home, and until 2027 refugees from Ukraine. From 2027 a decree lists the exceptions for
-  the toeslagen (Uitvoeringsbesluit Awir art. 1ter). It was not in the Staatsblad on 24 December
-  2026.
+  art. 1.2 lid 4 a), foster children, a divorce that has been filed for, and a stay in a shelter.
+  From 2027 a decree lists the exceptions for the toeslagen (Uitvoeringsbesluit Awir art. 1ter). It
+  was not in the Staatsblad on 24 December 2026. Two exceptions, both for a child of one of the two
+  at the address, end with that ground: for refugees from Ukraine (Awir art. 3b) and for informal
+  carers (Verzamelbesluit Toeslagen 2.4).
+* A move to a nursing home. In 2026 partners stay partners unless one of them asks otherwise (Awir
+  art. 3 lid 6). From 2027 unmarried partners stay partners only if one of them asks, for as long as
+  the stay lasts (art. 3 lid 5). Spouses stay partners, and the way out for them is meant to be in
+  the decree.
 * Which of several candidates is the partner (Awir art. 3 lid 4, from 2027 lid 3).
 
 The results are in `NlTax.Theorems.Jaar2027`. Open legal questions: none of its own.

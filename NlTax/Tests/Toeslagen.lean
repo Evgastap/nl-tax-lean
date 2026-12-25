@@ -547,6 +547,15 @@ example :
 example : basishuur p2027 1 = 212.70 ∧ basishuur p2027 2 = 210.89 ∧ basishuur p2027 4 = 210.89 := by
   decide +kernel
 
+-- [VHV] disagrees with the law on the aftoppingsgrens of two persons: «aftoppingsgrens: €740,12
+-- voor alleenstaanden of €793,18 voor meerpersoonshuishoudens». Wht art. 20 lid 2 a puts «één of
+-- twee personen» in the low group. At a rent of € 793,18 or more the page gives two persons
+-- (65% − 40%) × (793,18 − 740,12) = € 13,265 a month more. For 2026 the page has the groups right.
+example : aftoppingsgrens p2027 1 = 740.12 ∧ aftoppingsgrens p2027 2 = 740.12 ∧
+    aftoppingsgrens p2027 3 = 793.18 ∧
+    huurtoeslagVoorInkomen { p2027 with aftoppingsgrensEenOfTwee := 793.18 } 2 false 793.18
+      - huurtoeslagVoorInkomen p2027 2 false 793.18 = 13.265 := by decide +kernel
+
 -- [KI] voorbeeld 2: «tellen wij € 12.000 - € 6.380 = € 5.620 aan inkomen van uw kind mee.»
 -- Voorbeeld 1: a child with € 4.000 does not count.
 example : Awir.inkomenMedebewoner Awir.p2027 true 12000 = 5620 ∧

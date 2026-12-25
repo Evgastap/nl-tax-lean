@@ -724,6 +724,15 @@ theorem jaar2025_consistent :
     jaar2025.kortingen.premieWlz = jaar2025.box1.premies.wlz := by
   decide +kernel
 
+/-- The credit module and the tariff module use the same first-bracket rate and premium percentages
+for 2027 (art. 8.1 lid 1 a and c; art. 2.10; Wfsv art. 11). -/
+theorem jaar2027_consistent :
+    jaar2027.kortingen.tariefEersteSchijf = jaar2027.box1.tarief.percentageEersteSchijf ∧
+    jaar2027.kortingen.premieAow = jaar2027.box1.premies.aow ∧
+    jaar2027.kortingen.premieAnw = jaar2027.box1.premies.anw ∧
+    jaar2027.kortingen.premieWlz = jaar2027.box1.premies.wlz := by
+  decide +kernel
+
 /-! ## Results: the personal deductions over the three boxes -/
 
 /-- The personal deductions leave the box 2 income alone when there is no positive box 2 income, or

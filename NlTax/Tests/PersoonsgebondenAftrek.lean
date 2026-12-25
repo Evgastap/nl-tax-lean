@@ -105,9 +105,13 @@ example : giftenInNatura true (2000 + 240000) (2000 + 200000) = 202000 := by dec
 example : giftenInNatura false 10001 0 = 0 ∧ giftenInNatura false 10000 0 = 10000 ∧
     giftenInNatura true 20000 0 = 20000 := by decide +kernel
 
--- Own example: gifts under an obligation from before 4 October 2022 do not use up the maximum.
-example : aftrekPeriodiekeGiften p2026
-    { periodiek := 2000000, periodiekOudeVerplichting := 300000 } = 1800000 := by decide +kernel
+-- Own example: gifts under an obligation from before 4 October 2022 do not use up the maximum in
+-- 2026. In 2027 they fall under it, also when there are no other gifts.
+example :
+    let g : Giften := { periodiek := 2000000, periodiekOudeVerplichting := 300000 }
+    aftrekPeriodiekeGiften p2026 g = 1800000 ∧ aftrekPeriodiekeGiften p2027 g = 1500000 ∧
+      aftrekPeriodiekeGiften p2027 { periodiekOudeVerplichting := 2000000 } = 1500000 := by
+  decide +kernel
 
 -- Own example: the € 60 applies up to an income of 6.000, also with no or a negative income; then
 -- nothing is deductible, because the maximum is nil.

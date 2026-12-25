@@ -20,9 +20,9 @@ The review of December 2026 corrected two rules to follow court rulings, art. 8.
 
 ## The rules of 2027
 
-No consolidated text of 2027 was online on 24 December 2026, so the 2027 rules are the 2026 text with the published changes: Stb. 2026, 326, 376, 484, 485, 486 and 489, and the older acts with a step in 2027; Stcrt. 2026, 25913, 38817, 39507, 40523, 41699, 42053, 43045, 43531 and 43889; and for the kinderopvangtoeslag Stb. 2026, 308 and 391.
+No consolidated text of 2027 was online on 24 December 2026, so the 2027 rules are the 2026 text with the published changes: Stb. 2026, 326, 376 (with the start date of its art. I A in Stb. 2026, 483), 484, 485, 486 and 489, and the older acts with a step in 2027; Stcrt. 2026, 25913, 38817, 39507, 40523, 41699, 42053, 43045, 43531 and 43889; and for the kinderopvangtoeslag Stb. 2026, 184 (in force through Stb. 2026, 253), 308 and 391.
 
-- Every article below with a yearly amount or percentage has its 2027 figures next to those of 2026, in the same module: `p2027`, or `tarief2027`, `premies2027`, `kia2027`, `ruimte2027`, `vrijstellingen2027`, `tabel2027` and, for box 3, `p2027Wettekst` and `p2027Voorlopig`. `dieetbedrag2026` also holds for 2027. A name with 2026 in the Model column stands for both years.
+- Every article below with a yearly amount or percentage has its 2027 figures next to those of 2026, in the same module: `p2027`, or `tarief2027`, `premies2027`, `kia2027`, `ruimte2027`, `vrijstellingen2027`, `tabel2027` and, for box 3, `p2027Wettekst` and `p2027Voorlopig`. Two exceptions: `dieetbedrag2026` also holds for 2027, and `belastingrentepercentage` keeps the 5% of 2026. A parameter set with 2026 in its name has a 2027 counterpart, unless the note says otherwise. A theorem with 2026 in its name is about 2026.
 - The amounts in the notes are those of 2026, unless 2027 is named.
 - The kinderbijslag of 2027 is not in the model. Its amounts were not published on 24 December 2026.
 - `Inkomstenbelasting.jaar2027` is the whole assessment for 2027, and `NlTax/Toeslagen.lean` takes `regels2027` as a last argument.
@@ -68,7 +68,7 @@ A covered row means the rule is a definition in its own module. It does not mean
 | 2.2 | out of scope | | Residence fiction for posted officials: facts, cross-border. | |
 | 2.3 | covered | `Inkomstenbelasting.gecombineerdeInkomensheffing` | Three bases, each with its own tax. | |
 | 2.4 lid 1-3 | covered | | Resident branch only; the non-resident branch (afdeling 7) is out of scope. | |
-| 2.5, 2.6 | repealed | | | |
+| 2.5, 2.6 | repealed | | 2.6 ended on 1 January 2025. Until 31 December 2026 a worker who had the expat scheme (30%-regeling) in the last pay period of 2023 could still choose to be taxed as a non-resident in box 2 and box 3 (old 2.6; Stb. 2023, 499, art. XIIA). The model leaves that choice out. | |
 | 2.7 lid 1 first sentence | covered | `Inkomstenbelasting.gecombineerdeInkomensheffing` | | |
 | 2.7 lid 1 second sentence | covered | `Heffingskortingen.verschuldigdeInkomstenbelasting` | No double-tax relief, so «na toepassing van regelingen» changes nothing. | |
 | 2.7 lid 1 third sentence | out of scope | | Non-resident taxpayers. | |
@@ -241,7 +241,7 @@ Model names without a module are in `NlTax/Box1/Inkomensvoorzieningen.lean`. `me
 | 3.1 lid 2 j | covered | `Inkomstenbelasting.persoonsgebondenAftrekBox1` | | |
 | 3.110 | covered | `belastbareInkomsten`, `belastbareInkomstenEigenWoning` | | |
 | 3.111 lid 1-6 | covered | `Woningsoort` | Which lid applies is a fact; each case maps to its 3.112 rule. | |
-| 3.111 lid 7-11 | out of scope | | Who counts as a third party, one main home per couple, business use: facts. | |
+| 3.111 lid 7-12 | out of scope | | Who counts as a third party, one main home per couple, business use, and, from 1 January 2027, when a home with a clause that shares its change in value still counts as an eigen woning (lid 12: Stb. 2026, 376, art. I A; Stb. 2026, 483, art. VIII): facts. | |
 | 3.112 lid 1 | covered | `eigenwoningforfait` | | |
 | 3.112 lid 2-3 | out of scope | | WOZ value is an input. | |
 | 3.112 lid 4 | covered | `voordelenArt3112` | | |
@@ -619,7 +619,7 @@ Model names without a module are in `NlTax/PersoonsgebondenAftrek.lean`. `metFei
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
-| 8.1 lid 1 a | covered | `Parameters.tariefEersteSchijf`, theorem `jaar2026_consistent` | | |
+| 8.1 lid 1 a | covered | `Parameters.tariefEersteSchijf`, theorems `jaar2026_consistent`, `jaar2027_consistent` | | |
 | 8.1 lid 1 b | covered | `Inkomstenbelasting.gecombineerdeInkomensheffing`, `Box1.gecombineerdeHeffingBox1` | | |
 | 8.1 lid 1 c | covered | `gecombineerdHeffingspercentage` | | |
 | 8.1 lid 1 d | covered | `gecombineerdeHeffingskortingVoorMaximum` | | |
@@ -661,14 +661,14 @@ The figures of 2026 and 2027 are in the parameter sets as printed. `NlTax/Theore
 | 10.2 | out of scope | `tabelcorrectiefactor2026` | The factor comes from CBS price indices and is taken as printed. | |
 | 10.2a | covered | `tariefsaanpassing_2026`, `tarief_percentages_2026_2027` | Theorem on both tables, for 2025, 2026 and 2027. | |
 | 10.2b | out of scope | | Yearly replacement of the jaarruimte figures in 3.127 lid 1 and 3. The model takes the figures as printed. Lid 1 does not apply from 2027 to 2032 (Stb. 2026, 484, art. LVII), so the maximum income stays € 137.800. | |
-| 10.3 lid 1-8 with 10.5 | covered | `naarBenedenOpVijfhonderdste`, `naarBenedenOpTienduizend`, `forfaitgrens_2026`, `forfait_lid6_7`, `forfait_vaste_bedragen`, `forfait_pct4_2026_iff`, `eigen_woning_2027`, `forfait_pct4_2027` | Consistency with the printed figures only. Lid 3 starts from an unrounded percentage that is not published; the theorem says which unrounded values fit. | |
+| 10.3 lid 1-8 with 10.5 | covered | `naarBenedenOpVijfhonderdste`, `naarBenedenOpTienduizend`, `forfaitgrens_2026`, `forfait_lid6_7`, `forfait_vaste_bedragen`, `forfait_pct4_2026_iff`, `eigen_woning_2027`, `forfaitgrens_2027_ongerond`, `forfait_pct4_2027` | Consistency with the printed figures only. Lid 2 and 3 start from an unrounded threshold and percentage that are not published; the theorems say which unrounded values fit. | |
 | 10.6 | covered | `kamerverhuurgrens_2026` | Was out of scope. € 6.633 is € 6.324 times the rent index factor, rounded up. `eigen_woning_2027` has the step to € 6.927. | |
-| 10.6b | covered | `ahk_afbouwpercentage_2026`, `minimumloonbedragen_2026` | | |
-| 10.6bis | covered | `hillenpercentage`, `hillen_2026_rounded` | The printed 71,867% is rounded, which the article does not order. | |
+| 10.6b | covered | `ahk_afbouwpercentage_2026`, `minimumloonbedragen_2026`, `heffingskortingen_percentages_2027`, `minimumloonbedragen_2027` | | |
+| 10.6bis | covered | `hillenpercentage`, `hillen_2026_rounded`, `eigen_woning_2027` | The printed 71,867% is rounded, which the article does not order. | |
 | 10.6ter lid 1 | missing | | Sets the percentage of the forfait of 4.14 equal to the second percentage of 5.2 lid 2 (6% in 2026, 6,38% in 2027). Goes with 4.14 lid 1-3. | small |
 | 10.6ter lid 2-4 | covered | `p2026Wettekst`, `p2026Voorlopig`, `p2027Wettekst`, `p2027Voorlopig` | Status of each set in the docstring; the DNB-based formula itself is out of scope. | |
 | 10.6ter lid 5 and further | out of scope | `rekenkundigOpTweeDecimalen` | Long-term return formulas from CBS and DNB series. Only the two decimals of lid 8 are checked. | |
-| 10.7 | covered | `arbeidskorting_percentages_2026`, `minimumloonbedragen_2026`, `aftrekbedrag_10_7_lid7_2026` | | |
+| 10.7 | covered | `arbeidskorting_percentages_2026`, `minimumloonbedragen_2026`, `aftrekbedrag_10_7_lid7_2026`, `heffingskortingen_percentages_2027`, `minimumloonbedragen_2027`, `naar_beneden_2027` | | |
 | 10.3a, 10.4, 10.6a, 10.7a | repealed | | | |
 | 10.8-10.11 | out of scope | | Information duties, landed estates, BES assets, pension experiment. | |
 | 10bis.1, 10bis.9, 10bis.10 | out of scope | | Bestaande eigenwoningschuld from before 2013. The 30-year limit cannot bite before 2031. | |
@@ -776,7 +776,7 @@ Model names in this section and the next are in `NlTax/PersoonsgebondenAftrek.le
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
-| Belastingplan 2023 art. LIIa | covered | `Giften.periodiekOudeVerplichting`, `aftrekPeriodiekeGiften` | Periodieke giften under an obligation from before 4 October 2022 have no maximum through 2026. From 2027 the maximum of 6.38 lid 4 holds for them too, and the caller puts them in `Giften.periodiek`. In `metFeiten`. | |
+| Belastingplan 2023 art. LIIa | covered | `Giften.periodiekOudeVerplichting`, `Parameters.oudeVerplichtingZonderMaximum`, `aftrekPeriodiekeGiften` | Periodieke giften under an obligation from before 4 October 2022 have no maximum through 2026. From 2027 the maximum of 6.38 lid 4 holds for all periodieke giften together. In `metFeiten`. | |
 
 ## Besluit Stcrt. 2026, 18302 (kilometre amount)
 
@@ -794,7 +794,7 @@ The texts in force on 1 January 2026, and what changes on 1 January 2027. Model 
 |---|---|---|---|---|
 | 1, 2 | covered | `Awir.Huishouden`, `Awir.jaarbedrag` | Scope and definitions. Each month counts for a twelfth of the yearly amount (model choice: the law does not say so). | |
 | 3 lid 1, 2 | covered | `Partnerbegrip.Samenwoners`, `Partnerbegrip.toeslagpartners2026`, `Partnerbegrip.toeslagpartners2027` | The grounds are facts about two people on one day. The test stands alone: `Awir.Huishouden.partnerInMaand` is still the caller's. Theorems in `Theorems/Jaar2027.lean`. | |
-| 3 lid 3-9, 3a, 3b, 3c, 4, 6 | out of scope | `Awir.Huishouden.partnerInMaand` | The rest of the year (2026 only), who counts with several candidates, the exceptions, and who is a medebewoner or a child: facts. Art. 3a to 3c end in 2027; a decree has to list the exceptions, and it was not published on 24 December 2026. The model takes a partner per month, and at most one partner in a year (model choice). | |
+| 3 lid 3-9, 3a, 3b, 3c, 4, 6 | out of scope | `Awir.Huishouden.partnerInMaand` | The rest of the year (2026 only), who counts with several candidates, the exceptions, and who is a medebewoner or a child: facts. Art. 3a to 3c end in 2027. Art. 3b, for refugees from Ukraine, has no replacement, so such a person then counts as a medebewoner. The exceptions of 3a and 3c are meant to move to a decree (Uitvoeringsbesluit Awir art. 1ter), which was not published on 24 December 2026. The model takes a partner per month, and at most one partner in a year (model choice). | |
 | 5 | covered | `Awir.ingangsmaand` | A change counts from the next month, or from its own month when it falls on the first day. | |
 | 7 lid 1, 2 and 6 | covered | `Awir.gezamenlijkInkomen`, `Awir.inkomenMetMedebewoners`, `Awir.inkomenMedebewoner` | The partner's income counts in the months with a partner. € 6.218 of the income of a medebewoner who is a child or foster child under 23 does not count. | |
 | 7 lid 3, 4 | covered | `Awir.vermogenstoets`, `Awir.vermogenstoetsMedebewoners`, `Awir.binnenVermogensgrens` | € 38.479, or € 76.958 with a partner. With a partner all year only the joint limit applies (model choice). | |
@@ -854,8 +854,8 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
 | 1.1, 1.3, 1.4 | out of scope | | Which care is registered care, execution, and the three-month limit for an application. | |
-| 1.5, 1.5a, 1.6, 1.6b | out of scope | `Kinderopvangtoeslag.Gezin` | Who has a right: registered care that the parent pays, work or a listed route. The model takes each parent's months with a right. | |
-| 1.7, 1.8 | covered | `Kinderopvangtoeslag.kinderopvangtoeslag` | They delegate the price, hours and percentages to the Besluit below. | |
+| 1.5, 1.5a, 1.6, 1.6b | out of scope | `Kinderopvangtoeslag.Gezin` | Who has a right: registered care that the parent pays, work or a listed route. The model takes each parent's months with a right. Stb. 2026, 184, art. I A, changes 1.6 on 1 January 2027: a new text for people who have to pass the inburgering, back to 1 January 2022, and a right for PhD candidates, back to 1 January 2025. | |
+| 1.7, 1.8 | covered | `Kinderopvangtoeslag.kinderopvangtoeslag`, `Kinderopvangtoeslag.Opvang.uren` | They delegate the price, hours and percentages to the Besluit below. From 2027 the hours that count are those agreed in writing on which care is available, and public holidays may be counted (Stb. 2026, 184, art. I B): the caller passes these hours. Art. I C drops a clause of 1.8 on a toeslag of 33,3% or less, which changes no amount. | |
 | 1.9 | out of scope | | Indexation. The model takes the figures as printed. | |
 | 1.10-1.13 | out of scope | | Financing, not counted for other income-tested schemes, tasks of the municipality. 1.12 is not yet in force. | |
 | 1.45-1.88, hoofdstuk 3 | out of scope | | Registration, quality, supervision and enforcement of childcare, transitional and final articles. | |
@@ -870,7 +870,7 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 | 3 | covered | `Kinderopvangtoeslag.eersteKind` | The child with the most hours after the caps is the first child (model choice, as in the brochure). | |
 | 4 | covered | `Kinderopvangtoeslag.maximumUurprijs` | € 11,23, € 9,98 and € 8,49 an hour. | |
 | 6, 8, bijlage I | covered | `Kinderopvangtoeslag.tabel2026`, `Kinderopvangtoeslag.tabel2027`, `Kinderopvangtoeslag.rijVoorInkomen`, `Kinderopvangtoeslag.percentageEersteKind`, `Kinderopvangtoeslag.percentageVolgendKind` | 69 rows of income. An income with cents counts in the row of its whole euros (model choice). For 2027 lid 3 of art. 8 and the table disagree on the incomes from € 171.406 to € 179.458; the model follows the table (model choice), and the test `artikel_8_lid_3_tegen_de_tabel` has the difference. | |
-| 8a | partial | `Kinderopvangtoeslag.urenDieTellen`, `Kinderopvangtoeslag.jaarmaximumUren` | 230 hours a month per child, used up in calendar order when the year maximum binds (model choice). One kind of care per child per month: for two kinds in one month the handbook cuts the hours of the cheapest care, and the model cannot take them. From 2027 the months of a PhD candidate count (Stb. 2026, 391); the months are the caller's. | small |
+| 8a | partial | `Kinderopvangtoeslag.urenDieTellen`, `Kinderopvangtoeslag.jaarmaximumUren` | 230 hours a month per child, used up in calendar order when the year maximum binds (model choice). One kind of care per child per month: for two kinds in one month the handbook cuts the hours of the cheapest care, and the model cannot take them. From 2027 the months of a PhD candidate count, and those of pre-trial detention (Stb. 2026, 391, art. I B); the months are the caller's. | small |
 | 5, 7, 22b, 23, 24 | out of scope | | Indexation of prices and income groups, a claim for an earlier year, final articles. The model takes the figures as printed. | |
 | 5a, 7a, 8b, 9-22a | repealed | | | |
 
@@ -878,7 +878,7 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
-| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before. Theorem `alleen_nog_fiscale_partners_iff`. | |
+| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before, and with both 18 or older for every ground except marriage. Theorem `alleen_nog_fiscale_partners_iff`. | |
 | IV, VI | covered | `Zorgtoeslag.p2027`, `KindgebondenBudget.p2027` | The wealth limits of both toeslagen go down by € 29.908, before the indexation. Theorem `lagere_vermogensgrens_in_2027`. | |
 | II, III, V, VII-IX | out of scope | | References in other laws, the rise of the limits in 2030, and the application that counts as made on 1 January 2027 for someone who stops being a partner. | |
 | AWR 5a lid 1 with Wet IB 2001 1.2 lid 1 | covered | `Partnerbegrip.fiscalePartners` | The partner rule of the income tax, which keeps both grounds. The assessment has no partner. | |
@@ -964,7 +964,7 @@ All are small: a few definitions each.
 4. 3.119e lid 5, second sentence: no cut of the debt when the lender allowed postponement (lid 3) and the home is sold before the fourth year is over.
 5. 3.119d lid 4: an aflossingsstand the partner used for the taxpayer's share of a joint debt.
 6. 3.112 lid 6: the assessment takes only a full-year main home with one owner.
-7. 5.31 lid 4 and 5: leegwaarderatio and ground rent on the mid-year value of a let home.
+7. 5.31 lid 4 and 5: leegwaarderatio and ground rent on the mid-year value of a let home. For the same tegenbewijsregeling 5.25a and 5.25b: the costs on real estate, once a royal decree sets the date.
 8. 8.14a lid 1 b: the 156-day co-parenting test.
 9. 3.139 b-c: repaid care costs and revoked gifts, up to what was deducted.
 10. 3.97: rent from lodgers as income from the home.

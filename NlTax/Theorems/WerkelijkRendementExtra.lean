@@ -461,8 +461,8 @@ Exact claim: 661 and 2 · 661 as printed, and 672 and 2 · 672 with the 2026 amo
 for those of the start year (art. 5.56 onderdeel d, art. VI lid 2 a; Wet IB 2001 art. 5.10 d on 1
 January 2026). -/
 theorem contantGeld_drempels :
-    contantGeldDrempel contantGeldBedragenWetsvoorstel false = 661 ∧
-      contantGeldDrempel contantGeldBedragenWetsvoorstel true = 2 * 661 ∧
+    contantGeldDrempel contantGeldBedragenStaatsblad false = 661 ∧
+      contantGeldDrempel contantGeldBedragenStaatsblad true = 2 * 661 ∧
       contantGeldDrempel contantGeldBedragenArtVI2026 false = 672 ∧
       contantGeldDrempel contantGeldBedragenArtVI2026 true = 2 * 672 := by
   decide +kernel

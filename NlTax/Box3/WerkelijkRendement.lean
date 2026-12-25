@@ -647,9 +647,11 @@ attribute [artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d"]
   ContantGeldBedragen.bedrag ContantGeldBedragen.bedragPartners
 
 /-- The cash amounts as printed in the law, € 661 and € 1.322 (Stb. 2026, 488, art. 5.56 d). They
-never apply: art. VI lid 2 replaces them at the start (`contantGeldBedragenArtVI2026`). -/
+are those of 2025: «De vrijstelling geldt tot een bedrag van € 661 (bedrag 2025).» (Kamerstuk
+36 748, nr. 6). They never apply: art. VI lid 2 replaces them at the start
+(`contantGeldBedragenArtVI2026`). -/
 @[artikel "Wet werkelijk rendement box 3" "5.56 onderdeel d (bedragen als in Stb. 2026, 488)"]
-def contantGeldBedragenWetsvoorstel : ContantGeldBedragen where
+def contantGeldBedragenStaatsblad : ContantGeldBedragen where
   bedrag := 661
   bedragPartners := 1322
 

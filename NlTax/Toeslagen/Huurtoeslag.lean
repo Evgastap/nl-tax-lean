@@ -263,7 +263,11 @@ structure Woning where
   /-- The rent for the bare use of the home (art. 1 d, 5 lid 1 a); for a caravan with the rent of
   its pitch. Service costs do not count from 2026. -/
   rekenhuur : ℕ → Euro
-  /-- The number of medebewoners in month `m` (Awir art. 2 lid 1 e), subtenants not counted. -/
+  /-- The number of medebewoners in month `m` (Awir art. 2 lid 1 e): the other people registered at
+  the address, without the partner and without subtenants who have a written contract. Until 2026
+  someone from Ukraine with temporary protection does not count either, unless the claimant has that
+  protection too (Awir art. 3b). From 2027 that person counts like anyone else (Stb. 2026, 326, art.
+  I onderdeel B). -/
   aantalMedebewoners : ℕ → ℕ := fun _ => 0
   /-- The low maximale huurgrens applies in month `m` (art. 13 lid 1 b). -/
   jongeren : ℕ → Bool := fun _ => false
@@ -346,15 +350,24 @@ lemma voorInkomen_le (n : ℕ) (j : Bool) (huur : Euro) :
   linarith
 
 /-- The monthly amount in the form that the helpers in `NlTax.Toeslagen.Awir` are about. -/
-lemma huurtoeslagInMaand_eq (n : ℕ) (j : Bool) (huur x : Euro) :
-    huurtoeslagInMaand p2026 n j huur x = max 0 (huurtoeslagVoorInkomen p2026 n j huur
-      - afbouwpercentage p2026 n / 12 * max 0 (x - minimumInkomensijkpunt p2026 n)) := by
+lemma huurtoeslagInMaand_eq (p : Parameters) (n : ℕ) (j : Bool) (huur x : Euro) :
+    huurtoeslagInMaand p n j huur x = max 0 (huurtoeslagVoorInkomen p n j huur
+      - afbouwpercentage p n / 12 * max 0 (x - minimumInkomensijkpunt p n)) := by
   rw [huurtoeslagInMaand, verminderdTotNihil, afbouw, voorZoverMeerDan, mul_comm]
 
-/-- The monthly part of the afbouwpercentage is not negative. -/
+/-- The monthly part of the afbouwpercentage of 2026 is not negative. -/
 lemma afbouwpercentage_nonneg (n : ℕ) : 0 ≤ afbouwpercentage p2026 n / 12 := by
   unfold afbouwpercentage
   split_ifs <;> norm_num [p2026, pct]
+
+/-- Twelve months of huurtoeslag never rise with income, in any year in which the afbouwpercentage
+is not negative (art. 21 lid 2). -/
+lemma jaarbedrag_antitoon (p : Parameters) (n : ℕ) (hr : 0 ≤ afbouwpercentage p n / 12) (j : Bool)
+    (huur : Euro) : Antitone fun x => 12 * huurtoeslagInMaand p n j huur x := by
+  intro x y hxy
+  have h : huurtoeslagInMaand p n j huur y ≤ huurtoeslagInMaand p n j huur x := by
+    simpa only [huurtoeslagInMaand_eq] using afbouw_antitoon hr hxy
+  linarith
 
 /-! ## Results -/
 
@@ -417,8 +430,7 @@ theorem eindinkomen_hoogste_huur {x : Euro} :
       (60035 ≤ x → huurtoeslagHeleJaar p2026 2 false 932.93 x = 0) ∧
       (x ≤ 60731 → 24 ≤ huurtoeslagHeleJaar p2026 3 false 932.93 x) ∧
       (60732 ≤ x → huurtoeslagHeleJaar p2026 3 false 932.93 x = 0) := by
-  have daalt (n : ℕ) : Antitone fun x => 12 * huurtoeslagInMaand p2026 n false 932.93 x :=
-    fun _ _ hxy => by linarith [daalt_met_inkomen n false 932.93 hxy]
+  have daalt (n : ℕ) := jaarbedrag_antitoon p2026 n (afbouwpercentage_nonneg n) false 932.93
   have e1 := eindinkomen (daalt 1) (a := 46594) (b := 46595)
     (by decide +kernel) (by decide +kernel) x
   have e2 := eindinkomen (daalt 2) (a := 60034) (b := 60035)
@@ -475,23 +487,6 @@ lemma voorInkomen_le_2027 (n : ℕ) (j : Bool) (huur : Euro) :
   simp only [p2027, pct]
   linarith
 
-/-- The 2027 monthly amount in the form that the helpers in `NlTax.Toeslagen.Awir` are about. -/
-lemma huurtoeslagInMaand_eq_2027 (n : ℕ) (j : Bool) (huur x : Euro) :
-    huurtoeslagInMaand p2027 n j huur x = max 0 (huurtoeslagVoorInkomen p2027 n j huur
-      - afbouwpercentage p2027 n / 12 * max 0 (x - minimumInkomensijkpunt p2027 n)) := by
-  rw [huurtoeslagInMaand, verminderdTotNihil, afbouw, voorZoverMeerDan, mul_comm]
-
-/-- The huurtoeslag of 2027 never rises with income (art. 21 lid 2). -/
-lemma jaarbedrag_antitoon_2027 (n : ℕ) (j : Bool) (huur : Euro) :
-    Antitone fun x => 12 * huurtoeslagInMaand p2027 n j huur x := by
-  intro x y hxy
-  have hr : 0 ≤ afbouwpercentage p2027 n / 12 := by
-    unfold afbouwpercentage
-    split_ifs <;> norm_num [p2027, pct]
-  have h : huurtoeslagInMaand p2027 n j huur y ≤ huurtoeslagInMaand p2027 n j huur x := by
-    simpa only [huurtoeslagInMaand_eq_2027] using afbouw_antitoon hr hxy
-  linarith
-
 /-! ## Results for 2027 -/
 
 /-- No household gets more than € 552,288 huurtoeslag a month in 2027. A household of three or more
@@ -504,7 +499,7 @@ theorem hoogste_maandbedrag_2027 (n : ℕ) (j : Bool) (huur x : Euro) :
   · intro hn hx
     have hm : meerpersoonshuishouden n = true := decide_eq_true (by omega)
     have ha : ¬ n ≤ 2 := by omega
-    simp only [huurtoeslagInMaand_eq_2027, minimumInkomensijkpunt, hm, ↓reduceIte]
+    simp only [huurtoeslagInMaand_eq, minimumInkomensijkpunt, hm, ↓reduceIte]
     rw [max_eq_left (show x - p2027.ijkpuntMeerpersoons ≤ 0 by simp only [p2027]; linarith)]
     norm_num [huurtoeslagVoorInkomen, basishuur, aftoppingsgrens, maximaleHuurgrens, hm, ha,
       deelTussen, voorZoverMeerDan, p2027, pct]
@@ -529,11 +524,13 @@ theorem eindinkomen_hoogste_huur_2027 {x : Euro} :
       (61770 ≤ x → huurtoeslagHeleJaar p2027 2 false 959.71 x = 0) ∧
       (x ≤ 62492 → 24 ≤ huurtoeslagHeleJaar p2027 3 false 959.71 x) ∧
       (62493 ≤ x → huurtoeslagHeleJaar p2027 3 false 959.71 x = 0) := by
-  have e1 := eindinkomen (jaarbedrag_antitoon_2027 1 false 959.71) (a := 47939) (b := 47940)
+  have daalt (n : ℕ) (hr : 0 ≤ afbouwpercentage p2027 n / 12) :=
+    jaarbedrag_antitoon p2027 n hr false 959.71
+  have e1 := eindinkomen (daalt 1 (by decide +kernel)) (a := 47939) (b := 47940)
     (by decide +kernel) (by decide +kernel) x
-  have e2 := eindinkomen (jaarbedrag_antitoon_2027 2 false 959.71) (a := 61769) (b := 61770)
+  have e2 := eindinkomen (daalt 2 (by decide +kernel)) (a := 61769) (b := 61770)
     (by decide +kernel) (by decide +kernel) x
-  have e3 := eindinkomen (jaarbedrag_antitoon_2027 3 false 959.71) (a := 62492) (b := 62493)
+  have e3 := eindinkomen (daalt 3 (by decide +kernel)) (a := 62492) (b := 62493)
     (by decide +kernel) (by decide +kernel) x
   exact ⟨e1.1, e1.2, e2.1, e2.2, e3.1, e3.2⟩
 

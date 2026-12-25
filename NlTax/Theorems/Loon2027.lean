@@ -1,28 +1,26 @@
-import NlTax.Toeslagen
-import NlTax.Theorems.MarginaleDruk
+import NlTax.Theorems.Toeslagen
 
 /-!
-# Helpers: what an employee with only a wage owes in 2027
+# Helpers: what an employee with only a wage owes and has to spend, as straight pieces
 
-The 2027 tax table and credits as straight pieces, and the household of `NlTax.Toeslagen` without
-savings under the rules of 2027. `NlTax.Theorems.Jaar2027` uses them. The 2026 counterparts are in
+The first half is for 2027: the tax table and the arbeidskorting as straight pieces, and the
+household of `NlTax.Toeslagen` without savings. The 2026 counterparts are in
 `NlTax.Theorems.MarginaleDruk` and `NlTax.Theorems.Toeslagen`.
 
-The second half is a small checker. `Formule` writes a function of the wage that is made of straight
-pieces, `nergensNegatief` checks piece by piece that it is nowhere below nil, and `nietNegatief`
-turns that check into a proof for every wage. `besteedbaar_formule` gives the formula of a household
-without a partner for the figures of any year.
+The second half is a small checker for any year. `Formule` writes a function of the wage that is
+made of straight pieces, `nergensNegatief` checks piece by piece that it is nowhere below nil, and
+`nietNegatief` turns that check into a proof for every wage. `besteedbaar_formule` gives the formula
+of a household without a partner for the figures of any year. The formulas for 2026 and 2027 are at
+the end, and `NlTax.Theorems.Jaar2027` compares them.
 
-Numbers that come back in the statements, where a credit reaches a limit
+Numbers that come back in the statements, where the arbeidskorting reaches a limit
 * 102900000/8273, about € 12.438,05: the first part of the arbeidskorting reaches € 1.029. The
   second part starts at € 12.438, so for 5 cents both build up.
 * 271311362/10099, about € 26.865,17: the second part reaches € 5.400. The third part starts at
   € 26.865, so for 17 cents both build up.
 * 89310685/1869, about € 47.785,28: the third part would reach € 5.791. The phase-out starts just
   before that, at € 47.784.
-* 7304944/229, about € 31.899,32: the IACK reaches its maximum of € 2.927.
-* 25618470/317, about € 80.815,36: the algemene heffingskorting reaches nil.
-* 89017384/651, about € 136.739,45: the arbeidskorting reaches nil.
+The other wages where a rule starts, stops or reaches a limit are in `Jaar2027.knikken`.
 
 Open legal questions: none of its own.
 -/
@@ -41,11 +39,7 @@ private lemma mz_l {a g : ℚ} (h : a ≤ g) : max 0 (a - g) = 0 := max_eq_left 
 
 private lemma mz_r {a g : ℚ} (h : g ≤ a) : max 0 (a - g) = a - g := max_eq_right (by linarith)
 
-/-! ### The tax table (art. 2.10) and the premium base -/
-
-/-- The table gives nil for an income of nil or less. -/
-lemma tarief_nihil {x : Euro} (h0 : x ≤ 0) : T x = 0 := by
-  simp [Box1.belastingWerkEnWoning, h0]
+/-! ### The tax table (art. 2.10) -/
 
 /-- First row: 8,19% up to € 39.337. -/
 lemma tarief_rij1 {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 39337) : T x = pct 8.19 * x := by
@@ -65,19 +59,7 @@ lemma tarief_rij3 {x : Euro} (h0 : 80819 < x) : T x = 18992 + pct 49.50 * (x - 8
   have c : ¬ x ≤ 80819 := by linarith
   simp [Box1.belastingWerkEnWoning, Box1.tarief2027, a, b, c]
 
-/-- The premium base below nil is nil. -/
-lemma premiebasis_nihil {x : Euro} (h : x ≤ 0) : min (max 0 x) 39337 = 0 := by
-  rw [max_eq_left h, min_eq_left (by norm_num)]
-
-/-- The premium base in the first row is the income. -/
-lemma premiebasis_rij1 {x : Euro} (h0 : 0 ≤ x) (h1 : x ≤ 39337) : min (max 0 x) 39337 = x := by
-  rw [max_eq_right h0, min_eq_left h1]
-
-/-- The premium base above € 39.337 is € 39.337. -/
-lemma premiebasis_boven {x : Euro} (h : 39337 ≤ x) : min (max 0 x) 39337 = 39337 := by
-  rw [max_eq_right (by linarith), min_eq_right h]
-
-/-! ### The credits (art. 8.10, 8.11, 8.14a) -/
+/-! ### The credits (art. 8.10, 8.11) -/
 
 /-- The algemene heffingskorting with the 2027 figures written out. -/
 lemma ahk_eq (v : Euro) : AHK v = max 0 (3164 - pct 6.340 * max 0 (v - 30910)) := rfl
@@ -86,30 +68,6 @@ lemma ahk_eq (v : Euro) : AHK v = max 0 (3164 - pct 6.340 * max 0 (v - 30910)) :
 lemma ak_eq (w : Euro) : AK w =
     max 0 (min (min (min (pct 8.273 * w) 1029 + pct 30.297 * max 0 (w - 12438)) 5400
       + pct 1.869 * max 0 (w - 26865)) 5791 - pct 6.51 * max 0 (w - 47784)) := rfl
-
-/-- The full algemene heffingskorting up to € 30.910. -/
-lemma ahk_vol {v : Euro} (h : v ≤ 30910) : AHK v = 3164 := by
-  rw [ahk_eq, mz_l h, mul_zero, sub_zero, max_eq_right (by norm_num)]
-
-/-- From € 30.910 it falls by 6,340%. -/
-lemma ahk_afbouw {v : Euro} (h0 : 30910 ≤ v) (h1 : v ≤ 25618470 / 317) :
-    AHK v = 3164 - pct 6.340 * (v - 30910) := by
-  rw [ahk_eq, mz_r h0, max_eq_right (by norm_num [pct]; linarith)]
-
-/-- From about € 80.815,36 it is nil. -/
-lemma ahk_nihil {v : Euro} (h0 : 25618470 / 317 ≤ v) : AHK v = 0 := by
-  rw [ahk_eq, mz_r (by linarith : 30910 ≤ v),
-    max_eq_left (show 3164 - pct 6.340 * (v - 30910) ≤ 0 by norm_num [pct]; linarith)]
-
-/-- Without a wage there is no arbeidskorting. -/
-lemma ak_nihil {w : Euro} (h1 : w ≤ 0) : AK w = 0 := by
-  rw [ak_eq, mz_l (by linarith : w ≤ 12438), mz_l (by linarith : w ≤ 26865),
-    mz_l (by linarith : w ≤ 47784)]
-  simp only [mul_zero, add_zero, sub_zero]
-  rw [min_eq_left (show pct 8.273 * w ≤ 1029 by norm_num [pct]; linarith),
-    min_eq_left (show pct 8.273 * w ≤ 5400 by norm_num [pct]; linarith),
-    min_eq_left (show pct 8.273 * w ≤ 5791 by norm_num [pct]; linarith),
-    max_eq_left (show pct 8.273 * w ≤ 0 by norm_num [pct]; linarith)]
 
 /-- Up to € 12.438: 8,273% of the wage. -/
 lemma ak_deel_a {w : Euro} (h0 : 0 ≤ w) (h1 : w ≤ 12438) : AK w = pct 8.273 * w := by
@@ -165,62 +123,11 @@ lemma ak_deel_c {w : Euro} (h0 : 271311362 / 10099 ≤ w) (h1 : w ≤ 47784) :
     min_eq_left (show 5400 + pct 1.869 * (w - 26865) ≤ 5791 by norm_num [pct]; linarith),
     max_eq_right (show 0 ≤ 5400 + pct 1.869 * (w - 26865) by norm_num [pct]; linarith)]
 
-/-- For € 1,28 above € 47.784 the third part still builds up while the phase-out has started. -/
-lemma ak_deel_cd {w : Euro} (h0 : 47784 ≤ w) (h1 : w ≤ 89310685 / 1869) :
-    AK w = 5400 + pct 1.869 * (w - 26865) - pct 6.51 * (w - 47784) := by
-  rw [ak_eq, mz_r (by linarith : 12438 ≤ w), mz_r (by linarith : 26865 ≤ w), mz_r h0]
-  rw [min_eq_right (show 1029 ≤ pct 8.273 * w by norm_num [pct]; linarith),
-    min_eq_right (show 5400 ≤ 1029 + pct 30.297 * (w - 12438) by norm_num [pct]; linarith),
-    min_eq_left (show 5400 + pct 1.869 * (w - 26865) ≤ 5791 by norm_num [pct]; linarith),
-    max_eq_right (show 0 ≤ 5400 + pct 1.869 * (w - 26865) - pct 6.51 * (w - 47784) by
-      norm_num [pct]; linarith)]
-
-/-- From about € 47.785,28 it falls by 6,51% from € 5.791. -/
-lemma ak_afbouw {w : Euro} (h0 : 89310685 / 1869 ≤ w) (h1 : w ≤ 89017384 / 651) :
-    AK w = 5791 - pct 6.51 * (w - 47784) := by
-  rw [ak_eq, mz_r (by linarith : 12438 ≤ w), mz_r (by linarith : 26865 ≤ w),
-    mz_r (by linarith : 47784 ≤ w)]
-  rw [min_eq_right (show 1029 ≤ pct 8.273 * w by norm_num [pct]; linarith),
-    min_eq_right (show 5400 ≤ 1029 + pct 30.297 * (w - 12438) by norm_num [pct]; linarith),
-    min_eq_right (show 5791 ≤ 5400 + pct 1.869 * (w - 26865) by norm_num [pct]; linarith),
-    max_eq_right (show 0 ≤ 5791 - pct 6.51 * (w - 47784) by norm_num [pct]; linarith)]
-
-/-- From about € 136.739,45 it is nil. -/
-lemma ak_op {w : Euro} (h0 : 89017384 / 651 ≤ w) : AK w = 0 := by
-  rw [ak_eq, mz_r (by linarith : 12438 ≤ w), mz_r (by linarith : 26865 ≤ w),
-    mz_r (by linarith : 47784 ≤ w)]
-  rw [min_eq_right (show 1029 ≤ pct 8.273 * w by norm_num [pct]; linarith),
-    min_eq_right (show 5400 ≤ 1029 + pct 30.297 * (w - 12438) by norm_num [pct]; linarith),
-    min_eq_right (show 5791 ≤ 5400 + pct 1.869 * (w - 26865) by norm_num [pct]; linarith),
-    max_eq_left (show 5791 - pct 6.51 * (w - 47784) ≤ 0 by norm_num [pct]; linarith)]
-
-/-- The IACK with a right: 11,45% above € 6.336, at most € 2.927. -/
-lemma iack_eq (w : Euro) : IACK w true = min (pct 11.45 * max 0 (w - 6336)) 2927 := by
-  simp [Heffingskortingen.inkomensafhankelijkeCombinatiekorting, voorZoverMeerDan,
-    Heffingskortingen.p2027]
-
-/-- Without a right it is nil. -/
-lemma iack_zonder_recht (w : Euro) : IACK w false = 0 := by
-  simp [Heffingskortingen.inkomensafhankelijkeCombinatiekorting]
-
-/-- Up to € 6.336 it is nil. -/
-lemma iack_nihil {w : Euro} (h : w ≤ 6336) : IACK w true = 0 := by
-  rw [iack_eq, mz_l h, mul_zero, min_eq_left (by norm_num)]
-
-/-- From € 6.336 it builds up by 11,45%. -/
-lemma iack_opbouw {w : Euro} (h0 : 6336 ≤ w) (h1 : w ≤ 7304944 / 229) :
-    IACK w true = pct 11.45 * (w - 6336) := by
-  rw [iack_eq, mz_r h0, min_eq_left (by norm_num [pct]; linarith)]
-
-/-- From about € 31.899,32 it is at its maximum of € 2.927. -/
-lemma iack_max {w : Euro} (h : 7304944 / 229 ≤ w) : IACK w true = 2927 := by
-  rw [iack_eq, mz_r (by linarith), min_eq_right (by norm_num [pct]; linarith)]
-
 /-! ### What the employee owes -/
 
 /-- Under the AOW age the credits before the cap are the algemene heffingskorting, the
 arbeidskorting and the IACK (Wet IB art. 8.3 to 8.6). -/
-lemma kortingen_loon (vz w : Euro) (b : Bool) :
+lemma credits_met_iack (vz w : Euro) (b : Bool) :
     Heffingskortingen.gecombineerdeHeffingskortingVoorMaximum Heffingskortingen.p2027
       { verzamelinkomen := vz, arbeidsinkomen := w, aow := .nietBereikt, iackRecht := b }
       = AHK vz + AK w + IACK w b := by
@@ -266,7 +173,7 @@ lemma verschuldigd_loon (w : Euro) (b : Bool) :
     Box3.grondslagSparenEnBeleggen, Box3.schuldenInAanmerking, Box3.schuldendrempelVan,
     Box3.heffingvrijVermogenVan]
   rw [show Box1.jaar2027.tarief = Box1.tarief2027 from rfl,
-    min_eq_right (mul_nonneg hn (le_max_left _ _)), add_zero, kortingen_loon]
+    min_eq_right (mul_nonneg hn (le_max_left _ _)), add_zero, credits_met_iack]
   simp only [aowPositie, hpremie]
 
 /-- The verzamelinkomen of an employee with only wage `w` is `w` (art. 2.18). -/
@@ -283,25 +190,11 @@ lemma verzamelinkomen_loon (w : Euro) (b : Bool) :
 
 /-! ### The household without savings -/
 
-/-- Without savings the claimant's return holds only the wage. -/
-lemma aangifte_eq (h : Werknemershuishouden) (hs : h.spaargeld = 0) (x : Euro) :
-    aangifte h x =
-      { overigInkomenWerkEnWoning := x, arbeidsinkomen := x,
-        iackRecht := (aangifte h x).iackRecht } := by
-  simp only [aangifte, hs, zero_div, ite_self]
-
-/-- Without savings the partner's return holds only his wage. -/
-lemma aangiftePartner_eq (h : Werknemershuishouden) (hs : h.spaargeld = 0) (x : Euro) :
-    aangiftePartner h x =
-      { overigInkomenWerkEnWoning := h.partner.getD 0, arbeidsinkomen := h.partner.getD 0,
-        iackRecht := (aangiftePartner h x).iackRecht } := by
-  simp only [aangiftePartner, hs, zero_div, ite_self]
-
 /-- Without savings, the income that the toeslagen look at in 2027 is the wage, plus the partner's
 wage. -/
 lemma toetsingsinkomen_loon (h : Werknemershuishouden) (hs : h.spaargeld = 0) (x : Euro) :
     toetsingsinkomen h x regels2027 = x + h.partner.getD 0 := by
-  rw [toetsingsinkomen, aangifte_eq h hs, aangiftePartner_eq h hs]
+  rw [toetsingsinkomen, Toeslagen.aangifte_eq h hs, Toeslagen.aangiftePartner_eq h hs]
   simp only [verzamelinkomen_loon]
   rcases h.partner with _ | p <;> simp
 
@@ -531,8 +424,9 @@ def arbeidskortingF (p : Heffingskortingen.Parameters) : Formule :=
   let abc := laagste (som ab (keer p.akPercentageC (bovenF p.akGrensC))) (vast p.akMaximumC)
   dalendF abc p.akAfbouwpercentage p.akAfbouwgrens
 
-/-- Income tax and premiums (27,65%, in 2026 and 2027) after the algemene heffingskorting, the
-arbeidskorting and, for a parent, the IACK. -/
+/-- Income tax and premiums after the algemene heffingskorting, the arbeidskorting and, for a
+parent, the IACK. The premium rate of 27,65% is written in, so the formula fits only years with that
+rate, such as 2026 and 2027. -/
 @[artikel "Wet IB 2001" "2.7, 2.10, 8.8, 8.10, 8.11, 8.14a; Wfsv 9, 10"]
 def verschuldigdF (j : Jaar) (ouder : Bool) : Formule :=
   let p := j.kortingen
@@ -615,12 +509,29 @@ lemma besteedbaar_formule (r : Jaarregels) (k : ℕ) (R x : Euro)
   simp only [↓reduceIte, Option.isSome_none, Option.getD_none, hz, hk, hh, besteedbaarF, waarde]
   ring
 
+/-! ### The formulas of 2026 and 2027 -/
+
+/-- What an employee owes in 2026, as a formula. -/
+lemma verschuldigd_formule_2026 (w : Euro) (b : Bool) :
+    verschuldigd jaar2026 { overigInkomenWerkEnWoning := w, arbeidsinkomen := w, iackRecht := b }
+      = waarde w (verschuldigdF jaar2026 b) := by
+  rw [Toeslagen.verschuldigd_loon]
+  cases b <;> rfl
+
 /-- What an employee owes in 2027, as a formula. -/
 lemma verschuldigd_formule_2027 (w : Euro) (b : Bool) :
     verschuldigd jaar2027 { overigInkomenWerkEnWoning := w, arbeidsinkomen := w, iackRecht := b }
       = waarde w (verschuldigdF jaar2027 b) := by
   rw [verschuldigd_loon]
   cases b <;> rfl
+
+/-- What an employee without a partner or savings has to spend in 2026, as a formula. -/
+lemma besteedbaar_formule_2026 (k : ℕ) (R x : Euro) :
+    besteedbaarVoorAfronding { kinderen := k, huur := R } x regels2026
+      = waarde x (besteedbaarF regels2026 k R) :=
+  besteedbaar_formule regels2026 k R x verschuldigd_formule_2026 (by decide +kernel)
+    (by rw [Toeslagen.toetsingsinkomen_is_loon _ rfl]; simp)
+    (Toeslagen.vermogenstoetsen _ rfl x)
 
 /-- What an employee without a partner or savings has to spend in 2027, as a formula. -/
 lemma besteedbaar_formule_2027 (k : ℕ) (R x : Euro) :

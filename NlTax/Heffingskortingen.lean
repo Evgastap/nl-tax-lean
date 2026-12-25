@@ -21,8 +21,11 @@ In this file, in the order of the statute
 of 2026, unless another year is named.
 
 Left out
-* What counts as arbeidsinkomen. From 2027 a benefit that the UWV pays through an employer no longer
-  does (Uitvoeringsregeling loonbelasting 2011 art. 9.4, as changed by Stcrt. 2026, 25913).
+* What counts as arbeidsinkomen (art. 8.1 lid 1 e and lid 2). Until 2026 a WIA, WAO or Wajong
+  benefit counted when the employer paid it out together with a wage. From 2027 it does not
+  (Uitvoeringsregeling loonbelasting 2011 art. 9.4, as changed by Stcrt. 2026, 25913). The benefits
+  of art. 8.1 lid 2 still count: those of the Wet arbeid en zorg, and those of the Ziektewet while
+  the employment lasts.
 * Part-year and non-resident taxpayers (art. 2.7 lid 1 derde volzin and lid 2, art. 8.9a).
 * Double-tax relief; the art. 8.9 lid 2 reduction is an input.
 * The minimum of art. 8.11 lid 2, second sentence (the arbeidskorting granted in the wage tax):

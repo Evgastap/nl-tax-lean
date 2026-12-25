@@ -34,8 +34,9 @@ tax rules, and the proofs are claims about what those rules do.
   only with a complete proof. The build fails on a missing proof (`sorry`), on a proof the kernel
   does not check itself (`native_decide`), and on any axiom beyond Lean's three standard ones, in a
   theorem or a definition.
-- A **test** (an `example`, or a named `theorem` in `NlTax/Tests/`) runs the model on one official example, such as a worked example of the
-  Belastingdienst or a court case, and checks the result.
+- A **test** (an `example`, or a named `theorem` in `NlTax/Tests/`) runs the model on an official
+  worked example, a court case or a published table, or on our own arithmetic from the statute, and
+  checks the result. The files mark which ones are ours.
 
 A proof shows that the model behaves as the theorem says. It does not show that the model is the
 law. That rests on the quotes, the official examples and the reviews described below, and it can be
@@ -46,10 +47,10 @@ and 0.523, and this file writes €38,883.
 
 Where to start:
 
-- `docs/index.html` explains each theorem in plain English next to its Lean statement. Clone the
-  repository and open it in a browser.
+- `docs/index.html` explains each theorem of `NlTax/Theorems/` in plain English next to its Lean
+  statement. Clone the repository and open it in a browser.
 - `NlTax/Inkomstenbelasting.lean` puts the whole assessment together, in the order of a tax return.
-- `NlTax/Tests/` holds the official examples, each file with its list of sources.
+- `NlTax/Tests/` holds the official examples and our own checks, each file with its list of sources.
 
 ## What the theorems show
 
@@ -77,9 +78,13 @@ toeslagen are not rounded to whole euros, unless stated. The payroll minimum of 
   partners for the toeslagen if a child under 18 of one of them lives there too, with no third adult
   and no commercial rent between them, or if they were partners the year before. Both grounds end on
   1 January 2027. Unless they are married or have a notarial contract, a child, a pension or a home
-  together, they stay partners for the income tax only (`alleen_nog_fiscale_partners_iff`). The
-  change makes nobody a toeslagpartner (`geen_nieuwe_toeslagpartners_in_2027`). The exceptions in
-  the law, such as the one for a parent with an adult child, are left out.
+  together, they stay partners for the income tax only (`alleen_nog_fiscale_partners_iff`). For the
+  huurtoeslag the housemate then counts as a medebewoner, unless they rent a part of the home under
+  a written contract. Their income still counts there. Their wealth is tested alone against the
+  limit for one person, no longer together with the claimant's. The income that counts changes for
+  the zorgtoeslag, the kindgebonden budget and the kinderopvangtoeslag. The change makes nobody a
+  toeslagpartner (`geen_nieuwe_toeslagpartners_in_2027`). The exceptions in the law, such as the one
+  for a parent with an adult child, are left out.
 - **A single renter at €750 a month has more to spend in 2027, at any wage.** It is at least €13.69
   more, at a wage of €23,425, and at most €707.74 more, at €30,910
   (`huurder_750_heeft_meer_in_2027`). That does not hold for every rent. At €600 a month the same
@@ -257,7 +262,9 @@ profit and hours, the premiums, the care costs, alimony and gifts, and the losse
 eigenwoningschuld to box 3. Investment deductions, the revisierente and a few other rules are
 separate functions that the caller applies.
 
-Results are in `NlTax/Theorems/`, examples and tables in `NlTax/Tests/`.
+Most results are in `NlTax/Theorems/`, examples and tables in `NlTax/Tests/`. Some modules end with
+results of their own, such as the incomes at which the zorgtoeslag, the huurtoeslag and the
+kindgebonden budget end.
 
 Each module with yearly amounts has those of 2026 and 2027 next to each other, as `p2026` and
 `p2027` or a name such as `tarief2027`. For the whole assessment of 2027 the year is `jaar2027` in
@@ -269,15 +276,17 @@ the 2026 amounts unless they name another year. `Theorems/Jaar2027.lean` compare
 ### Points that are not settled
 
 - **Box 3 percentages for bank balances and debts.** Only the rate for overige bezittingen is
-  final: 6% in 2026, 6.38% in 2027. The other two are set early in the next year. Until then the
-  statute reads the final 2025 figures, 1.37% and 2.70% (Stcrt. 2026, 3708), and provisional
-  assessments use 1.28% and 2.70% for 2026 and 1.27% and 2.85% for 2027. The model has both sets for
-  each year (`p2026Wettekst`, `p2026Voorlopig`, `p2027Wettekst`, `p2027Voorlopig`). The 1 January
-  2026 text (1.44%, 2.61%) is only in `NlTax/Tests/Box3.lean`.
+  final: 6% in 2026, 6.38% in 2027. The other two are set early in the next year. On 1 January 2027
+  the statute still reads the final 2025 figures, 1.37% and 2.70% (Stcrt. 2026, 3708). The final
+  2026 figures, due early in 2027, will replace them, also in the text for 2027, until the final
+  2027 figures follow early in 2028. Provisional assessments use 1.28% and 2.70% for 2026 and 1.27%
+  and 2.85% for 2027. The model has both sets for each year (`p2026Wettekst`, `p2026Voorlopig`,
+  `p2027Wettekst`, `p2027Voorlopig`). The 1 January 2026 text (1.44%, 2.61%) is only in
+  `NlTax/Tests/Box3.lean`.
 - **Wet werkelijk rendement box 3.** Published on 21 December 2026 (Stb. 2026, 488), with changes in
-  Stb. 2026, 489 (financial instruments taxed on realisation, costs on real estate deductible) and
-  Stb. 2026, 484, art. LXIA (35.5% up to €60,000, 38.5% above). A royal decree sets the start year.
-  We found none by 24 December 2026. The government intends 2029, and the model does not fix a year.
+  Stb. 2026, 489, art. I (financial instruments taxed on realisation) and Stb. 2026, 484, art. LXIA
+  (35.5% up to €60,000, 38.5% above). A royal decree sets the start year. We found none by 24
+  December 2026. The government intends 2029, and the model does not fix a year.
 - **The 2.35% row of the eigenwoningforfait.** The model uses the statute's rate for homes above
   €1,350,000 (€1,370,000 in 2027). Cases on whether that rate breaches the ECHR were before the Hoge
   Raad on 24 December 2026. The conclusions (ECLI:NL:PHR:2026:1157 and 1158) see a breach, but say a
@@ -310,8 +319,10 @@ the 2026 amounts unless they name another year. `Theorems/Jaar2027.lean` compare
 5. **Coverage.** [docs/coverage.md](docs/coverage.md) lists each provision in scope and its status.
 6. **A review of all of 2026.** In December 2026 every area was checked again against the statute,
    the official figures and published court rulings. It changed two rules to follow the courts
-   (below) and corrected smaller points, mostly in comments and in this file. The 2027 rules and
-   their theorems came after it.
+   (below) and corrected smaller points, mostly in comments and in this file.
+7. **A review of the 2027 rules.** They came after the review of 2026 and had one of their own. It
+   compared the rules with the published changes and recomputed the key numbers of the theorems with
+   separate code. It had no consolidated 2027 text to compare with, because none was online.
 
 No tax adviser or lawyer took part in these reviews. Lean proves the theorems about the model.
 Whether the model reads the law right rests on the reviews.
@@ -351,6 +362,10 @@ The tests record each gap, and the cause where one was found.
   rounding, so it pays nothing from €43,014 to €43,017 (one person) and from €54,288 to €54,290
   (partners). The page of Dienst Toeslagen gives €43,017 and €54,290 as the last incomes with a
   right to it.
+- For 2027 the page of Volkshuisvesting Nederland on the huurtoeslag gives every household of more
+  than one person the aftoppingsgrens of €793.18. Wht art. 20 lid 2 gives two persons the €740.12 of
+  someone alone. With a rent from €793.18 the page would pay two persons €13.27 a month too much.
+  For 2026 the same page has the groups right.
 - For a let home the Belastingdienst's test ("10% of meer lager") is stricter than the statute's
   ("ten minste 10% hoger") between 90% and 90.9% of the table value
   (`marktwaardeplafond_strenger_bij_belastingdienst`).

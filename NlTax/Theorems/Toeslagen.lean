@@ -539,9 +539,10 @@ theorem kindgebonden_budget_einde_twee_kinderen {x : Euro} :
     (106727 ≤ x → Awir.tegemoetkoming
       (KindgebondenBudget.kindgebondenBudgetJaarbedrag KindgebondenBudget.p2026 true 2 0 0 x)
         = 0) := by
-  have h1 := Awir.eindinkomen (KindgebondenBudget.jaarbedrag_antitoon false 2 0 0)
+  have daalt := KindgebondenBudget.jaarbedrag_antitoon KindgebondenBudget.p2026 (by decide +kernel)
+  have h1 := Awir.eindinkomen (daalt false 2 0 0)
     (a := 142268) (b := 142269) (by decide +kernel) (by decide +kernel) x
-  have h2 := Awir.eindinkomen (KindgebondenBudget.jaarbedrag_antitoon true 2 0 0)
+  have h2 := Awir.eindinkomen (daalt true 2 0 0)
     (a := 106726) (b := 106727) (by decide +kernel) (by decide +kernel) x
   exact ⟨h1.1, h1.2, h2.1, h2.2⟩
 
@@ -599,8 +600,9 @@ theorem ouder_met_iack_betaalt_geen_belasting {x : Euro} (h : x ≤ 227479157 / 
   · rw [ahk_phase_out h6.le (by linarith)]
     norm_num [pct]; linarith
 
-/-- A single renter (rent at least € 600 a month) keeps less than 20 cents of each extra euro of
-wage from € 29.736 to € 39.507, apart from a one-off € 0,52 at € 38.883.
+/-- A single renter aged 21 or older and under the AOW age (rent at least € 600 a month) keeps less
+than 20 cents of each extra euro of wage from € 29.736 to € 39.507, apart from a one-off € 0,52 at
+€ 38.883.
 
 * € 25.845 to € 29.736: 39,2 cents.
 * € 29.736 to € 38.883: 19,072 cents; the zorgtoeslag and the algemene heffingskorting now fall.

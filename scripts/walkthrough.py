@@ -55,9 +55,12 @@ SECTIONS = [
      "whole assessment, for three households, and the cliffs where one euro or one euro of "
      "savings loses a whole toeslag."),
     ("Jaar2027", "What changes in 2027",
-     "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326), and the "
-     "same employee with the same wage and rent in both years: income tax, toeslagen and what is "
-     "left to spend, under the rates of Stb. 2026, 484 and the amounts of Stcrt. 2026, 43889."),
+     "The new partner rule and the lower wealth limits of the toeslagen (Stb. 2026, 326). Then the "
+     "same employee, 21 or older and under AOW age, with the same wage and rent in both years: "
+     "income tax, toeslagen and what is left to spend. The last theorems show where the "
+     "arbeidskorting and the tax tables still drop. The income tax figures are those of Stb. 2026, "
+     "484 and 489 and Stcrt. 2026, 43889. The premiums and the toeslagen have regulations of their "
+     "own, named in the modules."),
     ("Box2", "Box 2: aanmerkelijk belang",
      "Hoofdstuk 4 and art. 2.12 Wet IB 2001: the two-bracket rate as printed, the partner split "
      "of art. 2.17, the 5% line between box 2 and box 3, and loss set-off."),
@@ -75,7 +78,7 @@ SECTIONS = [
      "exemption, under the published text."),
     ("Indexatie", "Do the printed 2026 and 2027 figures follow from the indexation rules?",
      "Hoofdstuk 10 fixes how many amounts are derived and rounded each year. These theorems check "
-     "the printed figures of 2026 and 2027 against those rules, so a typo in a parameter set fails "
+     "printed figures of 2026 and 2027 against those rules, so a typo in one of these figures fails "
      "the build."),
 ]
 
@@ -126,8 +129,8 @@ def inline(s: str) -> str:
 
 def split_first_sentence(doc: str) -> tuple[str, str]:
     doc = " ".join(doc.split("\n\n")[0].split()) + "\n\n" + "\n\n".join(doc.split("\n\n")[1:])
-    # The dot of "art." or "Stb." does not end a sentence.
-    m = re.match(r"(.+?(?<!\bart)(?<!\bStb)[.!?])(\s+|$)(.*)", doc.strip(), re.S)
+    # The dot of "art.", "par." or "Stb." does not end a sentence.
+    m = re.match(r"(.+?(?<!\bart)(?<!\bpar)(?<!\bStb)[.!?])(\s+|$)(.*)", doc.strip(), re.S)
     if not m:
         return doc.strip(), ""
     return m.group(1).strip(), m.group(3).strip()
@@ -148,16 +151,6 @@ def paragraphs(text: str) -> str:
     return "\n".join(out)
 
 
-def articles_in(doc: str) -> list[str]:
-    found = re.findall(r"\bart(?:ikel|\.)\s+(\d+[a-z]?\.\d+[a-z]*(?:\s+lid\s+\d+)?)", doc)
-    seen, out = set(), []
-    for a in found:
-        if a not in seen:
-            seen.add(a)
-            out.append(a)
-    return out
-
-
 def parse_theorems(path: pathlib.Path) -> list[dict]:
     text = path.read_text(encoding="utf-8")
     items = []
@@ -169,7 +162,7 @@ def parse_theorems(path: pathlib.Path) -> list[dict]:
         head, rest = split_first_sentence(doc)
         items.append({
             "name": m.group("name"), "line": line, "head": head, "rest": rest,
-            "stmt": stmt, "articles": articles_in(doc),
+            "stmt": stmt,
         })
     return items
 
@@ -240,13 +233,11 @@ def main() -> None:
         for t in thms:
             loc = f"NlTax/Theorems/{esc(files[key].name)}, line {t['line']}"
             src = f'<a href="../NlTax/Theorems/{esc(files[key].name)}#L{t["line"]}">{loc}</a>'
-            arts = ", ".join(f"art. {esc(a)}" for a in t["articles"])
-            rests = f"Rests on {arts}. " if arts else ""
             entries.append(f"""
 <article class="thm" id="{esc(t['name'])}">
   <h3>{inline(t['head'])}</h3>
   {paragraphs(t['rest'])}
-  <p class="meta">{rests}{src}</p>
+  <p class="meta">{src}</p>
   <details><summary>Lean statement <code>{esc(t['name'])}</code></summary><pre><code>{esc(t['stmt'])}</code></pre></details>
 </article>""")
         sections_html.append(f"""
