@@ -573,8 +573,8 @@ The 46 partial and missing rows are a few definitions each. By subject:
 Covered means a module has the rule. The whole assessment does not apply every one. See "Out of scope,
 and why" above.
 
-On 25 December 2026 the audit counts 1,299 definitions and fields and 1,146 theorems and lemmas, 441
-of them on the walkthrough page, and `NlTax/Tests/` has 661 tests.
+On 25 December 2026 the audit counts 1,339 definitions and fields and 1,242 theorems and lemmas, 464
+of them on the walkthrough page, and `NlTax/Tests/` has 689 tests.
 
 ## Build
 
