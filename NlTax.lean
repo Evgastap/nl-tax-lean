@@ -18,6 +18,7 @@ import NlTax.Toeslagen.Huurtoeslag
 import NlTax.Toeslagen.Kinderopvangtoeslag
 import NlTax.Toeslagen.Partnerbegrip
 import NlTax.Toeslagen
+import NlTax.Samenwonen
 import NlTax.Tests.Tarief
 import NlTax.Tests.EigenWoning
 import NlTax.Tests.Heffingskortingen
@@ -29,6 +30,7 @@ import NlTax.Tests.Inkomensvoorzieningen
 import NlTax.Tests.Verliezen
 import NlTax.Tests.PersoonsgebondenAftrek
 import NlTax.Tests.Toeslagen
+import NlTax.Tests.Samenwonen
 import NlTax.Theorems.Tarief
 import NlTax.Theorems.Heffingskortingen
 import NlTax.Theorems.MarginaleDruk
@@ -47,4 +49,6 @@ import NlTax.Theorems.PersoonsgebondenAftrek
 import NlTax.Theorems.Toeslagen
 import NlTax.Theorems.Loon2027
 import NlTax.Theorems.Jaar2027
+import NlTax.Theorems.Samenwonen
+import NlTax.Theorems.Tweeverdieners
 import NlTax.Audit

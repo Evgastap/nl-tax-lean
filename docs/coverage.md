@@ -58,7 +58,7 @@ A covered row means the rule is a definition in its own module. It does not mean
 - `Aangifte.metFeiten` works out the ondernemersaftrek, the MKB-winstvrijstelling, the terbeschikkingstellingsvrijstelling, the deduction for lijfrente premiums, the persoonsgebonden aftrek and the box 1 loss set-off. It starts from the profit and hours, the premiums paid and last year's income, the care costs, gifts and alimony, and the losses still open.
 - These stay amounts: wages, pensions, periodic payments, negatieve uitgaven, freelance results, the yearly profit after the investment deductions, box 2 income before the persoonsgebonden aftrek, and box 3 wealth after exemptions and valuation.
 - The caller applies the box 3 exemptions, art. 5.24 and the partner splits before the assessment, and the payout of art. 8.9 and the revisierente after it.
-- `Toeslagen.lean` takes one employee household that stays the same all year, with children under 12. The month rules, medebewoners with income and older children are in the modules only.
+- `Toeslagen.lean` takes one employee household that stays the same all year, with children under 12. The month rules, medebewoners with income and older children are in the modules only. `Samenwonen.lean` adds a second adult, whose income counts for the huurtoeslag as partner or as medebewoner.
 
 ## Wet IB 2001 hoofdstuk 2
 
@@ -635,7 +635,7 @@ Model names without a module are in `NlTax/PersoonsgebondenAftrek.lean`. `metFei
 | 8.11 lid 1, lid 2 first sentence | covered | `arbeidskorting`, `arbeidskortingA/AB/ABC` | | |
 | 8.11 lid 2 second sentence | out of scope | | Minimum equal to the wage-tax arbeidskorting: needs the payroll tables; owner's scope choice. | |
 | 8.12, 8.13, 8.14, 8.14b, 8.15, 8.16, 8.18a, 8.20, 8.21 | repealed | | 8.22 never entered into force. | |
-| 8.14a lid 1 a, c and lid 3 | covered | `iackRecht`, `lagerArbeidsinkomenDan` | | |
+| 8.14a lid 1 a, c and lid 3 | covered | `iackRecht`, `lagerArbeidsinkomenDan` | `Samenwonen.belastingSamen` gives it to the partner who earns less. | |
 | 8.14a lid 1 b with the co-parenting sentences | partial | `iackRecht` (`kind`), `Persoon.iackRecht` | The child condition is a Bool input. The 156-day co-parenting test and its pro-rating in the first or last year are day arithmetic that could be a function. | small |
 | 8.14a lid 2 | covered | `inkomensafhankelijkeCombinatiekorting` | | |
 | 8.14a lid 4, 5 | out of scope | | Death and partner-equivalence facts. | |
@@ -793,7 +793,7 @@ The texts in force on 1 January 2026, and what changes on 1 January 2027. Model 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
 | 1, 2 | covered | `Awir.Huishouden`, `Awir.jaarbedrag` | Scope and definitions. Each month counts for a twelfth of the yearly amount (model choice: the law does not say so). | |
-| 3 lid 1, 2 | covered | `Partnerbegrip.Samenwoners`, `Partnerbegrip.toeslagpartners2026`, `Partnerbegrip.toeslagpartners2027` | The grounds are facts about two people on one day. The test stands alone: `Awir.Huishouden.partnerInMaand` is still the caller's. Theorems in `Theorems/Jaar2027.lean`. | |
+| 3 lid 1, 2 | covered | `Partnerbegrip.Samenwoners`, `Partnerbegrip.toeslagpartners2026`, `Partnerbegrip.toeslagpartners2027` | The grounds are facts about two people on one day. `NlTax/Samenwonen.lean` uses the test for two adults in one home. `Awir.Huishouden.partnerInMaand` is still the caller's. Theorems in `Theorems/Jaar2027.lean` and `Theorems/Samenwonen.lean`. | |
 | 3 lid 3-9, 3a, 3b, 3c, 4, 6 | out of scope | `Awir.Huishouden.partnerInMaand` | The rest of the year (2026 only), who counts with several candidates, the exceptions, and who is a medebewoner or a child: facts. Art. 3a to 3c end in 2027. Art. 3b, for refugees from Ukraine, has no replacement, so such a person then counts as a medebewoner. So does someone left out on request because of informal care (Verzamelbesluit Toeslagen 2.4). The exceptions of 3a and 3c are meant to move to a decree (Uitvoeringsbesluit Awir art. 1ter), which was not published on 24 December 2026. The model takes a partner per month, and at most one partner in a year (model choice). | |
 | 5 | covered | `Awir.ingangsmaand` | A change counts from the next month, or from its own month when it falls on the first day. | |
 | 7 lid 1, 2 and 6 | covered | `Awir.gezamenlijkInkomen`, `Awir.inkomenMetMedebewoners`, `Awir.inkomenMedebewoner` | The partner's income counts in the months with a partner. € 6.218 of the income of a medebewoner who is a child or foster child under 23 does not count. | |
@@ -878,9 +878,9 @@ The module also has the 2026 kinderbijslag amounts per quarter (AKW 7 lid 1, 11 
 
 | Provision | Status | Model | Note | Effort |
 |---|---|---|---|---|
-| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before, and with both 18 or older for every ground except marriage. Theorem `alleen_nog_fiscale_partners_iff`. | |
+| I | covered | `Partnerbegrip.toeslagpartners2027` | Awir 3 without the grounds of a child of one of the two at the address and of partners in the year before, and with both 18 or older for every ground except marriage. Theorem `alleen_nog_fiscale_partners_iff`. `NlTax/Samenwonen.lean` works out what it means for two adults in one home. | |
 | IV, VI | covered | `Zorgtoeslag.p2027`, `KindgebondenBudget.p2027` | The wealth limits of both toeslagen go down by € 29.908, before the indexation. Theorem `lagere_vermogensgrens_in_2027`. | |
-| II, III, V, VII-IX | out of scope | | References in other laws, the rise of the limits in 2030, and the application that counts as made on 1 January 2027 for someone who stops being a partner. | |
+| II, III, V, VII-IX | out of scope | | References in other laws, the rise of the limits in 2030, and the application that counts as made on 1 January 2027 for someone who stops being a partner (VIIIA). The README says what that means for a couple. | |
 | AWR 5a lid 1 with Wet IB 2001 1.2 lid 1 | covered | `Partnerbegrip.fiscalePartners` | The partner rule of the income tax, which keeps both grounds. The assessment has no partner. | |
 
 ## Wet werkelijk rendement box 3 (published, not in force)

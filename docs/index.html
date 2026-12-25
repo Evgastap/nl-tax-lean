@@ -86,7 +86,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
   <h1>In 2026 an employee earning €80,000 keeps 44 cents of the next euro.</h1>
   <p class="lede">The 2026 table's top rate is 49.50%, but the arbeidskorting is still being phased out above
   €78,426, so an employee under AOW age with a wage between €78,426 and €132,919 pays 56.01% on each
-  extra euro in 2026. This page lists the 441 theorems in <code>NlTax/Theorems</code>. Each is proved
+  extra euro in 2026. This page lists the 464 theorems in <code>NlTax/Theorems</code>. Each is proved
   about a model of the statute, and Lean's kernel checked every proof. Every definition in the model
   cites its article or is marked as a modelling choice.</p>
 </header>
@@ -108,9 +108,9 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 
 <main class="wrap">
   <div class="facts">
-    <p><strong>1146</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
-    <p><strong>1299</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
-    <p><strong>661</strong>tests against official worked examples, court cases, published tables and our own arithmetic from the statute</p>
+    <p><strong>1242</strong>theorems and lemmas, no <code>sorry</code>, standard axioms only</p>
+    <p><strong>1339</strong>definitions and fields, each citing an article or marked as a modelling choice</p>
+    <p><strong>689</strong>tests against official worked examples, court cases, published tables and our own arithmetic from the statute</p>
   </div>
 
   <section class="how">
@@ -129,7 +129,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
       credits in an assessment, so the model rounds only the AOW-year premium percentage, as Regeling
       Wfsv art. 2.6 orders. Where a theorem rounds, it says so.</li>
     </ol>
-    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">21</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">27</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">21</span></li><li><a href="#winst">Profit from a business</a> <span class="count">17</span></li><li><a href="#inkomensvoorzieningen">Annuity premiums and surrender</a> <span class="count">20</span></li><li><a href="#persoonsgebondenaftrek">Personal deductions</a> <span class="count">18</span></li><li><a href="#verliezen">Box 1 losses</a> <span class="count">17</span></li><li><a href="#toeslagen">What a household keeps of one more euro, with toeslagen</a> <span class="count">15</span></li><li><a href="#jaar2027">What changes in 2027</a> <span class="count">15</span></li><li><a href="#box2">Box 2: aanmerkelijk belang</a> <span class="count">28</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">28</span></li><li><a href="#indexatie">Do the printed 2026 and 2027 figures follow from the indexation rules?</a> <span class="count">59</span></li></ul></nav>
+    <nav aria-label="Sections"><ul><li><a href="#tarief">Box 1: the rate table and premiums</a> <span class="count">47</span></li><li><a href="#heffingskortingen">Tax credits</a> <span class="count">21</span></li><li><a href="#marginaledruk">What an extra euro costs</a> <span class="count">27</span></li><li><a href="#eigenwoning">The own home</a> <span class="count">26</span></li><li><a href="#eigenwoningschuld">Home debt over the years</a> <span class="count">21</span></li><li><a href="#winst">Profit from a business</a> <span class="count">17</span></li><li><a href="#inkomensvoorzieningen">Annuity premiums and surrender</a> <span class="count">20</span></li><li><a href="#persoonsgebondenaftrek">Personal deductions</a> <span class="count">18</span></li><li><a href="#verliezen">Box 1 losses</a> <span class="count">17</span></li><li><a href="#toeslagen">What a household keeps of one more euro, with toeslagen</a> <span class="count">15</span></li><li><a href="#samenwonen">What two people lose or gain by living together</a> <span class="count">15</span></li><li><a href="#tweeverdieners">One wage or two</a> <span class="count">8</span></li><li><a href="#jaar2027">What changes in 2027</a> <span class="count">15</span></li><li><a href="#box2">Box 2: aanmerkelijk belang</a> <span class="count">28</span></li><li><a href="#box3">Box 3 in 2026</a> <span class="count">25</span></li><li><a href="#box3vrijstellingen">Box 3 exemptions, arbitrage and valuation</a> <span class="count">25</span></li><li><a href="#werkelijkrendement">Box 3 under the Wet werkelijk rendement</a> <span class="count">32</span></li><li><a href="#werkelijkrendementextra">Werkelijk rendement: partners, letting and smaller rules</a> <span class="count">28</span></li><li><a href="#indexatie">Do the printed 2026 and 2027 figures follow from the indexation rules?</a> <span class="count">59</span></li></ul></nav>
   </section>
 
   
@@ -2501,6 +2501,309 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
     Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 1 true R x ≤ 295.68 ∧
       (x ≤ 23425 →
         Huurtoeslag.huurtoeslagInMaand Huurtoeslag.p2026 1 false 932.93 x = 523.277)</code></pre></details>
+</article>
+</section>
+<section class="box" id="samenwonen">
+  <h2>What two people lose or gain by living together</h2>
+  <p class="intro">Income tax and toeslagen of two adults apart and in one home, under the rules of 2026 and of 2027. A whole year, wages only, no own home, no paid childcare, no savings unless a theorem names them, and both adults 21 or older and born in 1963 or later. What they save by sharing rent and living costs is not counted. The toeslag amounts of the first household were compared with the official calculator of Dienst Toeslagen. The income tax was not.</p>
+  
+<article class="thm" id="voorbeeld_2026">
+  <h3>Living together costs a parent on € 30.000 with two children under 12 and a rent of € 750 a month, and another adult on € 25.000 without a rented home, € 14.296,39 in 2026, married or not: € 1.461,39 more tax and premiums, and less zorgtoeslag (€ 3.064), kindgebonden budget (€ 4.601) and huurtoeslag (€ 5.170).</h3>
+  <p>With no third adult in the home, the children make them partners for the toeslagen and for the income tax (Awir art. 3 lid 2 e, Wet IB art. 1.2 lid 1 e). The parent has the IACK (inkomensafhankelijke combinatiekorting, a tax credit for a working parent with a child under 12) when they live apart, the other adult when they live together. A made-up household, a whole year, wages only, no savings, no paid childcare. What they save by sharing rent and living costs is not counted.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L68">NlTax/Theorems/Samenwonen.lean, line 68</a></p>
+  <details><summary>Lean statement <code>voorbeeld_2026</code></summary><pre><code>theorem voorbeeld_2026 {s : Samenwoners}
+    (hs : s = ouderMetHuisgenoot ∨ s = gehuwdeOuderMetHuisgenoot) :
+    verandering regels2026 s voorbeeld = -14296.39137 ∧
+      veranderingBelasting regels2026 s voorbeeld = -1461.39137 ∧
+      veranderingZorgtoeslag regels2026 s voorbeeld = -3064 ∧
+      veranderingKindgebondenBudget regels2026 s voorbeeld = -4601 ∧
+      veranderingHuurtoeslag regels2026 voorbeeld = -5170</code></pre></details>
+</article>
+<article class="thm" id="voorbeeld_2027_gehuwd_of_contract">
+  <h3>In 2027 living together costs a parent on € 30.000 with two children under 12 and a rent of € 750 a month, and another adult on € 25.000 without a rented home, € 14.168,32 if they are married or have a notarial cohabitation contract, because then they are toeslagpartners (Awir art. 3): € 1.168,32 more tax and premiums, and less zorgtoeslag (€ 3.378), kindgebonden budget (€ 4.667) and huurtoeslag (€ 4.955).</h3>
+  <p>The parent has the IACK when they live apart, the other adult when they live together. A made-up household, a whole year, wages only, no savings, no paid childcare. What they save by sharing rent and living costs is not counted.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L85">NlTax/Theorems/Samenwonen.lean, line 85</a></p>
+  <details><summary>Lean statement <code>voorbeeld_2027_gehuwd_of_contract</code></summary><pre><code>theorem voorbeeld_2027_gehuwd_of_contract {s : Samenwoners}
+    (hs : s = gehuwdeOuderMetHuisgenoot ∨
+      s = { ouderMetHuisgenoot with notarieelContract := true }) :
+    verandering regels2027 s voorbeeld = -14168.31599 ∧
+      veranderingBelasting regels2027 s voorbeeld = -1168.31599 ∧
+      veranderingZorgtoeslag regels2027 s voorbeeld = -3378 ∧
+      veranderingKindgebondenBudget regels2027 s voorbeeld = -4667 ∧
+      veranderingHuurtoeslag regels2027 voorbeeld = -4955</code></pre></details>
+</article>
+<article class="thm" id="voorbeeld_2027_ongehuwd">
+  <h3>In 2027 the same two lose € 6.123,32 by living together if they are not married or registered partners and have no notarial contract, child, pension or own home together.</h3>
+  <p>The children of one of them no longer make them toeslagpartners (Stb. 2026, 326), so the zorgtoeslag and the kindgebonden budget stay as they were. They are still partners for the income tax, so the IACK moves from the parent to the other adult: € 1.168,32 more tax and premiums. The huurtoeslag falls by € 4.955, because it counts the income of everyone in the home (Awir art. 7 lid 2). A made-up household (<code>voorbeeld</code>), a whole year, wages only, no savings, no paid childcare. What they save by sharing rent and living costs is not counted.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L104">NlTax/Theorems/Samenwonen.lean, line 104</a></p>
+  <details><summary>Lean statement <code>voorbeeld_2027_ongehuwd</code></summary><pre><code>theorem voorbeeld_2027_ongehuwd :
+    verandering regels2027 ouderMetHuisgenoot voorbeeld = -6123.31599 ∧
+      veranderingBelasting regels2027 ouderMetHuisgenoot voorbeeld = -1168.31599 ∧
+      veranderingZorgtoeslag regels2027 ouderMetHuisgenoot voorbeeld = 0 ∧
+      veranderingKindgebondenBudget regels2027 ouderMetHuisgenoot voorbeeld = 0 ∧
+      veranderingHuurtoeslag regels2027 voorbeeld = -4955</code></pre></details>
+</article>
+<article class="thm" id="voorbeeld_belasting_per_persoon">
+  <h3>When the parent on € 30.000 and the other adult on € 25.000 of <code>voorbeeld_2026</code> live together, the parent pays the extra tax.</h3>
+  <p>Apart, the parent has the IACK and owes nothing in 2026 and in 2027. Together the IACK is for the one who earns least (Wet IB art. 8.14a lid 1 c), so the parent owes € 2.245,87 in 2026 and € 2.129,41 in 2027. The other adult owes € 784,48 in 2026 and € 961,09 in 2027 when they live apart, and nothing with the IACK. The part of the IACK that is more than his tax is lost (art. 8.8). A made-up household, a whole year, wages only, no savings. It is the same for every couple who are partners for the income tax, married or not.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L120">NlTax/Theorems/Samenwonen.lean, line 120</a></p>
+  <details><summary>Lean statement <code>voorbeeld_belasting_per_persoon</code></summary><pre><code>theorem voorbeeld_belasting_per_persoon :
+    (aangifte (alleen 2 750) 30000).iackRecht = true ∧
+      (aangifte (huishoudenSamen 2 750 25000) 30000).iackRecht = false ∧
+      (aangiftePartner (huishoudenSamen 2 750 25000) 30000).iackRecht = true ∧
+      -- 2026: the parent, then the other adult, alone and together
+      verschuldigd jaar2026 (aangifte (alleen 2 750) 30000) = 0 ∧
+      verschuldigd jaar2026 (aangifte (huishoudenSamen 2 750 25000) 30000) = 2245.86822 ∧
+      verschuldigd jaar2026 (aangifte (alleen 0 0) 25000) = 784.47685 ∧
+      verschuldigd jaar2026 (aangiftePartner (huishoudenSamen 2 750 25000) 30000) = 0 ∧
+      -- 2027
+      verschuldigd jaar2027 (aangifte (alleen 2 750) 30000) = 0 ∧
+      verschuldigd jaar2027 (aangifte (huishoudenSamen 2 750 25000) 30000) = 2129.40685 ∧
+      verschuldigd jaar2027 (aangifte (alleen 0 0) 25000) = 961.09086 ∧
+      verschuldigd jaar2027 (aangiftePartner (huishoudenSamen 2 750 25000) 30000) = 0</code></pre></details>
+</article>
+<article class="thm" id="alleen_fiscale_partners_verliezen_hoogstens_de_iack">
+  <h3>Without rent before or after the move, two people who in 2027 are partners for the income tax but not for the toeslagen lose at most the maximum IACK of € 2.927 a year by living together, whatever they earn and however many children under 12 the first has.</h3>
+  <p>The zorgtoeslag and the kindgebonden budget stay the same. If the parent earns less than the other adult, the parent keeps the IACK and nothing changes. If the parent earns more, the parent loses it, and the other adult has it only with a wage above € 6.336. With equal wages the elder of the two has it (Wet IB art. 8.14a lid 1 and 3). With € 40.000 for the parent and no wage for the other adult the loss is exactly € 2.927. A whole year, wages only, no savings, no rent, no income or deduction from an own home, no paid childcare, both born in 1963 or later; shared living costs are not counted (Wet IB art. 1.2, 8.14a; Awir art. 3; Stb. 2026, 326).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L924">NlTax/Theorems/Samenwonen.lean, line 924</a></p>
+  <details><summary>Lean statement <code>alleen_fiscale_partners_verliezen_hoogstens_de_iack</code></summary><pre><code>theorem alleen_fiscale_partners_verliezen_hoogstens_de_iack {s : Samenwoners}
+    (hf : fiscalePartners s = true) (ht : toeslagpartners2027 s = false) (kinderen : ℕ)
+    (loonA loonB : Euro) :
+    veranderingZorgtoeslag regels2027 s ⟨kinderen, loonA, loonB, 0, 0⟩ = 0 ∧
+      veranderingKindgebondenBudget regels2027 s ⟨kinderen, loonA, loonB, 0, 0⟩ = 0 ∧
+      -2927 ≤ verandering regels2027 s ⟨kinderen, loonA, loonB, 0, 0⟩ ∧
+      (loonA &lt; loonB → verandering regels2027 s ⟨kinderen, loonA, loonB, 0, 0⟩ = 0) ∧
+      (0 &lt; kinderen → verandering regels2027 s
+        { kinderen := kinderen, loonA := 40000, loonB := 0 } = -2927)</code></pre></details>
+</article>
+<article class="thm" id="toeslagpartners_winnen_nooit">
+  <h3>Without rent or an own home, two toeslagpartners never gain by living together, in 2026 or in 2027: for every pair of wages of nil or more and any number of children under 12 of the first, tax and toeslagen together leave them the same as apart, or less.</h3>
+  <p>In 2026 a parent with a child under 18 and exactly one other adult at the address are toeslagpartners, a few exceptions aside. In 2027 the two are married, or have a notarial contract, child, pension or own home together. A whole year, wages only, no savings, no rent, no income or deduction from an own home, no paid childcare, both born in 1963 or later; shared living costs are not counted (Awir art. 3, 7 and 14; Wzt art. 2; Wkb art. 2; Wet IB art. 8.14a).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L965">NlTax/Theorems/Samenwonen.lean, line 965</a></p>
+  <details><summary>Lean statement <code>toeslagpartners_winnen_nooit</code></summary><pre><code>theorem toeslagpartners_winnen_nooit {r : Jaarregels} (hr : r = regels2026 ∨ r = regels2027)
+    {s : Samenwoners} (hs : r.toeslagpartners s = true) (kinderen : ℕ) {loonA loonB : Euro}
+    (hA : 0 ≤ loonA) (hB : 0 ≤ loonB) :
+    verandering r s ⟨kinderen, loonA, loonB, 0, 0⟩ ≤ 0</code></pre></details>
+</article>
+<article class="thm" id="ouder_verliest_minstens">
+  <h3>Without rent or an own home, a single parent with a wage of at most € 60.000 who starts to live with a toeslagpartner loses at least € 3.552 a year in 2026 and € 3.641 in 2027, counting both adults and whatever the partner earns.</h3>
+  <p>It holds for any number of children under 12, after rounding of the awards. The bound is within € 1 of the best one (<code>ouder_verliest_minstens_scherp</code>). Apart the parent has the IACK, together the one who earns least. The parent loses the increase of the kindgebonden budget for a single parent, € 3.416 or € 3.505 (Wkb art. 2 lid 6). A whole year, wages only, no savings, no rent, no income or deduction from an own home, no paid childcare, both born in 1963 or later; shared living costs are not counted.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L996">NlTax/Theorems/Samenwonen.lean, line 996</a></p>
+  <details><summary>Lean statement <code>ouder_verliest_minstens</code></summary><pre><code>theorem ouder_verliest_minstens {s : Samenwoners} {kinderen : ℕ} (hk : 0 &lt; kinderen)
+    {loonA loonB : Euro} (hA : 0 ≤ loonA) (hA&#x27; : loonA ≤ 60000) (hB : 0 ≤ loonB) :
+    (toeslagpartners2026 s = true →
+        verandering regels2026 s ⟨kinderen, loonA, loonB, 0, 0⟩ ≤ -3552) ∧
+      (toeslagpartners2027 s = true →
+        verandering regels2027 s ⟨kinderen, loonA, loonB, 0, 0⟩ ≤ -3641)</code></pre></details>
+</article>
+<article class="thm" id="ouder_verliest_minstens_scherp">
+  <h3>The bounds of <code>ouder_verliest_minstens</code> are within € 1 of the best possible: a parent on € 12.500 with one child under 12 who marries and lives with someone on € 15.000 loses € 3.553 in 2026 and € 3.642 in 2027, counting both: the increase for a single parent (€ 3.416 or € 3.505) and € 137 of zorgtoeslag.</h3>
+  <p>The parent keeps the IACK. Same conditions, made-up household.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1032">NlTax/Theorems/Samenwonen.lean, line 1032</a></p>
+  <details><summary>Lean statement <code>ouder_verliest_minstens_scherp</code></summary><pre><code>theorem ouder_verliest_minstens_scherp :
+    verandering regels2026 gehuwdeOuderMetHuisgenoot
+        { kinderen := 1, loonA := 12500, loonB := 15000 } = -3553 ∧
+      verandering regels2027 gehuwdeOuderMetHuisgenoot
+        { kinderen := 1, loonA := 12500, loonB := 15000 } = -3642</code></pre></details>
+</article>
+<article class="thm" id="met_huur_kan_een_paar_winnen">
+  <h3>With rent, two toeslagpartners can gain by living together.</h3>
+  <p>A made-up single renter without children, with a wage of € 40.000 and a rent of € 750 a month, who marries and lives with someone with no income and no rented home before, has € 2.489 a year more in 2026 and € 2.508 in 2027: € 2.627 and € 2.646 more huurtoeslag, and € 138 less zorgtoeslag in both years. For a home with two persons the huurtoeslag starts to fall at a higher income (Wht art. 17) and falls by 22% instead of 27% (Wht art. 21 lid 2). Without children there is no IACK. A whole year, wages only, no savings, both born in 1963 or later; the living costs of the second person are not counted. So <code>toeslagpartners_winnen_nooit</code> needs its condition of no rent.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1052">NlTax/Theorems/Samenwonen.lean, line 1052</a></p>
+  <details><summary>Lean statement <code>met_huur_kan_een_paar_winnen</code></summary><pre><code>theorem met_huur_kan_een_paar_winnen :
+    verandering regels2026 gehuwdeHuisgenoten huurderEnPartnerZonderInkomen = 2489 ∧
+      veranderingHuurtoeslag regels2026 huurderEnPartnerZonderInkomen = 2627 ∧
+      veranderingZorgtoeslag regels2026 gehuwdeHuisgenoten huurderEnPartnerZonderInkomen = -138 ∧
+      verandering regels2027 gehuwdeHuisgenoten huurderEnPartnerZonderInkomen = 2508 ∧
+      veranderingHuurtoeslag regels2027 huurderEnPartnerZonderInkomen = 2646 ∧
+      veranderingZorgtoeslag regels2027 gehuwdeHuisgenoten huurderEnPartnerZonderInkomen
+        = -138</code></pre></details>
+</article>
+<article class="thm" id="toeslagpartners_krijgen_nooit_meer">
+  <h3>Being toeslagpartners never gives two people who live together more zorgtoeslag or more kindgebonden budget than not being them, in 2026 and in 2027: for every pair of wages of nil or more and any number of young children of the first, after rounding, without savings.</h3>
+  <p>The government says so in general terms, «in veruit de meeste gevallen» (Kamerstukken II, 36 932, nr. 3). Savings can turn it around: <code>spaargeld_keert_het_om</code>.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1069">NlTax/Theorems/Samenwonen.lean, line 1069</a></p>
+  <details><summary>Lean statement <code>toeslagpartners_krijgen_nooit_meer</code></summary><pre><code>theorem toeslagpartners_krijgen_nooit_meer {r : Jaarregels}
+    (hr : r = regels2026 ∨ r = regels2027) {s t : Samenwoners}
+    (hs : r.toeslagpartners s = true) (ht : r.toeslagpartners t = false) (kinderen : ℕ)
+    {loonA loonB : Euro} (hA : 0 ≤ loonA) (hB : 0 ≤ loonB) :
+    zorgtoeslagSamen r s loonA loonB ≤ zorgtoeslagSamen r t loonA loonB ∧
+      kindgebondenBudgetSamen r s kinderen loonA loonB
+        ≤ kindgebondenBudgetSamen r t kinderen loonA loonB</code></pre></details>
+</article>
+<article class="thm" id="spaargeld_keert_het_om">
+  <h3>With savings, being toeslagpartners can give more.</h3>
+  <p>A made-up pair without children, all of 2027: one has a wage of € 10.000 and € 130.000 in the bank on 1 January, the other a wage of € 15.000 and no savings. With a notarial contract they are partners: the € 130.000 is under their joint limit of € 158.748 and they get € 3.241 of zorgtoeslag. Without it the first is over the limit of € 119.122 for one person and gets nothing, and the other gets € 1.689 (Wzt art. 3 lid 1).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1087">NlTax/Theorems/Samenwonen.lean, line 1087</a></p>
+  <details><summary>Lean statement <code>spaargeld_keert_het_om</code></summary><pre><code>theorem spaargeld_keert_het_om :
+    Awir.tegemoetkoming (zorgtoeslagVoorAfronding
+        { partner := some 15000, spaargeld := 130000 } 10000 regels2027) = 3241 ∧
+      Awir.tegemoetkoming (zorgtoeslagVoorAfronding { spaargeld := 130000 } 10000 regels2027)
+        = 0 ∧
+      Awir.tegemoetkoming (zorgtoeslagVoorAfronding {} 15000 regels2027) = 1689</code></pre></details>
+</article>
+<article class="thm" id="huurtoeslag_partner_of_medebewoner">
+  <h3>For the huurtoeslag it makes no difference whether the second adult is a partner or a medebewoner: with the same income in the same months, and without savings, the award for the year is the same, whatever the rents, the months together and the number of other persons in the home, none of them with income that counts.</h3>
+  <p>The income of a medebewoner counts as that of a partner does, and he counts as a person (Awir art. 7 lid 1 and 2, Wht art. 2, 7 lid 1). The government says the same of couples who stop being toeslagpartners in 2027 (Kamerstukken II, 36 932, nr. 7). With savings it can differ: partners are tested on their joint wealth (€ 78.960 in 2027), a medebewoner alone (€ 39.480; Awir art. 7 lid 3 and 4).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1106">NlTax/Theorems/Samenwonen.lean, line 1106</a></p>
+  <details><summary>Lean statement <code>huurtoeslag_partner_of_medebewoner</code></summary><pre><code>theorem huurtoeslag_partner_of_medebewoner (p : Huurtoeslag.Parameters)
+    (hp : 0 ≤ p.awir.vermogensgrens) (hp&#x27; : 0 ≤ p.awir.vermogensgrensPartners)
+    (inkomenA inkomenB : Euro) (rekenhuur : ℕ → Euro) (samenInMaand : ℕ → Bool)
+    (anderen : ℕ → ℕ) :
+    Huurtoeslag.huurtoeslag p
+        { toetsingsinkomen := inkomenA, toetsingsinkomenPartner := inkomenB,
+          partnerInMaand := samenInMaand }
+        { rekenhuur := rekenhuur, aantalMedebewoners := anderen }
+      = Huurtoeslag.huurtoeslag p
+        { toetsingsinkomen := inkomenA,
+          inkomenMedebewoners := fun m =&gt; if samenInMaand m then inkomenB else 0 }
+        { rekenhuur := rekenhuur,
+          aantalMedebewoners := fun m =&gt; (if samenInMaand m then 1 else 0) + anderen m }</code></pre></details>
+</article>
+<article class="thm" id="huurtoeslagSamen_als_medebewoner">
+  <h3>The huurtoeslag for two adults in one home is what the rules give month by month when the second adult is a medebewoner all year (2026 and 2027, no savings).</h3>
+  <p>So <code>huurtoeslagSamen</code> can be used for partners and for others alike.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1137">NlTax/Theorems/Samenwonen.lean, line 1137</a></p>
+  <details><summary>Lean statement <code>huurtoeslagSamen_als_medebewoner</code></summary><pre><code>theorem huurtoeslagSamen_als_medebewoner {r : Jaarregels} (hr : r = regels2026 ∨ r = regels2027)
+    (kinderen : ℕ) (huur loonA loonB : Euro) :
+    huurtoeslagSamen r kinderen huur loonA loonB
+      = Huurtoeslag.huurtoeslag r.huurtoeslag
+        { toetsingsinkomen := loonA, inkomenMedebewoners := fun _ =&gt; loonB }
+        { rekenhuur := fun _ =&gt; huur, aantalMedebewoners := fun _ =&gt; 1 + kinderen }</code></pre></details>
+</article>
+<article class="thm" id="zonder_contract_alleen_huurtoeslag">
+  <h3>Two unmarried adults without children at one address, with no contract, pension or own home together and not partners the year before, are partners for no rule.</h3>
+  <p>So when they start to live together only the huurtoeslag changes, in 2026 and in 2027, whatever they earn and whatever rent each of them paid. Wages only, no savings, whole year (Awir art. 3, Wet IB art. 1.2).</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1174">NlTax/Theorems/Samenwonen.lean, line 1174</a></p>
+  <details><summary>Lean statement <code>zonder_contract_alleen_huurtoeslag</code></summary><pre><code>theorem zonder_contract_alleen_huurtoeslag {r : Jaarregels}
+    (hr : r = regels2026 ∨ r = regels2027) (loonA loonB huurA huurB : Euro) :
+    veranderingBelasting r tweeHuisgenoten ⟨0, loonA, loonB, huurA, huurB⟩ = 0 ∧
+      veranderingZorgtoeslag r tweeHuisgenoten ⟨0, loonA, loonB, huurA, huurB⟩ = 0 ∧
+      veranderingKindgebondenBudget r tweeHuisgenoten ⟨0, loonA, loonB, huurA, huurB⟩ = 0 ∧
+      verandering r tweeHuisgenoten ⟨0, loonA, loonB, huurA, huurB⟩
+        = veranderingHuurtoeslag r ⟨0, loonA, loonB, huurA, huurB⟩</code></pre></details>
+</article>
+<article class="thm" id="contract_of_huwelijk_kost_zorgtoeslag">
+  <h3>A notarial cohabitation contract or a marriage can cost two adults without children zorgtoeslag.</h3>
+  <p>A made-up pair with wages of € 30.000 and € 25.000, where the first rents the home for € 750 a month and the second had no rented home: living together takes € 3.373 of huurtoeslag a year in 2026 and € 3.354 in 2027. As partners they lose € 3.064 and € 3.378 of zorgtoeslag on top of that, € 6.437 and € 6.732 in all. Their tax stays the same: without children there is no IACK. Whole year, wages only, no savings; shared rent and living costs are not counted.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Samenwonen.lean#L1203">NlTax/Theorems/Samenwonen.lean, line 1203</a></p>
+  <details><summary>Lean statement <code>contract_of_huwelijk_kost_zorgtoeslag</code></summary><pre><code>theorem contract_of_huwelijk_kost_zorgtoeslag {s : Samenwoners}
+    (hs : s = tweeHuisgenotenMetContract ∨ s = gehuwdeHuisgenoten) :
+    verandering regels2026 tweeHuisgenoten voorbeeldZonderKinderen = -3373 ∧
+      verandering regels2026 s voorbeeldZonderKinderen = -6437 ∧
+      veranderingZorgtoeslag regels2026 s voorbeeldZonderKinderen = -3064 ∧
+      verandering regels2027 tweeHuisgenoten voorbeeldZonderKinderen = -3354 ∧
+      verandering regels2027 s voorbeeldZonderKinderen = -6732 ∧
+      veranderingZorgtoeslag regels2027 s voorbeeldZonderKinderen = -3378</code></pre></details>
+</article>
+</section>
+<section class="box" id="tweeverdieners">
+  <h2>One wage or two</h2>
+  <p class="intro">A made-up couple, both 21 or older and born in 1963 or later, who are partners for the toeslagen and the income tax. They have only wages, no own home and no savings, and nothing changes during the year. How the split of one joint wage changes what is left, what a second earner keeps, and what one more working day leaves after the day nursery is paid.</p>
+  
+<article class="thm" id="toeslagen_volgen_het_gezamenlijke_loon">
+  <h3>How a couple divides a joint wage does not change their toeslagen: these look at the two incomes together.</h3>
+  <p>For any two divisions of the same sum, any number of children under 12 and any rent, in 2026 and in 2027, for a couple who are toeslagpartners in that year. No savings, no paid childcare. Awir art. 7 lid 1.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L349">NlTax/Theorems/Tweeverdieners.lean, line 349</a></p>
+  <details><summary>Lean statement <code>toeslagen_volgen_het_gezamenlijke_loon</code></summary><pre><code>theorem toeslagen_volgen_het_gezamenlijke_loon (n : ℕ) (R : Euro) {a b c d : Euro}
+    (h : a + b = c + d) :
+    toeslagen (paar n R b) a = toeslagen (paar n R d) c ∧
+      toeslagen (paar n R b) a regels2027 = toeslagen (paar n R d) c regels2027</code></pre></details>
+</article>
+<article class="thm" id="twee_verdieners_houden_meer_over">
+  <h3>Two wages of € 25.000 leave a couple more than one wage of € 50.000: € 9.290,19 a year more in 2026, and € 10.074,67 with two children under 12.</h3>
+  <p>In 2027 € 8.629,14 and € 9.590,23. The rent does not matter, because the toeslagen are the same either way: all of it is income tax.</p>
+<p>Two earners use the first tax bracket and both credits twice (Wet IB art. 2.10, 8.10, 8.11). With children the elder of the two also has the IACK (art. 8.14a lid 3); with one wage nobody has it. Whole year, no own home, no savings, no paid childcare. For 2027 the couple must be toeslagpartners in that year.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L375">NlTax/Theorems/Tweeverdieners.lean, line 375</a></p>
+  <details><summary>Lean statement <code>twee_verdieners_houden_meer_over</code></summary><pre><code>theorem twee_verdieners_houden_meer_over (R : Euro) :
+    (besteedbaar (paar 0 R 25000) 25000 - besteedbaar (paar 0 R 50000) 0 = 9290.19252 ∧
+      besteedbaar (paar 2 R 25000) 25000 - besteedbaar (paar 2 R 50000) 0 = 10074.66937) ∧
+    (besteedbaar (paar 0 R 25000) 25000 regels2027 - besteedbaar (paar 0 R 50000) 0 regels2027
+        = 8629.13898 ∧
+      besteedbaar (paar 2 R 25000) 25000 regels2027 - besteedbaar (paar 2 R 50000) 0 regels2027
+        = 9590.22984)</code></pre></details>
+</article>
+<article class="thm" id="gelijke_lonen_nooit_minder_over">
+  <h3>Without an own home, two equal wages never leave a couple with less than one wage of the same sum, and never with more than € 17.394,33 extra a year, or € 20.426,33 with children under 12 (2026).</h3>
+  <p>For every joint wage <code>W</code> from nil up, every rent, no savings and no paid childcare. Partners may divide the income or deduction from an own home between them (art. 2.17), and then both limits can fail. With equal wages the elder of the two has the IACK, with one wage nobody (Wet IB art. 2.10, 8.10, 8.11, 8.14a). <code>gelijke_lonen_grootste_verschil</code> shows that both limits are reached.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L395">NlTax/Theorems/Tweeverdieners.lean, line 395</a></p>
+  <details><summary>Lean statement <code>gelijke_lonen_nooit_minder_over</code></summary><pre><code>theorem gelijke_lonen_nooit_minder_over (n : ℕ) (R : Euro) {W : Euro} (hW : 0 ≤ W) :
+    0 ≤ besteedbaar (paar n R (W / 2)) (W / 2) - besteedbaar (paar n R W) 0 ∧
+      besteedbaar (paar n R (W / 2)) (W / 2) - besteedbaar (paar n R W) 0
+        ≤ 7549138921 / 434000 + if n = 0 then 0 else 3032</code></pre></details>
+</article>
+<article class="thm" id="gelijke_lonen_grootste_verschil">
+  <h3>Two equal wages gain most against one at a joint wage of about € 132.919,19: € 17.394,33 a year without children and € 20.426,33 with two children under 12 (2026).</h3>
+  <p>There the arbeidskorting of the one earner has just reached nil. Any rent, no savings, no paid childcare. Wet IB art. 8.11.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L408">NlTax/Theorems/Tweeverdieners.lean, line 408</a></p>
+  <details><summary>Lean statement <code>gelijke_lonen_grootste_verschil</code></summary><pre><code>theorem gelijke_lonen_grootste_verschil (R : Euro) :
+    besteedbaar (paar 0 R (14421732 / 217)) (14421732 / 217)
+        - besteedbaar (paar 0 R (28843464 / 217)) 0 = 7549138921 / 434000 ∧
+      besteedbaar (paar 2 R (14421732 / 217)) (14421732 / 217)
+        - besteedbaar (paar 2 R (28843464 / 217)) 0 = 7549138921 / 434000 + 3032</code></pre></details>
+</article>
+<article class="thm" id="tweede_verdiener_houdt_over">
+  <h3>In 2026, when a partner starts to work next to a wage of € 30.000, a household with two children under 12 and a rent of € 750 a month keeps 86 to 57 cents of each extra euro up to about € 21.314.</h3>
+  <p>The second earner owes no income tax up to € 30.000, but the toeslagen count the joint wage.</p>
+<ul><li>Up to € 1.500: 86,27 cents. The zorgtoeslag falls by 13,73%.</li><li>To € 9.141: 64,27 cents. The huurtoeslag falls too, by 22%.</li><li>To about € 21.313,73: 56,67 cents. The kindgebonden budget falls too, by 7,60%.</li><li>To about € 26.654,18: 70,4 cents. The zorgtoeslag is gone.</li><li>To € 30.000: 92,4 cents. The huurtoeslag is gone too.</li></ul>
+<p>No savings, no paid childcare. The second earner has the IACK (at € 30.000 the elder of the two); without a second wage nobody has it. Amounts before rounding; Wet IB art. 8.14a; Wzt art. 2; Wht art. 21; Wkb art. 2 lid 8.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L485">NlTax/Theorems/Tweeverdieners.lean, line 485</a></p>
+  <details><summary>Lean statement <code>tweede_verdiener_houdt_over</code></summary><pre><code>theorem tweede_verdiener_houdt_over {x y : Euro} (hxy : x ≤ y) :
+    (0 ≤ x → y ≤ 1500 →
+      besteedbaarVoorAfronding (paar 2 750 30000) y
+        - besteedbaarVoorAfronding (paar 2 750 30000) x = pct 86.27 * (y - x)) ∧
+    (1500 ≤ x → y ≤ 9141 →
+      besteedbaarVoorAfronding (paar 2 750 30000) y
+        - besteedbaarVoorAfronding (paar 2 750 30000) x = pct 64.27 * (y - x)) ∧
+    (9141 ≤ x → y ≤ 146318788 / 6865 →
+      besteedbaarVoorAfronding (paar 2 750 30000) y
+        - besteedbaarVoorAfronding (paar 2 750 30000) x = pct 56.67 * (y - x)) ∧
+    (146318788 / 6865 ≤ x → y ≤ 293196 / 11 →
+      besteedbaarVoorAfronding (paar 2 750 30000) y
+        - besteedbaarVoorAfronding (paar 2 750 30000) x = pct 70.4 * (y - x)) ∧
+    (293196 / 11 ≤ x → y ≤ 30000 →
+      besteedbaarVoorAfronding (paar 2 750 30000) y
+        - besteedbaarVoorAfronding (paar 2 750 30000) x = pct 92.4 * (y - x))</code></pre></details>
+</article>
+<article class="thm" id="tweede_verdiener_eerste_tienduizend">
+  <h3>Of the first € 10.000 that a second earner adds to a wage of € 30.000, a household with two children under 12 and a rent of € 750 a month keeps € 6.692 (66,9%) in 2026 and € 7.094 (70,9%) in 2027.</h3>
+  <p>Of the first € 20.000 it keeps € 12.359 (61,8%) and € 12.758 (63,8%). Without rent: € 8.562 (85,6%) and € 16.429 (82,1%) in 2026, € 8.749 (87,5%) and € 16.613 (83,1%) in 2027.</p>
+<p>Toeslagen as awarded, no savings, no paid childcare. No income tax is due on the second wage (the IACK). All that is lost is toeslagen (Wzt art. 2, Wht art. 21, Wkb art. 2 lid 8). For 2027 the couple must be toeslagpartners in that year.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L564">NlTax/Theorems/Tweeverdieners.lean, line 564</a></p>
+  <details><summary>Lean statement <code>tweede_verdiener_eerste_tienduizend</code></summary><pre><code>theorem tweede_verdiener_eerste_tienduizend :
+    (besteedbaar (paar 2 750 30000) 10000 - besteedbaar (paar 2 750 30000) 0 = 6692 ∧
+      besteedbaar (paar 2 750 30000) 20000 - besteedbaar (paar 2 750 30000) 0 = 12359 ∧
+      besteedbaar (paar 2 0 30000) 10000 - besteedbaar (paar 2 0 30000) 0 = 8562 ∧
+      besteedbaar (paar 2 0 30000) 20000 - besteedbaar (paar 2 0 30000) 0 = 16429) ∧
+    (besteedbaar (paar 2 750 30000) 10000 regels2027
+        - besteedbaar (paar 2 750 30000) 0 regels2027 = 7094 ∧
+      besteedbaar (paar 2 750 30000) 20000 regels2027
+        - besteedbaar (paar 2 750 30000) 0 regels2027 = 12758 ∧
+      besteedbaar (paar 2 0 30000) 10000 regels2027
+        - besteedbaar (paar 2 0 30000) 0 regels2027 = 8749 ∧
+      besteedbaar (paar 2 0 30000) 20000 regels2027
+        - besteedbaar (paar 2 0 30000) 0 regels2027 = 16613)</code></pre></details>
+</article>
+<article class="thm" id="extra_werkdag_met_opvang">
+  <h3>Next to a partner who earns € 48.000, each of the first four working days a week at the minimum wage leaves a couple with two children in a day nursery € 3.739 to € 4.884 a year, after tax, toeslagen and the bill of the nursery.</h3>
+  <p>The fifth day leaves € 271. A day pays € 6.671,81 a year.</p>
+<p>2026: € 4.749,53, € 4.883,53, € 4.524,53, € 3.738,53 and € 271,39 for days one to five. The nursery costs € 11,62 an hour, 11 hours a day, for both children (<code>paarMetOpvangdagen</code>). No rent, no savings. The second earner has the IACK; without a second wage nobody has it, and there is no nursery. Wet IB art. 8.14a; Wko 1.6 lid 3; Besluit kinderopvangtoeslag art. 4, 8, 8a.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L589">NlTax/Theorems/Tweeverdieners.lean, line 589</a></p>
+  <details><summary>Lean statement <code>extra_werkdag_met_opvang</code></summary><pre><code>theorem extra_werkdag_met_opvang :
+    overNaOpvang 1 - overNaOpvang 0 = 4749.528 ∧
+      overNaOpvang 2 - overNaOpvang 1 = 4883.528 ∧
+      overNaOpvang 3 - overNaOpvang 2 = 4524.528 ∧
+      overNaOpvang 4 - overNaOpvang 3 = 3738.528 ∧
+      overNaOpvang 5 - overNaOpvang 4 = 271.3928808</code></pre></details>
+</article>
+<article class="thm" id="laatste_halve_dag_kost_geld">
+  <h3>Working five days instead of four and a half costs the couple of <code>extra_werkdag_met_opvang</code> € 1.272 a year (2026), if the nursery bills half a day as 5,5 hours.</h3>
+  <p>If it bills whole days only, this amount does not hold. Five days of 11 hours are 238⅓ hours of care a month, and only 230 count for the kinderopvangtoeslag (Besluit kinderopvangtoeslag art. 8a lid 1). If all hours counted, the last half day would leave € 714. In a nursery that charges fewer hours a day the limit may not be reached.</p>
+  <p class="meta"><a href="../NlTax/Theorems/Tweeverdieners.lean#L603">NlTax/Theorems/Tweeverdieners.lean, line 603</a></p>
+  <details><summary>Lean statement <code>laatste_halve_dag_kost_geld</code></summary><pre><code>theorem laatste_halve_dag_kost_geld :
+    opvangurenPerMaand 5 = 230 + 25 / 3 ∧
+      overNaOpvang 5 - overNaOpvang 4.5 = -1271.8711192 ∧
+      overNaOpvang 5 zonderUrenmaximum - overNaOpvang 4.5 zonderUrenmaximum = 714.1288808</code></pre></details>
 </article>
 </section>
 <section class="box" id="jaar2027">
@@ -5041,7 +5344,7 @@ footer { margin: 4rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--r
 </section>
 
   <footer>
-    <p>441 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
+    <p>464 theorems listed. Generated from the Lean sources by <code>scripts/walkthrough.py</code>.
     The README lists where the model departs from the law. This is not tax advice, and the
     Wet werkelijk rendement box 3 is published but not in force.</p>
   </footer>
