@@ -36,8 +36,8 @@ Left out
 * Wet IB art. 8.11 lid 2, second sentence (the arbeidskorting is at least what the wage tax gave).
 * Wet IB art. 8.9: a partner born before 1963 with little or no income can have the algemene
   heffingskorting paid out, up to € 3.115 (2027: € 3.164), from the tax of the other partner. Both
-  partners here are under the AOW age, but a partner born before 1963 who is not there yet would have
-  more to spend than `besteedbaar` says.
+  partners here are under the AOW age, but a partner born before 1963 who is not there yet would
+  have more to spend than `besteedbaar` says.
 
 Open legal questions: none of its own. The modules answer the ones it relies on.
 -/
