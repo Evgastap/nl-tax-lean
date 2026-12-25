@@ -99,21 +99,27 @@ THEOREM_RE = re.compile(
     re.S,
 )
 
+LET_RE = re.compile(r"\blet\b")
+
 
 def statement_end(text: str, i: int) -> int:
-    """Index of the `:=` that starts the proof: the first one outside all brackets.
+    """Index of the `:=` that starts the proof: the first one outside all brackets and not of a `let`.
 
     A record in the statement, such as `{ vermogen := ⟨0, o, 0⟩ }`, contains `:=` too.
     """
-    depth = 0
+    depth, in_let = 0, False
     while i < len(text) - 1:
         c = text[i]
         if c in "([{⟨":
             depth += 1
         elif c in ")]}⟩":
             depth -= 1
+        elif depth == 0 and LET_RE.match(text, i):
+            in_let = True
         elif depth == 0 and text.startswith(":=", i):
-            return i
+            if not in_let:
+                return i
+            in_let = False
         i += 1
     return len(text)
 

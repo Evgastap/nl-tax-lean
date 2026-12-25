@@ -27,24 +27,34 @@ Left out
 * The rest of the year. A partnership of the income tax also works back to the start of the year if
   the two lived at one address (AWR art. 5a lid 2, Wet IB art. 1.2 lid 2). For the toeslagen it
   worked forward only (Awir art. 3 lid 3), and that rule ends in 2027 too.
-* The exceptions, which the caller checks: parents and children (Awir art. 3 lid 5 a; for the income
-  tax only while one of the two was under 27 at the start of the year, Wet IB art. 1.2 lid 4 a),
-  foster children (for the income tax only under 27, art. 1.2 lid 4 c), a divorce that has been
-  filed for, a stay in a shelter after domestic violence (Awir art. 3a), a partner who is missing or
-  detained for more than three months, and a spouse from before the claimant got asylum here who was
-  never registered in the Netherlands (Awir art. 3c). For the income tax also someone who lives
-  abroad and is not a kwalificerende buitenlandse belastingplichtige (Wet IB art. 1.2 lid 4 b).
-  From 2027 a decree lists the exceptions for the toeslagen (Uitvoeringsbesluit Awir art. 1ter). It
-  was not in the Staatsblad on 24 December 2026.
+* The exceptions, which the caller checks. For both laws:
+  - parents and children, by marriage only after a joint request (Awir art. 3 lid 5 a and 9). For
+    the income tax only while one of the two was under 27 at the start of the year (Wet IB art. 1.2
+    lid 4 a and 8);
+  - foster children, after a joint request (Awir art. 3 lid 5 b). For the income tax only under 27
+    (Wet IB art. 1.2 lid 4 c);
+  - spouses who filed for divorce or for separation from bed and board and no longer share an
+    address (AWR art. 5a lid 4), and spouses who are separated from bed and board (AWR art. 5a lid
+    3, from 2027 also Awir art. 3 lid 6).
+* Exceptions for the toeslagen only: on request, the spouse of a claimant who stays in a shelter
+  after domestic violence (Awir art. 3a), and a partner who is missing or detained for more than
+  three months (art. 3c lid 1). Without a request, a spouse from before the claimant got asylum here
+  who was never registered in the Netherlands (art. 3c lid 2). From 2027 a decree lists the
+  exceptions for the toeslagen (Uitvoeringsbesluit Awir art. 1ter). It was not in the Staatsblad on
+  24 December 2026.
+* An exception for the income tax only: someone who lives abroad and is not a kwalificerende
+  buitenlandse belastingplichtige (Wet IB art. 1.2 lid 4 b).
 * Three exceptions for the toeslagen that applied only to the ground of a child under 18 of one of
-  the two at the address, and end with it in 2027: for refugees from Ukraine (Awir art. 3b), for two
-  adults in a shelter who each have their own decision (Awir art. 3 lid 8; the income tax has the
-  same exception and keeps it, Wet IB art. 1.2 lid 7), and for informal care (Verzamelbesluit
-  Toeslagen 2.4).
-* A move to a nursing home. In 2026 partners stay partners unless one of them asks otherwise (Awir
-  art. 3 lid 6). From 2027 unmarried partners stay partners only if one of them asks, for as long as
-  the stay lasts (art. 3 lid 5). Spouses stay partners, and the way out for them is meant to be in
-  the decree.
+  the two at the address, and end with it in 2027: for refugees from Ukraine, unless the claimant
+  has the same protection (Awir art. 3b), for two adults in a shelter who each have their own
+  decision (Awir art. 3 lid 8; the income tax has the same exception and keeps it, Wet IB art. 1.2
+  lid 7), and for informal care (Verzamelbesluit Toeslagen 2.4).
+* A move to a nursing home, as long as neither has a new partner. In 2026 partners stay partners for
+  the toeslagen unless one of them asks otherwise (Awir art. 3 lid 6). From 2027 unmarried partners
+  stay partners only if one of them asks, for as long as the stay lasts (art. 3 lid 5). Spouses stay
+  partners, and the way out for them is meant to be in the decree. For the income tax unmarried
+  partners stay partners in both years, unless one of them objects in writing (AWR art. 5a lid 7,
+  Wet IB art. 1.2 lid 5).
 * Which of several candidates is the partner (Awir art. 3 lid 4, from 2027 lid 3).
 
 The results are in `NlTax.Theorems.Jaar2027`. Open legal questions: none of its own.
